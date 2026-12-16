@@ -8,7 +8,7 @@ namespace Modeling.Updates;
 /// <summary>只向指定的公开仓库查询发行。推送服务不能提供下载链接、仓库或摘要。</summary>
 public sealed partial class ReleaseClient
 {
-    private const string Repository = "NaChoFan/Modelyx";
+    private const string Repository = "AtomUICommunity/Modelyx";
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     {
         Timeout = Timeout.InfiniteTimeSpan,

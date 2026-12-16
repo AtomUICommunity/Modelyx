@@ -127,14 +127,19 @@ internal static partial class ModelXmlInput
                 return null;
             }
         }
-        kind = format switch
-        {
-            ".prj" => ModelKind.Project, ".cdm" => ModelKind.Conceptual, ".ldm" => ModelKind.Logical,
-            ".bpm" => ModelKind.BusinessProcess, ".oom" => ModelKind.ObjectOriented, ".xsm" => ModelKind.XmlSchema,
-            ".eam" => ModelKind.EnterpriseArchitecture, ".rqm" => ModelKind.Requirements, ".dmm" => ModelKind.DataMovement, _ => ModelKind.Physical
-        };
+        kind = KindForExtension(format);
         return model;
     }
+
+    /// <summary>工程引用与独立文件按相同扩展名识别模型，未识别的旧记录沿用领域默认类型。</summary>
+    /// <param name="extension">带点的小写扩展名。</param>
+    /// <returns>与文件签名相对应的领域模型类型。</returns>
+    internal static ModelKind KindForExtension(string extension) => extension switch
+    {
+        ".prj" => ModelKind.Project, ".cdm" => ModelKind.Conceptual, ".ldm" => ModelKind.Logical,
+        ".bpm" => ModelKind.BusinessProcess, ".oom" => ModelKind.ObjectOriented, ".xsm" => ModelKind.XmlSchema,
+        ".eam" => ModelKind.EnterpriseArchitecture, ".rqm" => ModelKind.Requirements, ".dmm" => ModelKind.DataMovement, _ => ModelKind.Physical
+    };
 
     /// <summary>按带引号的整个属性解析处理指令，防止说明字段中的文字被误认成模型签名。</summary>
     /// <returns>可处理单双引号和跨行值的属性匹配器。</returns>

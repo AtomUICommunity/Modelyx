@@ -70,8 +70,11 @@ public sealed partial class BrowserTreeNodeViewModel : ObservableObject
     /// <summary>已打开成员在 PRJ 中的登记标识，区别于模型文件自身的标识。</summary>
     internal string? ProjectMemberId { get; set; }
 
-    /// <summary>获取是否存在非空副标题。</summary>
-    public bool HasSubtitle => !string.IsNullOrWhiteSpace(Subtitle);
+    /// <summary>工程成员的完整登记路径，供悬停查看，避免长路径挤占模型名的位置。</summary>
+    public string? ProjectLocation { get; internal set; }
+
+    /// <summary>引用行仅在提示中显示路径，模型行仍显示数据库等简短副标题。</summary>
+    public bool HasSubtitle => Category != "ProjectDocument" && !string.IsNullOrWhiteSpace(Subtitle);
 
     /// <summary>获取是否存在徽标文本。</summary>
     public bool HasBadge => !string.IsNullOrWhiteSpace(BadgeText);

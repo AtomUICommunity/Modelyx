@@ -39,9 +39,28 @@
         <Style Selector="Button.cadToolBtn TextBlock">
             <Setter Property="Foreground" Value="{Binding SelectedTheme.PrimaryTextBrush}" />
         </Style>
-        <Style Selector="Button.cadToolBtn:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Style Selector="Button.cadToolBtn:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.cadHudBtn:disabled /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Foreground" Value="{Binding SelectedTheme.SecondaryTextBrush}" />
             <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <!-- 网格与列表共用选中底色。黑灰图标随文字切换，避免黑底黑线或浅底白字。 -->
+        <Style Selector="Button.toolboxItem" x:DataType="vm:ToolboxItemViewModel">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectedTheme.PrimaryTextBrush}" />
+        </Style>
+        <Style Selector="Button.toolboxItem.active">
+            <Setter Property="Background" Value="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectedTheme.AccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectedTheme.AccentBrush}" />
+        </Style>
+        <Style Selector="Button.toolboxItem Path" x:DataType="vm:ToolboxItemViewModel">
+            <Setter Property="Stroke" Value="{Binding AccentColor}" />
+        </Style>
+        <Style Selector="Button.toolboxItem Path.neutral">
+            <Setter Property="Stroke" Value="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectedTheme.PrimaryTextBrush}" />
+        </Style>
+        <Style Selector="MenuItem:disabled">
+            <Setter Property="Foreground" Value="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectedTheme.SecondaryTextBrush}" />
         </Style>
         <Style Selector="MenuItem:disabled /template/ ContentPresenter">
             <Setter Property="Foreground" Value="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectedTheme.SecondaryTextBrush}" />
@@ -435,6 +454,7 @@
                     <atom:LineEdit Grid.Row="1"
                                    Margin="8,6,8,4"
                                    SizeType="Small"
+                                   PlaceholderForeground="{Binding SelectedTheme.SecondaryTextBrush}"
                                    PlaceholderText="搜索工作区、目录、图纸、表、实体..."
                                    Text="{Binding SearchText, Mode=TwoWay}" />
 
@@ -455,7 +475,8 @@
                         </TreeView.Styles>
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate x:DataType="vm:BrowserTreeNodeViewModel" ItemsSource="{Binding Children}">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5" Margin="0,2" DoubleTapped="OpenBrowserPropertySheet">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="5" Margin="0,2" DoubleTapped="OpenBrowserPropertySheet"
+                                      ToolTip.Tip="{Binding ProjectLocation}">
                                     <Grid.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="新建目录 (New Folder)" IsVisible="{Binding CanCreateSubFolder}"
@@ -590,7 +611,7 @@
                             </Button>
                             <Button Classes="cadHudBtn" Content="名/码" IsVisible="{Binding !HasEntityAttributeDisplay}" ToolTip.Tip="切换业务显示名与物理 Code" Command="{Binding ToggleDisplayCodeModeCommand}" />
                             <Button Classes="cadHudBtn" Content="类型" IsVisible="{Binding !HasEntityAttributeDisplay}" ToolTip.Tip="显示或隐藏列数据类型" Command="{Binding ToggleShowDataTypesCommand}" />
-                            <TextBox Width="92" Height="24" MinHeight="24" Padding="5,2" FontSize="11" IsVisible="{Binding !IsInspectorVisible}" PlaceholderText="快速改名..." Text="{Binding InlineRenameText, Mode=TwoWay}" />
+                            <TextBox Width="92" Height="24" MinHeight="24" Padding="5,2" FontSize="11" IsVisible="{Binding !IsInspectorVisible}" PlaceholderText="快速改名..." PlaceholderForeground="{Binding SelectedTheme.SecondaryTextBrush}" Text="{Binding InlineRenameText, Mode=TwoWay}" />
                             <Button Classes="cadHudBtn" Content="改名" IsVisible="{Binding !IsInspectorVisible}" Command="{Binding CommitInlineRenameCommand}" />
                         </StackPanel>
                     </Grid>
@@ -1279,14 +1300,13 @@
                                                                 Margin="1"
                                                                 Padding="4"
                                                                 CornerRadius="4"
-                                                                Background="{Binding ActiveBackground}"
-                                                                BorderBrush="{Binding ActiveBorderColor}"
+                                                                Classes="toolboxItem" Classes.active="{Binding IsActive}"
                                                                 BorderThickness="1"
                                                                 ToolTip.Tip="{Binding Tooltip}"
                                                                 Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectToolCommand}"
                                                                 CommandParameter="{Binding ToolMode}">
                                                             <Path Data="{Binding IconPathData, Converter={x:Static conv:SvgPathToGeometryConverter.Instance}}"
-                                                                  Stroke="{Binding AccentColor}"
+                                                                  Classes.neutral="{Binding IsNeutralIcon}"
                                                                   StrokeThickness="1.7"
                                                                   Stretch="Uniform"
                                                                   Width="17"
@@ -1306,15 +1326,14 @@
                                                                 Margin="0,1"
                                                                 Padding="6,4"
                                                                 CornerRadius="4"
-                                                                Background="{Binding ActiveBackground}"
-                                                                BorderBrush="{Binding ActiveBorderColor}"
+                                                                Classes="toolboxItem" Classes.active="{Binding IsActive}"
                                                                 BorderThickness="1"
                                                                 ToolTip.Tip="{Binding Tooltip}"
                                                                 Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectToolCommand}"
                                                                 CommandParameter="{Binding ToolMode}">
                                                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                                                 <Path Data="{Binding IconPathData, Converter={x:Static conv:SvgPathToGeometryConverter.Instance}}"
-                                                                      Stroke="{Binding AccentColor}"
+                                                                      Classes.neutral="{Binding IsNeutralIcon}"
                                                                       StrokeThickness="1.7"
                                                                       Stretch="Uniform"
                                                                       Width="15"

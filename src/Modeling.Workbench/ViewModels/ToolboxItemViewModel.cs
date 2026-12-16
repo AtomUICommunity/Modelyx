@@ -48,19 +48,6 @@ public sealed partial class ToolboxItemViewModel : ObservableObject
     /// <summary>获取工具强调色十六进制值。</summary>
     public string AccentColor { get; }
 
-    /// <summary>获取当前激活态的背景高亮色（网格与列表模式统一呈现源文件蓝色选中框效果）。</summary>
-    public string ActiveBackground => IsActive ? "#E6F4FF" : "Transparent";
-
-    /// <summary>获取当前激活态的边框高亮色。</summary>
-    public string ActiveBorderColor => IsActive ? "#1677FF" : "Transparent";
-
-    /// <summary>
-    /// 当 <see cref="IsActive"/> 切换时联动刷新高亮背景与边框通知。
-    /// </summary>
-    /// <param name="value">最新激活状态。</param>
-    partial void OnIsActiveChanged(bool value)
-    {
-        OnPropertyChanged(nameof(ActiveBackground));
-        OnPropertyChanged(nameof(ActiveBorderColor));
-    }
+    /// <summary>目录中黑灰色的通用工具使用主题文字色绘制，其余工具保留各自的语义色。</summary>
+    public bool IsNeutralIcon => AccentColor is "#262626" or "#595959" or "#8C8C8C";
 }

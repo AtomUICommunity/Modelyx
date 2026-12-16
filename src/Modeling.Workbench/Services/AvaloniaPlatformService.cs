@@ -236,14 +236,19 @@ public sealed class AvaloniaPlatformService : IWorkbenchPlatformService
         }
 
         ThemeAppearance appearance = isDarkMode ? ThemeAppearance.Dark : ThemeAppearance.Light;
-        ThemeSelection? currentSelection = themeManager.CurrentSelection;
-        if (currentSelection is null)
+        // AtomUI 用默认主题启动时只有 CurrentTheme，首次显式切换前 CurrentSelection 为空。
+        // 此时也必须提交外观，否则窗口仍使用浅色资源，只有工作台自绘背景进入暗色。
+        ThemeSelection? selection = themeManager.CurrentSelection;
+        if (selection is null && themeManager.CurrentTheme is { } current)
         {
-            return;
+            selection = ThemeSelection.Of(current.Language, current.Variant.Style)
+                .WithTheme(current.ThemeId).WithDensity(current.Variant.Density);
         }
 
-        ThemeSelection nextSelection = currentSelection.WithAppearance(appearance);
-        await themeManager.ApplyAsync(nextSelection);
+        if (selection is null) return;
+        var result = await themeManager.ApplyAsync(selection.WithAppearance(appearance));
+        if (result.Status == ThemeTransitionStatus.Failed)
+            throw new InvalidOperationException("无法切换 AtomUI 控件外观。", result.Exception);
     }
 
     /// <summary>

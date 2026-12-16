@@ -1465,8 +1465,7 @@ public sealed partial class DiagramCanvasControl : Control
         if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Alt)
         {
             string? selected = _multiSelectedIds.Count == 1 ? _multiSelectedIds.First()
-                : _multiSelectedIds.Count == 0 ? Edges?.FirstOrDefault(e => e.IsSelected)?.ForeignKeyId
-                    ?? GenericEdges?.FirstOrDefault(e => e.IsSelected)?.ModelRelationId
+                : _multiSelectedIds.Count == 0 ? SelectedLineId()
                     ?? ShapeNodes?.FirstOrDefault(n => n.IsSelected)?.SymbolId ?? Nodes?.FirstOrDefault(n => n.IsSelected)?.SymbolId : null;
             if (selected is not null && DoubleClickSymbolCommand?.CanExecute(selected) == true)
             {

@@ -25,7 +25,10 @@ public sealed partial class WorkbenchViewModel
     public ModelWorkspaceViewModel Workspace { get; }
 
     /// <summary>能够从空白图纸开始编辑的模型类型。</summary>
-    public IReadOnlyList<NewModelType> ModelTypes { get; } =
+    public IReadOnlyList<NewModelType> ModelTypes => ModelCatalog;
+
+    /// <summary>新建向导、页签和项目树共用类型短码和颜色，避免成员打开前后徽标改变。</summary>
+    private static readonly IReadOnlyList<NewModelType> ModelCatalog =
     [
         new("物理数据模型 (PDM)", ModelKind.Physical, DiagramKind.PhysicalEr, "物理图", "PDM", "面向目标 DBMS 表、外键、索引与 DDL", "#254E7A"),
         new("概念数据模型 (CDM)", ModelKind.Conceptual, DiagramKind.ConceptualEr, "概念图", "CDM", "业务实体、共享数据项与关系抽象", "#0E7490"),
@@ -100,19 +103,8 @@ public sealed partial class WorkbenchViewModel
     };
 
     /// <summary>将模型主类型映射为 3 字母短代码。</summary>
-    internal static string ShortModelKindCode(ModelKind kind) => kind switch
-    {
-        ModelKind.Conceptual => "CDM",
-        ModelKind.Logical => "LDM",
-        ModelKind.BusinessProcess => "BPM",
-        ModelKind.ObjectOriented => "OOM",
-        ModelKind.Project => "PRJ",
-        ModelKind.Requirements => "RQM",
-        ModelKind.XmlSchema => "XSM",
-        ModelKind.EnterpriseArchitecture => "EAM",
-        ModelKind.DataMovement => "DMM",
-        _ => "PDM"
-    };
+    internal static string ShortModelKindCode(ModelKind kind) =>
+        ModelCatalog.FirstOrDefault(type => type.Model == kind)?.ShortCode ?? "DOC";
     /// <summary>桌面窗口逐份确认退出时使用的脏状态。</summary>
     public bool HasUnsavedChanges => _session.IsDirty;
     /// <summary>文档标签是否对应当前编辑器。</summary>

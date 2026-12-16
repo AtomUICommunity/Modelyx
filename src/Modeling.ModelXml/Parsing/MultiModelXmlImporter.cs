@@ -540,15 +540,11 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
                 }
 
                 string? location = PdmXmlNamespaces.GetAttributeText(docElem, "Location");
-                string ext = PdmXmlNamespaces.GetAttributeText(docElem, "Extension") ?? Path.GetExtension(location) ?? string.Empty;
-                ModelKind kind = ext.TrimStart('.').ToLowerInvariant() switch
-                {
-                    "cdm" => ModelKind.Conceptual,
-                    "ldm" => ModelKind.Logical,
-                    "bpm" => ModelKind.BusinessProcess,
-                    "oom" => ModelKind.ObjectOriented,
-                    _ => ModelKind.Physical
-                };
+                // 优先匹配双击时实际打开的文件，缺少后缀时使用工程登记的 Extension。
+                string ext = Path.GetExtension(Uri.UnescapeDataString(location?.Trim() ?? string.Empty));
+                if (ext.Length == 0) ext = PdmXmlNamespaces.GetAttributeText(docElem, "Extension") ?? string.Empty;
+                ext = ext.Trim().TrimStart('.');
+                ModelKind kind = ModelXmlInput.KindForExtension("." + ext.ToLowerInvariant());
 
                 ProjectDocumentItem item = new()
                 {

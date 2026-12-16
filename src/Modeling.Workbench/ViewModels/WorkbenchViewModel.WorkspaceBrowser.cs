@@ -156,19 +156,9 @@ public sealed partial class WorkbenchViewModel
     {
         ModelDocument doc = docVm.CurrentDocument;
         bool isActive = ReferenceEquals(docVm, Workspace.ActiveDocument);
-        (string badge, string color) = doc.Kind switch
-        {
-            ModelKind.Conceptual => ("CDM", "#0E7490"),
-            ModelKind.Logical => ("LDM", "#047857"),
-            ModelKind.BusinessProcess => ("BPM", "#B45309"),
-            ModelKind.ObjectOriented => ("OOM", "#4F46E5"),
-            ModelKind.Project => ("PRJ", "#475569"),
-            ModelKind.Requirements => ("RQM", "#BE185D"),
-            ModelKind.XmlSchema => ("XSM", "#7C3AED"),
-            ModelKind.EnterpriseArchitecture => ("EAM", "#1D4ED8"),
-            ModelKind.DataMovement => ("DMM", "#0F766E"),
-            _ => ("PDM", "#254E7A")
-        };
+        var type = ModelCatalog.FirstOrDefault(entry => entry.Model == doc.Kind);
+        string badge = type?.ShortCode ?? "DOC";
+        string color = type?.AccentHex ?? "#475569";
 
         if (docVm.DocumentBadge == "工程") (badge, color) = ("工程", "#475569");
         string subtitle = badge == "PDM" ? $"{doc.TargetDialect}" : string.Empty;
@@ -221,6 +211,7 @@ public sealed partial class WorkbenchViewModel
                 && opened.Children.Count == 0 && !item.FolderPath.Any(folder => MatchesKeyword(kw, folder))) return null;
             opened.ProjectOwner = docVm;
             opened.ProjectMemberId = item.Id;
+            opened.ProjectLocation = item.Location;
             return opened;
         });
         foreach (BrowserTreeNodeViewModel folder in content.Children)

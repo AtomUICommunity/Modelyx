@@ -128,7 +128,19 @@ public sealed partial class WorkbenchViewModel
                 }
                 parent = node;
             }
-            parent.Children.Add(opened ?? new("ProjectDocument", item.Id, item.Name, item.Location, "DOC"));
+            if (opened != null)
+            {
+                parent.Children.Add(opened);
+                continue;
+            }
+
+            // 路径是双击打开的实际目标。旧工程可能把不认识的附件默认登记为物理模型。
+            string extension = Path.GetExtension(ProjectMemberLocation(item)).TrimStart('.');
+            var type = extension.Length == 0
+                ? ModelCatalog.FirstOrDefault(entry => entry.Model == item.Kind)
+                : ModelCatalog.FirstOrDefault(entry => entry.ShortCode.Equals(extension, StringComparison.OrdinalIgnoreCase));
+            parent.Children.Add(new BrowserTreeNodeViewModel("ProjectDocument", item.Id, item.Name, item.Location,
+                type?.ShortCode ?? "DOC", type?.AccentHex ?? "#475569") { ProjectLocation = item.Location });
         }
     }
 
