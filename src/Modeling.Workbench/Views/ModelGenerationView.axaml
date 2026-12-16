@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             xmlns:views="using:Modeling.Workbench.Views"
+             x:Class="Modeling.Workbench.Views.ModelGenerationView"
+             x:DataType="vm:WorkbenchViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CancelModelGenerationOrRenameCommand}" />
+    </UserControl.KeyBindings>
+
+    <Grid Background="#720F172A">
+        <!-- ==================== 1. 跨模型生成向导（CDM→PDM / LDM / OOM） ==================== -->
+        <Border MaxWidth="560"
+                Margin="20"
+                VerticalAlignment="Center"
+                CornerRadius="6"
+                BorderThickness="1"
+                BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                Background="{Binding SelectedTheme.PanelBgBrush}"
+                BoxShadow="0 16 40 0 #4A0F172A"
+                IsEnabled="{Binding !IsAuditFieldLibraryOpen}" IsVisible="{Binding IsModelGenerationOpen}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Border Grid.Row="0"
+                        Padding="16,10"
+                        CornerRadius="5,5,0,0"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.HeaderBgBrush}">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="{Binding SelectedTheme.AccentBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding ModelGenerationTitle}" FontSize="14.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                        <Button Grid.Column="2" Content="×" Padding="8,2" Background="Transparent" BorderThickness="0" Foreground="{Binding SelectedTheme.HeaderFgBrush}" Command="{Binding CancelModelGenerationCommand}" />
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="16,14" Spacing="12">
+                    <!-- 输出方式卡片 -->
+                    <Border Padding="12,10"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                            Background="{Binding SelectedTheme.SubBarBgBrush}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="生成目标方式" FontSize="12" FontWeight="SemiBold" Opacity="0.86" />
+                            <CheckBox Content="使用独立模型文件（取消勾选将在当前文档内同步）"
+                                      IsChecked="{Binding GenerateAsNewModelDocument, Mode=TwoWay}" />
+                            <StackPanel Spacing="3" IsVisible="{Binding GenerateAsNewModelDocument}">
+                                <StackPanel IsVisible="{Binding IsGeneratingPdm}" Spacing="4">
+                                    <TextBlock Text="{Binding PdmSourceLabel}" FontSize="12" />
+                                    <ComboBox ItemsSource="{Binding PdmTargets}" SelectedItem="{Binding SelectedPdmTarget, Mode=TwoWay}"
+                                              HorizontalAlignment="Stretch" MaxWidth="480" HorizontalContentAlignment="Stretch" />
+                                    <TextBlock IsVisible="{Binding UpdatingPdm}" Text="{Binding SelectedPdmTarget.Path}"
+                                               FontSize="11" TextWrapping="Wrap" />
+                                    <TextBlock IsVisible="{Binding UpdatingPdm}" Text="先预览差异，勾选并应用后再保存。保留目标的数据库和图纸布局。"
+                                               TextWrapping="Wrap" FontSize="12" />
+                                </StackPanel>
+                                <TextBlock IsVisible="{Binding !UpdatingPdm}" Text="目标模型名称" FontSize="11.5" Opacity="0.8" />
+                                <TextBox IsVisible="{Binding !UpdatingPdm}" x:Name="GenerationModelNameBox" Text="{Binding ModelGenerationName, Mode=TwoWay}" PlaceholderText="输入新生成的模型名称..." />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- PDM 专属参数：继承展开策略与审计字段 -->
+                    <Border IsVisible="{Binding IsGeneratingPdm}"
+                            Padding="12,10"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                            Background="{Binding SelectedTheme.SubBarBgBrush}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="物理模型 (PDM) 转换选项" FontSize="12" FontWeight="SemiBold" Opacity="0.86" />
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="实体继承（Inheritance）物理化策略" FontSize="11.5" Opacity="0.8" />
+                                <ComboBox HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding InheritanceStrategyOptions}"
+                                          SelectedIndex="{Binding ModelGenerationInheritanceModeIndex, Mode=TwoWay}" />
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding GenerationAuditFields.Count, StringFormat='生成审计字段（{0}）'}" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
+                                <Button Grid.Column="1" Content="管理字段库…" Command="{Binding OpenAuditFieldLibraryCommand}" IsEnabled="{Binding !AuditLibraryBusy}" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding GenerationAuditFields}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:AuditFieldViewModel">
+                                        <Grid ColumnDefinitions="*,*,100,32" ColumnSpacing="6">
+                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Code}" ToolTip.Tip="{Binding Code}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" Text="{Binding TypeLabel}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="必填" IsVisible="{Binding IsRequired}" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <CheckBox IsVisible="{Binding !UpdatingPdm}" Content="生成后自动执行拓扑布局并适配全图显示" IsChecked="{Binding ModelGenerationAutoLayout, Mode=TwoWay}" />
+
+                    <TextBlock IsVisible="{Binding ModelGenerationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding ModelGenerationError}"
+                               Foreground="#DC2626"
+                               FontSize="12"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+                </ScrollViewer>
+
+                <Border Grid.Row="2"
+                        Padding="14,10"
+                        CornerRadius="0,0,5,5"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.ToolbarBgBrush}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <atom:Button Content="取消" Command="{Binding CancelModelGenerationCommand}" />
+                        <atom:Button ButtonType="Primary" Content="{Binding GenerationAction}" IsDefault="True" IsEnabled="{Binding !AuditLibraryBusy}" Command="{Binding ConfirmModelGenerationCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ==================== 2. 工作区目录 / 模型 / 图纸 / 对象重命名弹窗 (F2) ==================== -->
+        <Border MaxWidth="440"
+                Margin="20"
+                VerticalAlignment="Center"
+                CornerRadius="6"
+                BorderThickness="1"
+                BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                Background="{Binding SelectedTheme.PanelBgBrush}"
+                BoxShadow="0 16 40 0 #4A0F172A"
+                IsVisible="{Binding IsRenameDialogOpen}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Border Grid.Row="0"
+                        Padding="14,9"
+                        CornerRadius="5,5,0,0"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.HeaderBgBrush}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Text="{Binding RenameDialogTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Content="×" Padding="6,1" Background="Transparent" BorderThickness="0" Foreground="{Binding SelectedTheme.HeaderFgBrush}" Command="{Binding CancelRenameDialogCommand}" />
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="1" Margin="16,14" Spacing="8">
+                    <TextBlock Text="新名称" FontSize="12" Opacity="0.82" />
+                    <TextBox x:Name="RenameInputBox" Text="{Binding RenameDialogText, Mode=TwoWay}" PlaceholderText="输入新名称后按 Enter 确认..." />
+                    <TextBlock IsVisible="{Binding RenameDialogError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding RenameDialogError}"
+                               Foreground="#DC2626"
+                               FontSize="11.5" />
+                </StackPanel>
+
+                <Border Grid.Row="2"
+                        Padding="14,10"
+                        CornerRadius="0,0,5,5"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.ToolbarBgBrush}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <atom:Button Content="取消" Command="{Binding CancelRenameDialogCommand}" />
+                        <atom:Button ButtonType="Primary" Content="确定" IsDefault="True" Command="{Binding ConfirmRenameDialogCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+        <views:AuditFieldLibraryView IsVisible="{Binding IsAuditFieldLibraryOpen}" />
+    </Grid>
+</UserControl>

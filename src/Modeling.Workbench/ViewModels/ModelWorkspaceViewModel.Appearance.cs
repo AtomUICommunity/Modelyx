@@ -1,0 +1,76 @@
+using System.Text.Json;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Modeling.Workbench.Themes;
+
+namespace Modeling.Workbench.ViewModels;
+
+/// <summary>外观选择只影响工作台，和团队连接、建模文档及撤销历史无关。</summary>
+public sealed partial class ModelWorkspaceViewModel
+{
+    private Action<string>? _saveAppearance;
+
+    /// <summary>首次引导与设置复用同一预览面板。</summary>
+    [ObservableProperty] private bool _isAppearanceOpen;
+
+    /// <summary>只在用户确认后标记本次引导完成。</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(AppearanceTitle), nameof(AppearanceAction))]
+    private bool _isFirstRun;
+
+    /// <summary>首次启动展示欢迎语，日后通过设置进入。</summary>
+    public string AppearanceTitle => IsFirstRun ? "欢迎使用 Modelyx" : "设置 · 外观";
+
+    /// <summary>可直接接受当前预选的风格。</summary>
+    public string AppearanceAction => IsFirstRun ? "开始使用" : "完成";
+
+    /// <summary>选择项立即驱动已有的跨页签主题同步，忽略列表重建时的空选项。</summary>
+    public WorkbenchThemePalette? PreviewTheme
+    {
+        get => ActiveDocument?.SelectedTheme;
+        set
+        {
+            if (value is null || ActiveDocument is not { } doc || doc.SelectedTheme == value) return;
+            doc.SelectedTheme = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>宿主提供独立的本机用户或浏览器站点存储，读取失败仍能进入本地工作台。</summary>
+    public void InitializeAppearance(Func<string?> read, Action<string> save)
+    {
+        _saveAppearance = save;
+        AppearancePreference? preference = null;
+        try
+        {
+            if (read() is { } json) preference = JsonSerializer.Deserialize(json, PreferenceJsonContext.Default.AppearancePreference);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // 个人设置损坏时允许重新选择，不影响工程加载。
+        }
+        if (Enum.TryParse<WorkbenchThemeKind>(preference?.Theme, out var kind) && Enum.IsDefined(kind))
+            PreviewTheme = WorkbenchThemeCatalog.Get(kind);
+        IsFirstRun = IsAppearanceOpen = preference?.Completed != true;
+    }
+
+    /// <summary>从设置或速搜进入相同面板。</summary>
+    [RelayCommand]
+    private void ShowAppearance()
+    {
+        OnPropertyChanged(nameof(PreviewTheme));
+        IsAppearanceOpen = true;
+    }
+
+    /// <summary>存储不可用时仅保留本次选择，不阻断个人使用。</summary>
+    [RelayCommand]
+    private void FinishAppearance()
+    {
+        if (ActiveDocument is not { } doc) return;
+        try { _saveAppearance?.Invoke(JsonSerializer.Serialize(new AppearancePreference(doc.SelectedTheme.Kind.ToString(), true), PreferenceJsonContext.Default.AppearancePreference)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            doc.StatusMessage = "无法保存外观偏好，本次选择仍然有效。";
+        }
+        IsFirstRun = IsAppearanceOpen = false;
+    }
+}

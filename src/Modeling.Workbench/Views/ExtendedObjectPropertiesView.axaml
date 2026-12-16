@@ -1,0 +1,191 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.ExtendedObjectPropertiesView"
+             x:DataType="vm:ExtendedObjectPropertiesViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+
+    <Border MaxWidth="820"
+            MaxHeight="610"
+            CornerRadius="6"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="1"
+            BoxShadow="0 16 40 0 #4A0F172A">
+        <Grid RowDefinitions="Auto,*,Auto,Auto">
+            <!-- 1. 方案 2 精简钢蓝页眉 -->
+            <Border Grid.Row="0"
+                    Padding="16,10"
+                    CornerRadius="5,5,0,0"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="#255794" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="×" Padding="8,2" Background="Transparent" BorderThickness="0" Command="{Binding CancelCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- 2. 主体内容：可视化关系连线预览 + 一键基数预设 + 双栏字段卡片 + 全宽多行注释卡 -->
+            <ScrollViewer Grid.Row="1" Margin="14,12,14,8">
+                <StackPanel x:Name="FieldEditors" Spacing="12">
+                    <!-- 方案 2 交互式关系示意图卡片 -->
+                    <Border IsVisible="{Binding HasVisualRelationDiagram}"
+                            Padding="14,12"
+                            CornerRadius="5"
+                            BorderThickness="1"
+                            BorderBrush="#66255794"
+                            Background="#14255794">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto,84,Auto,*" VerticalAlignment="Center">
+                                <!-- 源端实体卡片 -->
+                                <Border Grid.Column="0"
+                                        Padding="10,7"
+                                        CornerRadius="4"
+                                        BorderThickness="1.3"
+                                        BorderBrush="#255794"
+                                        Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                                    <TextBlock Text="{Binding RelationSourceName}"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               HorizontalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Border>
+
+                                <!-- 左端基数徽章 -->
+                                <Border Grid.Column="1"
+                                        Margin="8,0,4,0"
+                                        Padding="6,2"
+                                        CornerRadius="3"
+                                        Background="#255794"
+                                        IsVisible="{Binding RelationSourceBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{Binding RelationSourceBadge}" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+                                </Border>
+
+                                <!-- 中心连线箭头 -->
+                                <Grid Grid.Column="2" VerticalAlignment="Center">
+                                    <Border Height="2" Background="#255794" VerticalAlignment="Center" />
+                                    <TextBlock Text="▶" FontSize="10" Foreground="#255794" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                                </Grid>
+
+                                <!-- 右端基数徽章 -->
+                                <Border Grid.Column="3"
+                                        Margin="4,0,8,0"
+                                        Padding="6,2"
+                                        CornerRadius="3"
+                                        Background="#255794"
+                                        IsVisible="{Binding RelationTargetBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{Binding RelationTargetBadge}" FontSize="11" FontWeight="SemiBold" Foreground="White" />
+                                </Border>
+
+                                <!-- 目标端实体卡片 -->
+                                <Border Grid.Column="4"
+                                        Padding="10,7"
+                                        CornerRadius="4"
+                                        BorderThickness="1.3"
+                                        BorderBrush="#255794"
+                                        Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                                    <TextBlock Text="{Binding RelationTargetName}"
+                                               FontSize="12.5"
+                                               FontWeight="SemiBold"
+                                               HorizontalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Border>
+                            </Grid>
+
+                            <!-- 一键基数胶囊预设条 -->
+                            <StackPanel IsVisible="{Binding SupportsCardinalityPresets}"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        Spacing="6">
+                                <TextBlock Text="快捷基数预设：" FontSize="11.5" Opacity="0.75" VerticalAlignment="Center" />
+                                <atom:Button SizeType="Small" Content="1 : N 一对多" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="1:N" />
+                                <atom:Button SizeType="Small" Content="1 : 1 一对一" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="1:1" />
+                                <atom:Button SizeType="Small" Content="M : N 多对多" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="M:N" />
+                                <atom:Button SizeType="Small" Content="设为依赖 / 标识" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="Dependent" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 无可视化双端预览时的只读端点提示 -->
+                    <Border IsVisible="{Binding IsRelation}"
+                            Padding="10,6"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                        <TextBlock Text="{Binding RelationEndpoints}" FontSize="11.5" Opacity="0.82" TextWrapping="Wrap" />
+                    </Border>
+
+                    <!-- 双栏属性配置卡片 -->
+                    <Border Padding="12,10"
+                            CornerRadius="4"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                            Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="基础标识与配置属性" FontSize="12" FontWeight="SemiBold" Opacity="0.85" />
+                            <ItemsControl ItemsSource="{Binding CompactFields}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ExtendedObjectFieldViewModel">
+                                        <StackPanel Margin="0,4,12,4" Spacing="3">
+                                            <TextBlock Text="{Binding Label}" FontSize="11.5" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+                                            <TextBox IsVisible="{Binding IsText}" Text="{Binding Value, Mode=TwoWay}" />
+                                            <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
+                                                      ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 全宽多行注释 / SQL 卡片 -->
+                    <ItemsControl ItemsSource="{Binding MultilineFields}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExtendedObjectFieldViewModel">
+                                <Border Padding="12,10"
+                                        Margin="0,0,0,4"
+                                        CornerRadius="4"
+                                        BorderThickness="1"
+                                        BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                        Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                                    <StackPanel Spacing="5">
+                                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Opacity="0.85" />
+                                        <TextBox Text="{Binding Value, Mode=TwoWay}" MinHeight="78" AcceptsReturn="True" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <TextBlock Grid.Row="2" Margin="16,0,16,6" IsVisible="{Binding HasError}" Text="{Binding ErrorText}" TextWrapping="Wrap" Foreground="#DC2626" FontSize="12" />
+
+            <!-- 3. 底部操作栏 -->
+            <Border Grid.Row="3"
+                    Padding="14,10"
+                    CornerRadius="0,0,5,5"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                    <atom:Button Content="应用" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
+                    <atom:Button Content="取消" Command="{Binding CancelCommand}" />
+                    <atom:Button x:Name="AcceptButton" Content="确定" IsDefault="True" ButtonType="Primary" Command="{Binding AcceptCommand}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

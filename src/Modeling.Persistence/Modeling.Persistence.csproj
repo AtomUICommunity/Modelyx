@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Modeling.Application/Modeling.Application.csproj" />
+  </ItemGroup>
+</Project>

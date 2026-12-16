@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modeling.Workbench.ViewModels" xmlns:atom="https://atomui.net"
+             x:Class="Modeling.Workbench.Views.DesktopUpdateView" x:DataType="vm:ModelWorkspaceViewModel">
+    <Grid Background="#60202D40">
+        <Border MaxWidth="500" Margin="20" VerticalAlignment="Center" CornerRadius="12" Padding="26"
+                Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}" BorderThickness="1"
+                BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}">
+            <StackPanel Spacing="14" TextElement.Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Modelyx  /  桌面更新" FontWeight="SemiBold"/>
+                    <TextBlock Grid.Column="1" Text="{Binding Updates.Summary}" FontSize="12"
+                               Foreground="{Binding ActiveDocument.SelectedTheme.SecondaryTextBrush}"/>
+                </Grid>
+                <StackPanel DataContext="{Binding Updates}" Spacing="14">
+                    <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold"/>
+                    <SelectableTextBlock Text="{Binding Message}" TextWrapping="Wrap" LineHeight="23" MaxHeight="175"/>
+                    <ProgressBar IsVisible="{Binding Busy}" IsIndeterminate="{Binding !Downloading}" Value="{Binding Percent}" Height="5"/>
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
+                        <atom:Button Content="GitHub 发布页" Command="{Binding OpenReleaseCommand}" HorizontalAlignment="Left"/>
+                        <atom:Button Grid.Column="1" Content="关闭" IsVisible="{Binding !Busy}" Command="{Binding CloseCommand}"/>
+                        <atom:Button Grid.Column="1" Content="取消" IsVisible="{Binding Busy}" Command="{Binding CloseCommand}"/>
+                        <atom:Button Grid.Column="2" Content="下载更新" IsVisible="{Binding CanDownload}" Command="{Binding DownloadCommand}" ButtonType="Primary"/>
+                        <atom:Button Grid.Column="2" Content="打开目录" IsVisible="{Binding Saved}" Command="{Binding LocateCommand}" ButtonType="Primary"/>
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

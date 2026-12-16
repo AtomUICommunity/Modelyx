@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E6299"/>
+      <stop offset="55%" stop-color="#204975"/>
+      <stop offset="100%" stop-color="#153254"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="55%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <filter id="emblemShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#09182B" flood-opacity="0.42"/>
+    </filter>
+    <clipPath id="tileClip">
+      <rect x="20" y="20" width="472" height="472" rx="108" ry="108"/>
+    </clipPath>
+    <pattern id="minorGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#C8E1FF" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+    <pattern id="majorGrid" width="96" height="96" patternUnits="userSpaceOnUse">
+      <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#C8E1FF" stroke-opacity="0.16" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- Rounded-square CAD blueprint tile -->
+  <g clip-path="url(#tileClip)">
+    <rect x="20" y="20" width="472" height="472" fill="url(#bgGrad)"/>
+    <rect x="20" y="20" width="472" height="472" fill="url(#minorGrid)"/>
+    <rect x="20" y="20" width="472" height="472" fill="url(#majorGrid)"/>
+    <!-- Blueprint construction diagonals -->
+    <g stroke="#C8E1FF" stroke-opacity="0.13" stroke-width="1.5">
+      <line x1="20" y1="20" x2="492" y2="492"/>
+      <line x1="492" y1="20" x2="20" y2="492"/>
+    </g>
+    <!-- CAD registration crosshairs -->
+    <g stroke="#D8EAFF" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round">
+      <line x1="250" y1="156" x2="262" y2="156"/><line x1="256" y1="150" x2="256" y2="162"/>
+      <line x1="154" y1="256" x2="166" y2="256"/><line x1="160" y1="250" x2="160" y2="262"/>
+      <line x1="346" y1="256" x2="358" y2="256"/><line x1="352" y1="250" x2="352" y2="262"/>
+      <line x1="250" y1="356" x2="262" y2="356"/><line x1="256" y1="350" x2="256" y2="362"/>
+    </g>
+  </g>
+
+  <!-- Subtle crisp inner bevel highlight -->
+  <rect x="22" y="22" width="468" height="468" rx="106" ry="106" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="3"/>
+
+  <!-- Geometric Architectural M Emblem + Central Gold Primary-Key Diamond -->
+  <g filter="url(#emblemShadow)">
+    <!-- Central Primary Key gold diamond -->
+    <polygon points="256,216 298,258 256,300 214,258" fill="url(#goldGrad)"/>
+
+    <!-- Crisp white architectural node-and-edge M outline -->
+    <g fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Left pillar -->
+      <path d="M 124 128 L 176 128 L 256 216 L 336 128 L 388 128 L 388 384 L 336 384 L 336 198 L 298 258 L 256 300 L 214 258 L 176 198 L 176 384 L 124 384 Z"/>
+      <!-- Upper diamond inner facets -->
+      <line x1="256" y1="216" x2="214" y2="258"/>
+      <line x1="256" y1="216" x2="298" y2="258"/>
+    </g>
+
+    <!-- Precision drafting node joints -->
+    <g fill="#FFFFFF">
+      <circle cx="124" cy="128" r="12"/>
+      <circle cx="176" cy="128" r="12"/>
+      <circle cx="124" cy="384" r="12"/>
+      <circle cx="176" cy="384" r="12"/>
+      <circle cx="176" cy="198" r="11"/>
+      <circle cx="388" cy="128" r="12"/>
+      <circle cx="336" cy="128" r="12"/>
+      <circle cx="388" cy="384" r="12"/>
+      <circle cx="336" cy="384" r="12"/>
+      <circle cx="336" cy="198" r="11"/>
+      <circle cx="256" cy="216" r="11"/>
+      <circle cx="214" cy="258" r="11"/>
+      <circle cx="256" cy="300" r="11"/>
+      <circle cx="298" cy="258" r="11"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,90 @@
+using System.ComponentModel;
+using System.Text.Json.Nodes;
+using Modeling.Application.Diagnostics;
+using Modeling.Application.Diff;
+using Modeling.Application.Validation;
+using Modeling.Persistence.Serialization;
+using ModelContextProtocol;
+using ModelContextProtocol.Server;
+using Modelyx.Mcp.Models;
+
+namespace Modelyx.Mcp.Tools;
+
+/// <summary>授权后才注册。所有编辑均以工作区当前快照为前置条件，不接受自行提供的运行时类型或任意脚本调用。</summary>
+internal sealed class WorkbenchActionTools(WorkbenchRuntime runtime, ModelFiles files, IModelValidator validator)
+{
+    [McpServerTool(Name = "workbench_open", ReadOnly = false, Destructive = false, OpenWorld = false)]
+    [Description("将授权目录内的 JSON 或原生模型文件打开到独立可编辑页签，不覆盖原文件。")]
+    public async Task<string> Open(string revision, string path, CancellationToken cancellationToken)
+    {
+        var model = await files.LoadAsync(path, cancellationToken);
+        if (model.IsFutureVersion) throw new McpException("更高架构版本的模型只可分析。");
+        return await runtime.RunAsync(() =>
+        {
+            runtime.Active.OpenAutomationCopy(model.Document);
+            return Task.FromResult<JsonNode?>(runtime.Status());
+        }, cancellationToken, revision);
+    }
+
+    [McpServerTool(Name = "workbench_compare", ReadOnly = false, Destructive = false, OpenWorld = false)]
+    [Description("在当前 PDM 与授权目录中的模型之间预览差异。查看 active.DiffItems 后勾选需要的变更，再执行 ApplySelectedDiffChangesCommand。")]
+    public async Task<string> Compare(string revision, string path, CancellationToken cancellationToken, DiffMatchStrategy strategy = DiffMatchStrategy.ByStableId)
+    {
+        var model = await files.LoadAsync(path, cancellationToken);
+        if (model.IsFutureVersion) throw new McpException("高版本模型不可合并。");
+        return await runtime.RunAsync(() =>
+        {
+            runtime.Active.PreviewAutomationDiff(model.Document, strategy);
+            return Task.FromResult<JsonNode?>(runtime.Status());
+        }, cancellationToken, revision);
+    }
+
+    [McpServerTool(Name = "workbench_save", ReadOnly = false, Destructive = false, OpenWorld = false)]
+    [Description("将当前模型副本保存为授权目录内新的 .json 文件。已有文件不会覆盖，写回原件需在工作台中确认。")]
+    public Task<string> Save(string revision, string outputPath, CancellationToken cancellationToken) =>
+        runtime.RunAsync(async () =>
+        {
+            await files.SaveNewAsync(outputPath, new(runtime.Active.CurrentDocument.Clone(), [], false), cancellationToken);
+            return new JsonObject { ["outputPath"] = outputPath, ["state"] = runtime.Status() };
+        }, cancellationToken, revision);
+
+    [McpServerTool(Name = "workbench_patch", ReadOnly = false, Destructive = true, OpenWorld = false)]
+    [Description("编辑当前模型任意建模层、表、列、键、关系和图形。changes 是 JSON Patch 数组，支持 test、add、replace、remove。默认仅预览。确认后传 apply=true，整批一次撤销。")]
+    public Task<string> Patch(string revision, JsonArray changes, CancellationToken cancellationToken, bool apply = false) =>
+        runtime.RunAsync(() =>
+        {
+            var vm = runtime.Active;
+            var current = vm.CurrentDocument;
+            var root = JsonNode.Parse(new JsonDocumentSerializer().SerializeToJson(current))!;
+            ModelPatch.Apply(root, changes);
+            var updated = files.ParseJson(root.ToJsonString());
+            var baseline = validator.Validate(current).Where(d => d.Severity == DiagnosticSeverity.Error)
+                .Select(d => (d.Code, d.TargetObjectId, d.Message)).ToHashSet();
+            var errors = updated.Diagnostics.Concat(validator.Validate(updated.Document)).Where(d =>
+                d.Severity == DiagnosticSeverity.Error && !baseline.Contains((d.Code, d.TargetObjectId, d.Message))).ToArray();
+            if (errors.Length > 0) throw new McpException("变更未应用。 " + string.Join(" / ", errors.Take(4).Select(d => d.Message)));
+            if (apply) vm.ApplyAutomationChanges(updated.Document);
+            return Task.FromResult<JsonNode?>(new JsonObject { ["applied"] = apply, ["changes"] = changes.Count, ["state"] = runtime.Status() });
+        }, cancellationToken, revision);
+
+    [McpServerTool(Name = "workbench_set", ReadOnly = false, Destructive = true, OpenWorld = false)]
+    [Description("修改 workbench_inspect 标记为 editable 的工作台输入。input 为 {value:标量} 或 {ref:路径}，例如 path=active, name=SelectedDiagramTab, input={ref:active.Diagrams.1}。")]
+    public Task<string> Set(string revision, string path, string name, JsonObject input, CancellationToken cancellationToken) =>
+        runtime.RunAsync(() =>
+        {
+            new WorkbenchSurface(runtime).Set(path, name, Value(input));
+            return Task.FromResult<JsonNode?>(runtime.Status());
+        }, cancellationToken, revision);
+
+    [McpServerTool(Name = "workbench_command", ReadOnly = false, Destructive = true, OpenWorld = true)]
+    [Description("调用 workbench_inspect 列出的工作台命令。无参省略 input，参数用 {value:标量或画布请求} 或 {ref:已有对象路径}。例如 UndoCommand、OpenGeneratePdmDialogCommand、ConfirmModelGenerationCommand、ApplySelectedDiffChangesCommand。核对返回状态及表单错误，部分操作需桌面手动确认。")]
+    public Task<string> Execute(string revision, string command, CancellationToken cancellationToken, string path = "active", JsonObject? input = null) =>
+        runtime.RunAsync(async () =>
+        {
+            await new WorkbenchSurface(runtime).ExecuteAsync(path, command, input is null ? null : Value(input));
+            return runtime.Status();
+        }, cancellationToken, revision);
+
+    private static JsonNode? Value(JsonObject input) => input.ContainsKey("ref") ? input :
+        input.ContainsKey("value") ? input["value"] : throw new McpException("请输入 value 或 ref。");
+}

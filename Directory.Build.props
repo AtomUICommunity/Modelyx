@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Product>Modelyx</Product>
+    <Authors>Modelyx Contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <AtomUIVersion>6.3.0</AtomUIVersion>
+    <AvaloniaVersion>12.1.6</AvaloniaVersion>
+  </PropertyGroup>
+</Project>

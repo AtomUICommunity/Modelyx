@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:themes="using:Modeling.Workbench.Themes"
+             xmlns:views="using:Modeling.Workbench.Views" xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.WorkspaceView" x:DataType="vm:ModelWorkspaceViewModel">
+    <ThemeVariantScope RequestedThemeVariant="{Binding ActiveDocument.SelectedTheme.Variant}">
+    <Grid>
+        <Grid IsEnabled="{Binding !Ai.IsOpen}">
+        <Grid IsEnabled="{Binding !Updates.IsOpen}">
+        <Grid IsEnabled="{Binding !IsAppearanceOpen}">
+            <views:WorkbenchView DataContext="{Binding ActiveDocument}" IsEnabled="{Binding !$parent[views:WorkspaceView].((vm:ModelWorkspaceViewModel)DataContext).Team.IsOpen}"/>
+            <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding Team.IsOpen}">
+                <views:TeamWorkspaceView DataContext="{Binding Team}"/>
+            </ThemeVariantScope>
+        </Grid>
+        <Grid IsVisible="{Binding IsAppearanceOpen}" Background="#48202D40">
+            <Border Margin="20" MaxWidth="530" VerticalAlignment="Center" CornerRadius="12" Padding="26"
+                    Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}" BorderThickness="1"
+                    BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="{Binding AppearanceTitle}" FontSize="22" FontWeight="SemiBold"
+                                   Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
+                        <TextBlock Text="选择主题即可预览。以后可以在「设置 → 外观」中更改。" TextWrapping="Wrap"
+                                   Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
+                        <ListBox ItemsSource="{Binding ActiveDocument.AvailableThemes}" SelectedItem="{Binding PreviewTheme, Mode=TwoWay}"
+                                 Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}"
+                                 BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}"
+                                 AutomationProperties.Name="工作台主题">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="themes:WorkbenchThemePalette">
+                                    <Border Padding="14,10" Background="{Binding ToolbarBgBrush}" BorderBrush="{Binding BorderBrush}"
+                                            BorderThickness="1" CornerRadius="6">
+                                        <Grid ColumnDefinitions="32,*" ColumnSpacing="12">
+                                            <Border Height="32" CornerRadius="6" Background="{Binding SwatchBrush}"/>
+                                            <StackPanel Grid.Column="1" Spacing="3">
+                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}"/>
+                                                <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" Foreground="{Binding SecondaryTextBrush}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock VerticalAlignment="Center" Text="{Binding ActiveDocument.SelectedTheme.DisplayName}"
+                                       Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
+                            <Button Grid.Column="1" Content="{Binding AppearanceAction}" Padding="22,9"
+                                    Background="{Binding ActiveDocument.SelectedTheme.ActionBackground}"
+                                    Foreground="{Binding ActiveDocument.SelectedTheme.ActionForeground}"
+                                    BorderBrush="{Binding ActiveDocument.SelectedTheme.ActionBackground}"
+                                    CornerRadius="6" FontWeight="SemiBold" Command="{Binding FinishAppearanceCommand}">
+                                <Button.Template>
+                                    <ControlTemplate>
+                                        <Border x:Name="ActionSurface" Background="{TemplateBinding Background}"
+                                                CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}">
+                                            <TextBlock Text="{Binding AppearanceAction}" Foreground="{TemplateBinding Foreground}"
+                                                       FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <Button.Styles>
+                                    <Style Selector="Button:pointerover /template/ Border#ActionSurface">
+                                        <Setter Property="Opacity" Value="0.9"/>
+                                    </Style>
+                                    <Style Selector="Button:pressed /template/ Border#ActionSurface">
+                                        <Setter Property="Opacity" Value="0.8"/>
+                                    </Style>
+                                </Button.Styles>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+        </Grid>
+        <views:DesktopUpdateView IsVisible="{Binding Updates.IsOpen}"/>
+        </Grid>
+        <Grid IsVisible="{Binding IsOpen}" DataContext="{Binding Ai}" x:DataType="vm:DesktopMcpViewModel"
+              Background="#70081424">
+            <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Padding="24" CornerRadius="10"
+                    MaxWidth="610" Margin="20" VerticalAlignment="Center">
+                <ScrollViewer>
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="AI · MCP 服务" FontSize="21" FontWeight="SemiBold"/>
+                            <Button Grid.Column="1" Content="关闭面板" Command="{Binding CloseCommand}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding Status}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="仅本机当前用户可连接。启用后，本机 AI 可以读取授权目录和本窗口所有打开的本地模型，包括未保存的内容。请先关闭敏感文件。" TextWrapping="Wrap"/>
+                        <StackPanel Spacing="9" IsEnabled="{Binding !IsRunning}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Button Content="选择模型目录…" Command="{Binding PickCommand}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Directory}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            </Grid>
+                            <CheckBox Content="允许编辑模型、执行工作台命令及在授权目录另存新文件" IsChecked="{Binding AllowEdit, Mode=TwoWay}"/>
+                            <CheckBox Content="允许访问已登录团队，编辑开启时可提交及执行有权限的管理操作" IsChecked="{Binding AllowTeam, Mode=TwoWay}"/>
+                        </StackPanel>
+                        <Button Content="启用 MCP" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}"/>
+                        <Button Content="停止服务并断开连接" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"/>
+                        <TextBlock Text="配置 AI 客户端" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBox Text="{Binding InstallPrompt, Mode=OneWay}" TextWrapping="Wrap" IsReadOnly="True" MaxHeight="142"/>
+                        <Button Content="复制安装提示词" Command="{Binding CopyCommand}"/>
+                        <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+    </ThemeVariantScope>
+</UserControl>

@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net" xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.TableConstraintEditor" x:DataType="vm:TableConstraintListViewModel">
+    <Grid Margin="4" RowDefinitions="Auto,*" ColumnDefinitions="2*,3*" ColumnSpacing="12" RowSpacing="5">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+            <atom:Button SizeType="Small" Content="追加行" Command="{Binding AddCommand}"/>
+            <atom:Button SizeType="Small" Content="删除行" IsEnabled="{Binding HasSelection}" Command="{Binding RemoveCommand}"/>
+        </StackPanel>
+        <ListBox Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutoScrollToSelectedItem="True">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:TableConstraintDraftViewModel"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/></DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <Grid Grid.RowSpan="2" Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6" IsVisible="{Binding HasSelection}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                <TextBlock Text="名称" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1" Text="{Binding Selected.Name, Mode=TwoWay}"/>
+            </Grid>
+            <CheckBox Grid.Row="1" Content="{Binding MarkLabel}" IsChecked="{Binding Selected.IsMarked, Mode=TwoWay}"/>
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding AvailableColumn, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                          PlaceholderText="选择表中的列">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TablePropertyColumnViewModel"><TextBlock Text="{Binding Code}" /></DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <atom:Button Grid.Column="1" SizeType="Small" Content="添加列" IsEnabled="{Binding HasAvailableColumn}" Command="{Binding AddMemberCommand}"/>
+            </Grid>
+            <ListBox Grid.Row="3" ItemsSource="{Binding Selected.Members}" SelectedItem="{Binding SelectedMember, Mode=TwoWay}" AutoScrollToSelectedItem="True">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TableConstraintMemberViewModel">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Column.Code}" IsVisible="{Binding !IsMissing}"/>
+                            <TextBlock Text="{Binding ColumnId}" IsVisible="{Binding IsMissing}" />
+                            <TextBlock Text="↓" IsVisible="{Binding IsDescending}" ToolTip.Tip="降序"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <WrapPanel Grid.Row="4" IsEnabled="{Binding HasSelectedMember}">
+                <atom:Button SizeType="Small" Margin="0,0,4,3" Content="移除列" Command="{Binding RemoveMemberCommand}"/>
+                <atom:Button SizeType="Small" Margin="0,0,4,3" Content="上移" Command="{Binding MoveMemberCommand}" CommandParameter="up"/>
+                <atom:Button SizeType="Small" Margin="0,0,4,3" Content="下移" Command="{Binding MoveMemberCommand}" CommandParameter="down"/>
+                <CheckBox Content="降序" IsVisible="{Binding IsIndex}" IsChecked="{Binding SelectedMember.IsDescending, Mode=TwoWay}"/>
+            </WrapPanel>
+        </Grid>
+    </Grid>
+</UserControl>

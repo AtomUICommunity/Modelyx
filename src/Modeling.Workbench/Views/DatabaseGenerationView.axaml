@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net" xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.DatabaseGenerationView" x:DataType="vm:WorkbenchViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CancelDatabaseGenerationCommand}"/>
+    </UserControl.KeyBindings>
+    <Grid Background="#7A0F172A">
+        <Border MaxWidth="680" MaxHeight="490" Margin="14" Padding="16" CornerRadius="6"
+                Background="{DynamicResource SystemControlBackgroundAltHighBrush}" IsEnabled="{Binding !IsGeneratingDatabase}">
+            <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
+                <TextBlock Text="生成数据库" FontSize="18" FontWeight="SemiBold"/>
+                <TabControl Grid.Row="1" SelectedIndex="{Binding GenerationTab, Mode=TwoWay}">
+                    <TabItem Header="常规">
+                        <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" Margin="10">
+                            <TextBlock Text="DBMS" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="{Binding SelectedDialect}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Text="生成类型" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="脚本生成（单个 SQL 文件）" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Text="文件名" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding GenerationFileName, Mode=TwoWay}"/>
+                            <CheckBox Grid.Row="3" Grid.Column="1" Content="检查模型" IsChecked="{Binding CheckBeforeGeneration, Mode=TwoWay}"/>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header="选择">
+                        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Content="全选" Command="{Binding SelectGenerationObjectsCommand}" CommandParameter="all"/>
+                                <Button Content="清除选择" Command="{Binding SelectGenerationObjectsCommand}" CommandParameter="none"/>
+                            </StackPanel>
+                            <ListBox Grid.Row="1" ItemsSource="{Binding GenerationObjects}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CheckObjectViewModel">
+                                        <CheckBox Content="{Binding Description}" IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Grid.Row="2" Text="取消表时，一并排除依赖该表的索引、引用和触发器。" TextWrapping="Wrap"/>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header="预览">
+                        <TextBox Text="{Binding GenerationPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+                                 FontFamily="monospace" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+                    </TabItem>
+                </TabControl>
+                <TextBlock Grid.Row="2" Text="{Binding GenerationMessage}" TextWrapping="Wrap" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <atom:Button x:Name="GenerateButton" ButtonType="Primary" Content="确定" IsDefault="True" Command="{Binding GenerateDatabaseCommand}"/>
+                    <atom:Button Content="取消" Command="{Binding CancelDatabaseGenerationCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

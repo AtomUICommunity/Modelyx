@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AvaloniaUseCompiledBindingsByDefault>True</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Modeling.Persistence/Modeling.Persistence.csproj" />
+    <ProjectReference Include="../Modeling.Updates/Modeling.Updates.csproj" />
+    <ProjectReference Include="../Modeling.Database/Modeling.Database.csproj" />
+    <ProjectReference Include="../Modeling.ModelXml/Modeling.ModelXml.csproj" />
+    <PackageReference Include="AtomUI.Desktop.Controls.Themes.AntDesign" Version="$(AtomUIVersion)" />
+    <PackageReference Include="AtomUI.Fonts.AlibabaPuHuiTi" Version="$(AtomUIVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+</Project>

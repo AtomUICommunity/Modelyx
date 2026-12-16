@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Modeling.Database/Modeling.Database.csproj" />
+  </ItemGroup>
+</Project>

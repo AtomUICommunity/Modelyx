@@ -1,0 +1,64 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:embed="using:Avalonia.Controls.Embedding"
+             x:Class="Modeling.Workbench.App"
+             RequestedThemeVariant="Light">
+    <Application.Styles>
+        <FluentTheme />
+
+        <!-- 全局紧凑 CAD 对话框页签样式：彻底替换 FluentTheme 默认 24px 巨型 TabItem 标题 -->
+        <Style Selector="TabControl">
+            <Setter Property="Padding" Value="0,6,0,0" />
+        </Style>
+        <Style Selector="TabItem">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="Margin" Value="0,0,2,0" />
+        </Style>
+        <Style Selector="TabItem:selected">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!-- 方案 2 现代双栏导航 TabControl（左侧 140px 纵向设置导航条 + 钢蓝胶囊高亮，兼容明暗主题） -->
+        <Style Selector="TabControl.splitNav">
+            <Setter Property="TabStripPlacement" Value="Left" />
+            <Setter Property="Padding" Value="12,8,4,4" />
+        </Style>
+        <Style Selector="TabControl.splitNav > TabItem">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="MinWidth" Value="132" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Margin" Value="0,1,10,1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="TabControl.splitNav > TabItem:selected">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Background" Value="#24255794" />
+        </Style>
+
+        <!-- 多行输入框默认顶部对齐并保持紧凑内边距 -->
+        <Style Selector="TextBox[AcceptsReturn=True]">
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+
+        <!-- 浏览器没有原生子窗口。由嵌入宿主在应用模板时启用命名的弹出层，
+             菜单、右键菜单、下拉框与轻触关闭都使用同一个可视树。 -->
+        <Style Selector="embed|EmbeddableControlRoot">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <VisualLayerManager x:Name="PART_VisualLayerManager">
+                        <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                    </VisualLayerManager>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </Application.Styles>
+</Application>

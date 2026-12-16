@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <AssemblyMetadata Include="ModelyxUpdateServer" Value="$(ModelyxUpdateServer)" />
+    <InternalsVisibleTo Include="Modeling.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modeling.Workbench.ViewModels" xmlns:views="using:Modeling.Workbench.Views"
+             xmlns:atom="https://atomui.net"
+             x:Class="Modeling.Workbench.Views.AuditFieldLibraryView" x:DataType="vm:WorkbenchViewModel"
+             Focusable="True" KeyboardNavigation.TabNavigation="Cycle">
+    <Grid Background="#650F172A">
+        <Border MaxWidth="800" MaxHeight="630" MinHeight="210" Margin="20" VerticalAlignment="Center"
+                Background="{Binding SelectedTheme.PanelBgBrush}" BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                BorderThickness="1" CornerRadius="6" Padding="16">
+            <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="审计字段库" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" />
+                    <Button x:Name="AddFieldButton" Grid.Column="1" Content="添加字段" IsEnabled="{Binding CanEditAuditFieldLibrary}" Command="{Binding AddAuditFieldDraftCommand}" />
+                </Grid>
+                <Grid Grid.Row="1" ColumnDefinitions="*,*,124,70,46,54" ColumnSpacing="6" Margin="0,0,6,0">
+                    <TextBlock Text="名称" /><TextBlock Grid.Column="1" Text="字段代码" />
+                    <TextBlock Grid.Column="2" Text="类型" /><TextBlock Grid.Column="3" Text="长度" /><TextBlock Grid.Column="4" Text="必填" />
+                </Grid>
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding AuditFieldDrafts}" IsEnabled="{Binding CanEditAuditFieldLibrary}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AuditFieldViewModel">
+                                <Grid ColumnDefinitions="*,*,124,70,46,54" ColumnSpacing="6" Margin="0,2,6,2">
+                                    <TextBox AutomationProperties.Name="字段名称" Text="{Binding Name, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="1" AutomationProperties.Name="字段代码" Text="{Binding Code, Mode=TwoWay}" />
+                                    <ComboBox Grid.Column="2" AutomationProperties.Name="字段类型" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding TypeChoices}" SelectedItem="{Binding Type, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="3" AutomationProperties.Name="字段长度" IsEnabled="{Binding SupportsLength}" Text="{Binding LengthText, Mode=TwoWay}" />
+                                    <CheckBox Grid.Column="4" AutomationProperties.Name="必填" HorizontalAlignment="Center" IsChecked="{Binding IsRequired, Mode=TwoWay}" />
+                                    <Button Grid.Column="5" Content="删除" CommandParameter="{Binding}" Click="OnDeleteFieldClick"
+                                            Command="{Binding $parent[views:AuditFieldLibraryView].((vm:WorkbenchViewModel)DataContext).RemoveAuditFieldDraftCommand}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock Grid.Row="3" Text="{Binding AuditLibraryError}" TextWrapping="Wrap" Foreground="#DC2626"
+                           IsVisible="{Binding AuditLibraryError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <atom:Button Content="取消" IsEnabled="{Binding !AuditLibraryBusy}" Command="{Binding CancelAuditFieldLibraryCommand}" />
+                    <atom:Button Content="保存字段库" ButtonType="Primary" IsEnabled="{Binding CanEditAuditFieldLibrary}" Command="{Binding SaveAuditFieldLibraryCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

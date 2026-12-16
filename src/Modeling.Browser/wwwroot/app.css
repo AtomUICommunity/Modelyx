@@ -1,0 +1,79 @@
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #f5f7fa;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+#out {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+#avalonia-splash {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f0f5ff 0%, #f5f7fa 100%);
+    z-index: 9999;
+}
+
+.splash-card {
+    background: #ffffff;
+    border: 1px solid #e5eaf2;
+    border-radius: 12px;
+    padding: 32px 40px;
+    text-align: center;
+    box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    max-width: 440px;
+}
+
+.splash-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #e6f4ff;
+    color: #1677ff;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.splash-card h1 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: #141414;
+}
+
+.splash-card p {
+    margin: 0 0 20px;
+    font-size: 13px;
+    color: #667085;
+}
+
+.splash-bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: #eef2f6;
+    overflow: hidden;
+}
+
+.splash-bar-inner {
+    width: 42%;
+    height: 100%;
+    background: #1677ff;
+    border-radius: 2px;
+    animation: slide 1.2s infinite ease-in-out;
+}
+
+@keyframes slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(320%); }
+}

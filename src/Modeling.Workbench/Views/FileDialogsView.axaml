@@ -1,0 +1,251 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             xmlns:atom="https://atomui.net"
+             x:Class="Modeling.Workbench.Views.FileDialogsView"
+             x:DataType="vm:WorkbenchViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CancelFileDialogCommand}" />
+    </UserControl.KeyBindings>
+
+    <Grid Background="#720F172A">
+        <!-- ==================== 方案 2：现代双栏导航「新建模型」对话框 ==================== -->
+        <Border MaxWidth="820"
+                MaxHeight="600"
+                Margin="20"
+                VerticalAlignment="Center"
+                CornerRadius="6"
+                BorderThickness="1"
+                BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                Background="{Binding SelectedTheme.PanelBgBrush}"
+                BoxShadow="0 16 40 0 #4A0F172A"
+                IsVisible="{Binding IsNewModelOpen}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- 1. 顶部标题条 + 实时搜索框 -->
+                <Border Grid.Row="0"
+                        Padding="16,10"
+                        CornerRadius="5,5,0,0"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.HeaderBgBrush}">
+                    <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Border Width="8" Height="16" CornerRadius="2" Background="{Binding SelectedTheme.AccentBrush}" />
+                            <TextBlock Text="{Binding NewModelDialogTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="选择模型类型与预置工程模板" FontSize="11.5" Opacity="0.72" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBox Grid.Column="1"
+                                 Height="28"
+                                 MinHeight="28"
+                                 Padding="8,3"
+                                 FontSize="12"
+                                 PlaceholderText="搜索模型类型 (PDM / CDM / OOM)..."
+                                 Text="{Binding NewModelSearchQuery, Mode=TwoWay}" />
+                        <Button Grid.Column="2"
+                                Content="×"
+                                Padding="8,2"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="{Binding SelectedTheme.HeaderFgBrush}"
+                                Command="{Binding CancelFileDialogCommand}" />
+                    </Grid>
+                </Border>
+
+                <!-- 2. 主体双栏：左侧分类导航栏 | 右侧双列图标卡片网格 + 参数配置卡片 -->
+                <Grid Grid.Row="1" ColumnDefinitions="144,*">
+                    <!-- 左侧分类导览 -->
+                    <Border Grid.Column="0"
+                            Padding="8,10"
+                            BorderThickness="0,0,1,0"
+                            BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                            Background="{Binding SelectedTheme.SubBarBgBrush}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="模型分类" FontSize="11" FontWeight="SemiBold" Opacity="0.65" Margin="6,0,0,4" />
+                            <ListBox ItemsSource="{Binding NewModelCategories}"
+                                     SelectedItem="{Binding SelectedNewModelCategory, Mode=TwoWay}"
+                                     Background="Transparent"
+                                     BorderThickness="0">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem">
+                                        <Setter Property="Padding" Value="10,7" />
+                                        <Setter Property="CornerRadius" Value="4" />
+                                        <Setter Property="Margin" Value="0,1" />
+                                        <Setter Property="FontSize" Value="12.5" />
+                                    </Style>
+                                </ListBox.Styles>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 右侧：双列彩色徽章卡片 + 底部参数配置卡 -->
+                    <Grid Grid.Column="1" RowDefinitions="*,Auto" Margin="14,12,14,10" RowSpacing="10">
+                        <ListBox Grid.Row="0"
+                                 ItemsSource="{Binding FilteredModelTypes}"
+                                 SelectedItem="{Binding NewModelType, Mode=TwoWay}"
+                                 Background="Transparent"
+                                 BorderThickness="0">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="3" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="CornerRadius" Value="5" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NewModelType">
+                                    <Border Padding="10,8"
+                                            CornerRadius="4"
+                                            BorderThickness="1"
+                                            BorderBrush="{Binding $parent[UserControl].((vm:WorkbenchViewModel)DataContext).SelectedTheme.BorderBrush}"
+                                            Background="{Binding $parent[UserControl].((vm:WorkbenchViewModel)DataContext).SelectedTheme.TabActiveBgBrush}">
+                                        <Grid ColumnDefinitions="42,*" ColumnSpacing="10">
+                                            <Border Grid.Column="0"
+                                                    Width="38"
+                                                    Height="38"
+                                                    CornerRadius="5"
+                                                    VerticalAlignment="Center"
+                                                    Background="{Binding BadgeBrush}">
+                                                <TextBlock Text="{Binding ShortCode}"
+                                                           FontSize="11.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="White"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding DisplayTitle}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- 参数配置卡片 -->
+                        <Border Grid.Row="1"
+                                Padding="12,10"
+                                CornerRadius="4"
+                                BorderThickness="1"
+                                BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                                Background="{Binding SelectedTheme.SubBarBgBrush}">
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3">
+                                    <TextBlock Text="模型名称" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                    <TextBox x:Name="ModelNameBox" Text="{Binding NewModelName, Mode=TwoWay}" PlaceholderText="输入新模型名称..." />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="0" Grid.Column="1" Spacing="3" IsVisible="{Binding IsCreatingPhysicalModel}">
+                                    <TextBlock Text="目标数据库管理系统 (DBMS)" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                    <ComboBox HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding AvailableDialects}"
+                                              SelectedItem="{Binding NewModelDialect, Mode=TwoWay}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Spacing="3">
+                                    <TextBlock Text="预置工程模板与 .xem 扩展包" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                    <ComboBox HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding ModelTemplates}"
+                                              SelectedItem="{Binding SelectedNewModelTemplate, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:NewModelTemplateOption">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" />
+                                                    <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.68" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                </StackPanel>
+
+                                <TextBlock Grid.Row="2" Grid.ColumnSpan="2"
+                                           IsVisible="{Binding NewModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                           Text="{Binding NewModelError}"
+                                           Foreground="#DC2626"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- 3. 底部确认栏 -->
+                <Border Grid.Row="2"
+                        Padding="14,10"
+                        CornerRadius="0,0,5,5"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.ToolbarBgBrush}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                        <atom:Button Content="取消" Command="{Binding CancelFileDialogCommand}" />
+                        <atom:Button ButtonType="Primary" Content="创建模型" IsDefault="True" Command="{Binding CreateNewModelCommand}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Width="520" MaxWidth="720" Margin="20" Padding="16" CornerRadius="6"
+                VerticalAlignment="Center" HorizontalAlignment="Center"
+                BorderThickness="1" BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                Background="{Binding SelectedTheme.PanelBgBrush}" IsVisible="{Binding IsProjectDirectorySelectionOpen}">
+            <StackPanel Spacing="12">
+                <TextBlock Text="选择要打开的工程" FontSize="15" FontWeight="SemiBold"/>
+                <ListBox x:Name="DirectoryProjectList" MaxHeight="300" ItemsSource="{Binding DirectoryProjectPaths}"
+                         SelectedItem="{Binding SelectedDirectoryProject, Mode=TwoWay}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <atom:Button Content="取消" Command="{Binding CancelFileDialogCommand}" />
+                    <atom:Button ButtonType="Primary" Content="打开工程" IsEnabled="{Binding HasSelectedDirectoryProject}"
+                                 Command="{Binding ConfirmDirectoryProjectCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- ==================== 文件消息 / 未保存退出确认框 ==================== -->
+        <Border MaxWidth="480"
+                Margin="20"
+                VerticalAlignment="Center"
+                CornerRadius="6"
+                BorderThickness="1"
+                BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                Background="{Binding SelectedTheme.PanelBgBrush}"
+                BoxShadow="0 16 40 0 #4A0F172A"
+                IsVisible="{Binding IsFileMessageOpen}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <Border Grid.Row="0"
+                        Padding="14,9"
+                        CornerRadius="5,5,0,0"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.HeaderBgBrush}">
+                    <TextBlock Text="{Binding FileMessageTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" TextWrapping="Wrap" />
+                </Border>
+                <SelectableTextBlock Grid.Row="1" Margin="16,14" Text="{Binding FileMessageText}" FontSize="12.5" TextWrapping="Wrap" />
+                <Border Grid.Row="2"
+                        Padding="14,10"
+                        CornerRadius="0,0,5,5"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.ToolbarBgBrush}">
+                    <Panel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" IsVisible="{Binding IsCloseConfirmation}">
+                            <atom:Button x:Name="SaveButton" ButtonType="Primary" Content="保存" Command="{Binding SaveAndCloseCommand}" />
+                            <atom:Button Content="不保存" Command="{Binding DiscardAndCloseCommand}" />
+                            <atom:Button Content="取消" Command="{Binding CancelFileDialogCommand}" />
+                        </StackPanel>
+                        <atom:Button x:Name="DismissButton" ButtonType="Primary" Content="确定" HorizontalAlignment="Right"
+                                     IsVisible="{Binding !IsCloseConfirmation}"
+                                     Command="{Binding CancelFileDialogCommand}" />
+                    </Panel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

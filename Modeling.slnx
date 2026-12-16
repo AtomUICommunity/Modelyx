@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Modeling.Domain/Modeling.Domain.csproj" />
+    <Project Path="src/Modeling.Updates/Modeling.Updates.csproj" />
+    <Project Path="src/Modeling.Application/Modeling.Application.csproj" />
+    <Project Path="src/Modeling.Persistence/Modeling.Persistence.csproj" />
+    <Project Path="src/Modeling.Database/Modeling.Database.csproj" />
+    <Project Path="src/Modeling.Database.SqlServer/Modeling.Database.SqlServer.csproj" />
+    <Project Path="src/Modeling.ModelXml/Modeling.ModelXml.csproj" />
+    <Project Path="src/Modeling.Workbench/Modeling.Workbench.csproj" />
+    <Project Path="src/Modeling.Desktop/Modeling.Desktop.csproj" />
+    <Project Path="src/Modeling.Browser/Modeling.Browser.csproj" />
+    <Project Path="src/Modelyx.Mcp/Modelyx.Mcp.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants Condition="'$(ModelyxShowcase)' == 'true'">$(DefineConstants);MODELYX_SHOWCASE</DefineConstants>
+    <WasmEnableThreads>false</WasmEnableThreads>
+    <!-- SkiaSharp 和 HarfBuzz 的 WebAssembly 静态库必须链接到运行时才能显示工作台。 -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <WasmEnableWebcil>false</WasmEnableWebcil>
+    <PublishTrimmed>false</PublishTrimmed>
+    <!-- 模型读取失败的窗口直接使用解析器的具体原因；保留面向用户的错误文本。 -->
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Modeling.Workbench/Modeling.Workbench.csproj" />
+    <PackageReference Include="Avalonia.Browser" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+
+  <Target Name="ExcludeDesktopBackendsFromWasm"
+          AfterTargets="_GetDefaultWasmAssembliesToBundle"
+          BeforeTargets="PrepareInputsForWasmBuild">
+    <ItemGroup>
+      <!-- 浏览器只使用 Avalonia Browser 后端，无需为桌面平台收集本机调用入口。 -->
+      <WasmAssembliesToBundle Remove="@(WasmAssembliesToBundle)"
+                             Condition="'%(FileName)' == 'Avalonia.Wayland' or
+                                        '%(FileName)' == 'NWayland' or
+                                        '%(FileName)' == 'Avalonia.Win32' or
+                                        '%(FileName)' == 'Avalonia.Win32.Automation'" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,16 @@
+<atom:Window xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net"
+             xmlns:views="using:Modeling.Workbench.Views"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.MainWindow"
+             x:DataType="vm:ModelWorkspaceViewModel"
+             Title="Modelyx · 跨平台数据建模工作台"
+             Icon="avares://Modeling.Workbench/Assets/modelyx.png"
+             Width="1480"
+             Height="920"
+             MinWidth="1080"
+             MinHeight="680"
+             WindowStartupLocation="CenterScreen">
+    <views:WorkspaceView />
+</atom:Window>

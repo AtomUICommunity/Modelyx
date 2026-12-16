@@ -1,0 +1,238 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net"
+             xmlns:team="using:Modeling.Persistence.Repository.Collaboration"
+             xmlns:views="using:Modeling.Workbench.Views"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.TeamWorkspaceView"
+             x:DataType="vm:TeamWorkspaceViewModel"
+             Foreground="#193153" IsVisible="{Binding IsOpen}">
+    <Grid Background="#80405268">
+        <Grid.KeyBindings>
+            <KeyBinding Gesture="Escape" Command="{Binding CloseCommand}"/>
+        </Grid.KeyBindings>
+        <Border Margin="24" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                MaxWidth="800" MaxHeight="640" Background="#F8FAFD" CornerRadius="10"
+                BorderBrush="#B9C9DC" BorderThickness="1" Padding="24">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="16" IsEnabled="{Binding !IsBusy}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding TeamTitle}" FontSize="23" FontWeight="SemiBold"
+                                   Foreground="#193153" VerticalAlignment="Center"/>
+                        <atom:Button Grid.Column="1" Content="关闭" SizeType="Small" Command="{Binding CloseCommand}"/>
+                    </Grid>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding IsChoosingSite}">
+                        <TextBox IsVisible="{Binding CanEditAddress}" Text="{Binding ServiceAddress}"
+                                 PlaceholderText="Modelyx 云或自建团队服务的 HTTPS 地址" AutomationProperties.Name="团队服务地址"/>
+                        <atom:Button Content="{Binding ConnectLabel}" HorizontalAlignment="Left" Command="{Binding ConnectCommand}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="8" IsVisible="{Binding IsChoosingTeam}">
+                        <ComboBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" AutomationProperties.Name="云工作区">
+                            <ComboBox.ItemTemplate><DataTemplate x:DataType="team:TeamWorkspaceEntry"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <atom:Button Content="进入工作区" HorizontalAlignment="Left" Command="{Binding EnterTeamCommand}"/>
+                    </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsChoosingSite}">
+                        <TextBlock Text="{Binding ConnectionLabel}" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <StackPanel IsVisible="{Binding !IsAccountPanel}">
+                                <atom:Button Content="Modelyx 账号" SizeType="Small" IsVisible="{Binding HasAccounts}" Command="{Binding MyAccountCommand}"/>
+                            </StackPanel>
+                            <StackPanel IsVisible="{Binding IsAccountPanel}">
+                                <atom:Button Content="原有工作区" SizeType="Small" IsVisible="{Binding HasLegacyTeams}" Command="{Binding LegacyTeamsCommand}"/>
+                            </StackPanel>
+                            <atom:Button Content="切换服务或团队" SizeType="Small" Command="{Binding ChangeSiteCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel IsVisible="{Binding IsAccountPanel}" Spacing="12">
+                        <StackPanel IsVisible="{Binding !HasAccount}" Spacing="10">
+                            <TextBlock Text="登录或注册 Modelyx 账号" FontWeight="SemiBold" FontSize="18" Foreground="#193153"/>
+                            <TextBlock Text="注册无需订阅。登录后可接受邀请，开通团队订阅后可创建团队。" TextWrapping="Wrap"/>
+                            <TextBox PlaceholderText="账号（2–40 个字符）" AutomationProperties.Name="Modelyx 账号" Text="{Binding UserName}" MaxLength="40"/>
+                            <TextBox PlaceholderText="密码（注册时至少 10 个字符）" AutomationProperties.Name="账号密码" Text="{Binding Password}" PasswordChar="●" MaxLength="128"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <atom:Button Content="登录账号" ButtonType="Primary" Command="{Binding AccountLoginCommand}"/>
+                                <atom:Button Content="注册账号" Command="{Binding RegisterCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <views:SubscriptionPricingView IsVisible="{Binding IsPricingOpen}"/>
+                        <Grid IsVisible="{Binding !IsPricingOpen}">
+                        <StackPanel IsVisible="{Binding HasAccount}" Spacing="12">
+                            <WrapPanel ItemSpacing="8" LineSpacing="6">
+                                <TextBlock Text="我的团队" FontWeight="SemiBold" FontSize="18" Foreground="#193153" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <atom:Button Content="套餐与价格" Command="{Binding ViewPricingCommand}"/>
+                                <atom:Button Content="后台管理" IsVisible="{Binding CanManageSubscriptions}" Command="{Binding ManagePricingCommand}"/>
+                                <atom:Button Content="刷新订阅" Command="{Binding MyAccountCommand}"/>
+                                <atom:Button Content="退出账号" Command="{Binding LogoutCommand}"/>
+                            </WrapPanel>
+                            <TextBlock Text="暂未加入任何有效团队" IsVisible="{Binding !HasTeams}"/>
+                            <Grid IsVisible="{Binding HasTeams}" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <ComboBox ItemsSource="{Binding Account.Teams}" SelectedItem="{Binding MyTeam}" AutomationProperties.Name="我的团队">
+                                    <ComboBox.ItemTemplate><DataTemplate x:DataType="team:TeamWorkspaceEntry"><TextBlock Text="{Binding Name}"/></DataTemplate></ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <atom:Button Grid.Column="1" Content="进入团队" ButtonType="Primary" Command="{Binding EnterHostedCommand}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox PlaceholderText="一次性邀请码" AutomationProperties.Name="团队邀请码" Text="{Binding AccessCode}" MaxLength="36"/>
+                                <atom:Button Grid.Column="1" Content="接受邀请" Command="{Binding AcceptInvitationCommand}"/>
+                            </Grid>
+                            <Separator/>
+                            <TextBlock Text="我的团队订阅" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding AccountSummary}" TextWrapping="Wrap"/>
+                            <SelectableTextBlock Text="{Binding SubscriptionIds}" FontSize="12" TextWrapping="Wrap"/>
+                            <Grid IsVisible="{Binding CanCreateTeam}" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox PlaceholderText="新团队名称" AutomationProperties.Name="新团队名称" MaxLength="100" Text="{Binding NewTeamName}"/>
+                                <atom:Button Grid.Column="1" Content="创建团队" ButtonType="Primary" Command="{Binding CreateTeamCommand}"/>
+                            </Grid>
+                        </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Spacing="9" IsVisible="{Binding NeedsSetup}" MaxWidth="420" HorizontalAlignment="Left">
+                        <TextBlock Text="首次使用时，创建团队及首任管理员账号。" Foreground="#384F69"/>
+                        <TextBox PlaceholderText="团队名称" AutomationProperties.Name="团队名称" MaxLength="100" Text="{Binding NewTeamName}"/>
+                        <TextBox PlaceholderText="管理员账号" AutomationProperties.Name="管理员账号" MaxLength="40" Text="{Binding UserName}"/>
+                        <TextBox PlaceholderText="设置密码（至少 10 个字符）" AutomationProperties.Name="设置管理员密码" MaxLength="128" PasswordChar="●" Text="{Binding Password}"/>
+                        <TextBox PlaceholderText="服务端初始化码" AutomationProperties.Name="服务端初始化码" MaxLength="256" PasswordChar="●" Text="{Binding AccessCode}"/>
+                        <atom:Button Content="初始化团队" ButtonType="Primary" Command="{Binding SetupCommand}"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="9" IsVisible="{Binding NeedsLogin}" MaxWidth="420" HorizontalAlignment="Left">
+                        <TextBox PlaceholderText="团队账号" AutomationProperties.Name="团队账号" MaxLength="40" Text="{Binding UserName}"/>
+                        <TextBox PlaceholderText="密码" AutomationProperties.Name="团队密码" MaxLength="128" PasswordChar="●" Text="{Binding Password}"/>
+                        <TextBox PlaceholderText="一次性邀请码" AutomationProperties.Name="一次性邀请码" MaxLength="36" Text="{Binding AccessCode}"
+                                 IsVisible="{Binding IsJoining}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsJoining}">
+                            <atom:Button Content="登录" ButtonType="Primary" Command="{Binding LoginCommand}"/>
+                            <atom:Button Content="使用邀请码加入" Command="{Binding ToggleJoinCommand}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsJoining}">
+                            <atom:Button Content="加入团队" ButtonType="Primary" Command="{Binding JoinCommand}"/>
+                            <atom:Button Content="返回登录" Command="{Binding ToggleJoinCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="14" IsVisible="{Binding IsSignedIn}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding AccountLabel}" Foreground="#384F69" VerticalAlignment="Center"/>
+                            <atom:Button Grid.Column="1" Content="退出登录" SizeType="Small" Command="{Binding LogoutCommand}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding SubscriptionLabel}" TextWrapping="Wrap" Foreground="#384F69"/>
+                        <StackPanel Spacing="9" IsVisible="{Binding IsCommitting}">
+                            <TextBlock Text="{Binding CommitTitle}" Foreground="#193153" FontWeight="SemiBold"/>
+                            <TextBlock Text="提交后，团队成员可以打开这个版本。" Foreground="#384F69"/>
+                            <TextBox PlaceholderText="团队目录位置（可选，例如 销售/模型/订单.mdl.json）" Text="{Binding CommitPath}"
+                                     IsReadOnly="{Binding !CanSetCommitPath}" AutomationProperties.Name="团队文件路径"/>
+                            <TextBox PlaceholderText="填写提交说明" AutomationProperties.Name="提交说明" Text="{Binding CommitMessage}" MaxLength="250"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <atom:Button Content="提交版本" ButtonType="Primary" Command="{Binding SubmitCommand}"/>
+                                <atom:Button Content="送审" IsVisible="{Binding !IsAdmin}" Command="{Binding SendReviewCommand}"/>
+                                <atom:Button Content="返回共享模型" Command="{Binding CancelCommitCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="12" IsVisible="{Binding !IsCommitting}">
+                            <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                                <atom:Button Content="新建共享模型" ButtonType="Primary" Command="{Binding NewSharedModelCommand}"/>
+                                <atom:Button Content="提交当前模型" Command="{Binding CommitCurrentModelCommand}"/>
+                                <atom:Button Content="导入工程目录" Command="{Binding PickImportCommand}"/>
+                                <atom:Button Content="刷新" Command="{Binding RefreshCommand}"/>
+                            </WrapPanel>
+                            <StackPanel Spacing="6" IsVisible="{Binding HasImport}">
+                                <TextBlock Text="将以下模型导入当前团队，保留目录和工程引用"/>
+                                <ListBox ItemsSource="{Binding ImportPaths}" MaxHeight="100" AutomationProperties.Name="待导入的文件"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <atom:Button Content="确认导入" Command="{Binding ImportCommand}"/>
+                                    <atom:Button Content="取消" Command="{Binding CancelImportCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="共享模型" Foreground="#193153" FontWeight="SemiBold"/>
+                                    <TreeView ItemsSource="{Binding DirectoryRoots}" SelectedItem="{Binding SelectedNode, Mode=TwoWay}"
+                                              Height="160" AutomationProperties.Name="共享工程目录">
+                                        <TreeView.ItemTemplate>
+                                            <TreeDataTemplate x:DataType="vm:SharedDirectoryNode" ItemsSource="{Binding Children}">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                            </TreeDataTemplate>
+                                        </TreeView.ItemTemplate>
+                                    </TreeView>
+                                    <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" IsEnabled="{Binding HasSelectedModel}">
+                                        <atom:Button Content="打开最新版本" Command="{Binding OpenSelectedCommand}"/>
+                                        <atom:Button Content="查看版本历史" Command="{Binding ShowHistoryCommand}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="8">
+                                    <TextBlock Text="版本历史" Foreground="#193153" FontWeight="SemiBold"/>
+                                    <ListBox Height="142" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedRevision, Mode=TwoWay}">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate x:DataType="team:SharedModelRevision">
+                                                    <StackPanel Margin="0,0,0,10" Spacing="3">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{Binding Version}" Foreground="#214B81" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Author}" Foreground="#384F69"/>
+                                                            <TextBlock Text="{Binding LocalTime}" Foreground="#526C88"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#253C55"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <WrapPanel ItemSpacing="5" LineSpacing="4">
+                                        <atom:Button Content="只读打开" Command="{Binding PreviewRevisionCommand}" IsEnabled="{Binding SelectedRevision, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                        <atom:Button Content="恢复为新版本" IsVisible="{Binding IsAdmin}" Command="{Binding RestoreRevisionCommand}" IsEnabled="{Binding SelectedRevision, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                                        <atom:Button Content="查看送审" IsVisible="{Binding IsAdmin}" IsEnabled="{Binding HasSelectedModel}" Command="{Binding ReadReviewCommand}"/>
+                                    </WrapPanel>
+                                    <StackPanel IsVisible="{Binding PendingReview, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="5">
+                                        <TextBlock Text="{Binding PendingReview.Author}"/>
+                                        <TextBlock Text="{Binding PendingReview.Change.Message}" TextWrapping="Wrap"/>
+                                        <TextBox IsReadOnly="True" Text="{Binding PendingReview.Change.DocumentJson, Mode=OneWay}" Height="150" TextWrapping="Wrap"/>
+                                        <WrapPanel ItemSpacing="6">
+                                            <atom:Button Content="批准发布" Command="{Binding DecideReviewCommand}" CommandParameter="approve"/>
+                                            <atom:Button Content="拒绝" Command="{Binding DecideReviewCommand}" CommandParameter="reject"/>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Spacing="7">
+                                <TextBlock Text="团队成员" Foreground="#193153" FontWeight="SemiBold"/>
+                                <ListBox ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember, Mode=TwoWay}" MaxHeight="84"
+                                         AutomationProperties.Name="团队成员列表">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel ItemSpacing="10" LineSpacing="4"/></ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:DataType="team:TeamMember">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <TextBlock Text="{Binding UserName}" Foreground="#253C55"/>
+                                                <TextBlock Text="管理员" Foreground="#214B81" IsVisible="{Binding IsAdmin}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <StackPanel IsVisible="{Binding CanRemoveMember}" IsEnabled="{Binding HasSelectedModel}" Spacing="4">
+                                    <TextBlock Text="对选中成员设置文件权限（文件优先于目录）"/>
+                                    <CheckBox Content="改为设置此文件所在目录及子目录" IsChecked="{Binding ApplyToFolder, Mode=TwoWay}"/>
+                                    <WrapPanel ItemSpacing="5" LineSpacing="4">
+                                        <atom:Button Content="不可见" Command="{Binding SetAccessCommand}" CommandParameter="hidden"/>
+                                        <atom:Button Content="只读" Command="{Binding SetAccessCommand}" CommandParameter="read"/>
+                                        <atom:Button Content="须送审" Command="{Binding SetAccessCommand}" CommandParameter="review"/>
+                                        <atom:Button Content="可提交" Command="{Binding SetAccessCommand}" CommandParameter="write"/>
+                                        <atom:Button Content="恢复继承" Command="{Binding SetAccessCommand}" CommandParameter="inherit"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <atom:Button Content="移除选中成员" IsVisible="{Binding IsAdmin}" IsEnabled="{Binding CanRemoveMember}"
+                                             HorizontalAlignment="Left" Command="{Binding RemoveMemberCommand}"/>
+                            </StackPanel>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" IsVisible="{Binding IsAdmin}">
+                                <atom:Button Content="生成邀请码" Command="{Binding InviteCommand}"/>
+                                <TextBox Grid.Column="1" PlaceholderText="复制生成的邀请码给成员" Text="{Binding InvitationCode}"
+                                         AutomationProperties.Name="生成的邀请码" IsReadOnly="True"/>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="#304C70"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

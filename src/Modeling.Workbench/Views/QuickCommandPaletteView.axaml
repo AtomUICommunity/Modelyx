@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.QuickCommandPaletteView"
+             x:DataType="vm:WorkbenchViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CloseQuickPaletteCommand}" />
+        <KeyBinding Gesture="Enter" Command="{Binding ExecuteQuickPaletteItemCommand}" CommandParameter="{Binding SelectedQuickPaletteItem}" />
+    </UserControl.KeyBindings>
+
+    <Grid Background="#700F172A">
+        <Border MaxWidth="620"
+                MaxHeight="460"
+                VerticalAlignment="Top"
+                Margin="16,56,16,16"
+                CornerRadius="4"
+                Background="{Binding SelectedTheme.PanelBgBrush}"
+                BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                BorderThickness="1.2"
+                BoxShadow="0 12 32 0 #480F172A">
+            <Grid RowDefinitions="Auto,Auto,*,Auto">
+                <!-- CAD 风格标题条 -->
+                <Border Grid.Row="0"
+                        Padding="12,7"
+                        CornerRadius="3,3,0,0"
+                        Background="{Binding SelectedTheme.HeaderBgBrush}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="全局速搜与命令面板 (Ctrl+K)"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{Binding SelectedTheme.HeaderFgBrush}"
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Content="关闭 (Esc)"
+                                FontSize="11"
+                                Padding="8,2"
+                                Command="{Binding CloseQuickPaletteCommand}" />
+                    </Grid>
+                </Border>
+
+                <!-- 实时搜索输入框 -->
+                <Border Grid.Row="1"
+                        Padding="10,8"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}">
+                    <TextBox x:Name="SearchInputBox"
+                             Text="{Binding QuickPaletteQuery, Mode=TwoWay}"
+                             PlaceholderText="输入物理表名、字段列、图纸、主题（Classic/Dark/Light）或工程命令..."
+                             KeyDown="OnSearchBoxKeyDown" />
+                </Border>
+
+                <!-- 匹配结果列表 -->
+                <ListBox x:Name="ResultsListBox"
+                         Grid.Row="2"
+                         Margin="4"
+                         ItemsSource="{Binding QuickPaletteResults}"
+                         SelectedItem="{Binding SelectedQuickPaletteItem, Mode=TwoWay}"
+                         DoubleTapped="OnResultsDoubleTapped">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:QuickCommandPaletteItem">
+                            <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="8" Margin="2,2">
+                                <Border Grid.Column="0"
+                                        Padding="6,2"
+                                        CornerRadius="2"
+                                        VerticalAlignment="Center"
+                                        Background="{Binding BadgeBrush}">
+                                    <TextBlock Text="{Binding Category}"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="White"
+                                               HorizontalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="1">
+                                    <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Opacity="0.72" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="2"
+                                        Content="执行"
+                                        FontSize="11"
+                                        Padding="8,2"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding $parent[UserControl].((vm:WorkbenchViewModel)DataContext).ExecuteQuickPaletteItemCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- 底部快捷键提示条 -->
+                <Border Grid.Row="3"
+                        Padding="10,5"
+                        BorderThickness="0,1,0,0"
+                        BorderBrush="{Binding SelectedTheme.BorderBrush}"
+                        Background="{Binding SelectedTheme.SubBarBgBrush}">
+                    <TextBlock Text="↑ / ↓ 选择结果 · Enter 执行或跳转 · 双击直接定位 · Esc 退出"
+                               FontSize="10.5"
+                               Opacity="0.75" />
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

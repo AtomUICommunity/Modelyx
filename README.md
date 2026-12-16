@@ -1,0 +1,108 @@
+<p align="center">
+  <img src=".github/images/modelyx.svg" alt="Modelyx" width="88" height="88" />
+</p>
+
+<h1 align="center">Modelyx</h1>
+
+<p align="center">
+  <strong>开源、跨平台的数据建模工具</strong><br />
+  An open-source, cross-platform data modeling tool.
+</p>
+
+<p align="center">
+  <a href="http://43.163.234.145/"><strong>在线演示</strong></a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#ai-辅助建模">AI 辅助建模</a> ·
+  <a href="#团队协作">团队协作</a> ·
+  <a href="#致谢">致谢</a> ·
+  <a href="LICENSE">MIT</a>
+</p>
+
+Modelyx 是一款可视化数据建模工具，支持概念、逻辑和物理数据建模。你可以用实体关系图设计数据结构，也可以从已有数据库或 SQL 脚本生成模型。除了数据模型，Modelyx 还支持 UML 类图、业务流程图、企业架构图等多种图表。
+
+**让 AI 和你在同一张画布上工作。** 通过桌面端内置的 MCP 服务，AI 可以直接检查你正在编辑的模型，包括尚未保存的改动。授予编辑权限后，它还能在画布上建表、调整字段。结果直接显示在工作台里，你可以继续编辑，也可以撤销。
+
+支持 **Windows、macOS、Linux 和浏览器（WebAssembly）**。
+
+![Modelyx 深空暗夜 IDE 工作台，左侧为多模型工程目录，中间为物理模型关系图，下方为校验结果](.github/images/workbench-dark.png)
+
+*企业全模型架构示例 · 深空暗夜 IDE*
+
+## 核心功能
+
+| 建模与设计 | 主要能力 |
+| --- | --- |
+| 概念数据模型（CDM） | 定义实体、属性、标识符和关系，通过共享数据项统一字段定义 |
+| 逻辑数据模型（LDM） | 在选定数据库之前梳理实体结构、标识关系与继承 |
+| 物理数据模型（PDM） | 设计表、列、主外键、索引、视图、存储过程和触发器，通过域统一列类型 |
+| 模型转换与比较 | 在模型间转换并追踪来源，更新已有物理模型时预览差异，按需合并 |
+| 模型质量与影响分析 | 校验模型、定位问题，追踪对象依赖和跨模型变更影响 |
+| 文件兼容 | 打开 Modelyx JSON、导入 SQL 脚本和 XML 模型（`.cdm`、`.ldm`、`.pdm` 等），按 `.prj` 工程引用和 `.sws` 工作区目录浏览多个模型 |
+| 数据库连接 | 桌面端可连接 SQL Server、PostgreSQL 和 MySQL 读取目录快照 |
+| 生成与迁移 | 为 SQL Server、PostgreSQL、MySQL、Oracle、SQLite、SQL Anywhere 等生成 DDL，比较模型并预览迁移 SQL |
+| 跨模型设计 | 业务流程与泳道、UML、XML Schema、企业架构、数据移动、需求追溯与项目依赖 |
+| 输出和评审 | 追踪跨模型影响，生成 C#、Java、TypeScript、XSD、HTML 或 Markdown，支持分页预览与 PDF 导出 |
+
+## AI 辅助建模
+
+在桌面端打开 **AI → MCP 服务**，选择允许访问的目录，启用服务并复制安装提示词给支持 MCP 的 AI 客户端。服务默认关闭，首次启用时只读。编辑模型和访问团队工作区需要分别授权。
+
+也可以运行独立 MCP 服务。网页版不提供本机 MCP 控制菜单。
+
+打开模型后，可以先让 AI 做一次只读检查。
+
+> 检查当前模型中哪些表缺少主键，按图纸列出结果，不修改模型。
+
+## 团队协作
+
+团队成员可以浏览共享目录、提交模型、比较版本并查看历史。多人从同一版本编辑时，后提交的一方会收到冲突提示。团队服务支持云托管和客户自部署，桌面端可直连团队服务。
+
+团队协作需要有效的团队订阅。管理员和成员按账号计席，同一账号在桌面和网页使用同一个席位。受邀成员无需另行购买。
+
+## 快速开始
+
+- **桌面建模**　首次启动可选择主题，随后进入空白工程。按 `Ctrl+K` 搜索命令，按 `F4` 校验模型。可在 **设置 → 外观** 更换主题。
+- **打开已有工程**　通过 **文件 → 打开工程目录** 选择包含工程文件和成员模型的目录。浏览器在本机读取所选文件，保存时下载副本。
+
+<details>
+<summary>从源码运行</summary>
+
+安装 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)，在仓库根目录运行桌面工作台。
+
+~~~bash
+dotnet run --project src/Modeling.Desktop
+~~~
+
+运行浏览器工作台还需要 WebAssembly 工作负载。
+
+~~~bash
+dotnet workload install wasm-tools
+dotnet run --project src/Modeling.Browser
+~~~
+
+</details>
+
+## 参与贡献
+
+欢迎提交问题、改进文档或贡献代码。报告兼容性问题时，请附上操作系统、Modelyx 版本、复现步骤、预期结果和脱敏后的最小示例。请勿上传生产数据、连接凭据或未获授权的工程文件。
+
+## 致谢
+
+感谢以下项目的作者、维护者和社区贡献者，让 Modelyx 能在桌面和浏览器中共用一套建模工作台。
+
+| 项目 | 感谢 |
+| --- | --- |
+| [.NET](https://github.com/dotnet/runtime)、[ASP.NET Core](https://github.com/dotnet/aspnetcore) 与 [MVVM Toolkit](https://github.com/CommunityToolkit/dotnet) | Microsoft、.NET 社区和 Community Toolkit 团队提供运行时、服务框架和 MVVM 工具 |
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) | Avalonia 团队和贡献者提供跨平台 UI 框架及浏览器支持 |
+| [AtomUI](https://github.com/AtomUI/AtomUI) 与 [Ant Design](https://github.com/ant-design/ant-design) | Qinware Technologies Ltd. 和 AtomUI 贡献者提供控件与主题，感谢 Ant Design 团队的设计体系 |
+| [阿里巴巴普惠体](https://www.alibabafonts.com/) | 阿里巴巴普惠体设计团队与 AtomUI 字体包维护者 |
+| [SkiaSharp](https://github.com/mono/SkiaSharp) 与 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 图形渲染和文字排版库的维护者与贡献者 |
+| [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk) | Model Context Protocol 社区与 SDK 作者提供 AI 工具接入能力 |
+| [SqlClient](https://github.com/dotnet/SqlClient)、[Npgsql](https://github.com/npgsql/npgsql) 与 [MySqlConnector](https://github.com/mysql-net/MySqlConnector) | Microsoft、Shay Rojansky 等 Npgsql 作者、Bradley Grainger 和各驱动项目的贡献者 |
+| [xUnit.net](https://github.com/xunit/xunit) 与 [VSTest](https://github.com/microsoft/vstest) | James Newkirk、Brad Wilson 和测试工具维护团队 |
+
+也感谢提供脱敏示例、报告兼容性问题和参与验证的每一位使用者。
+
+## 开源协议
+
+Modelyx 自有代码采用 [MIT License](LICENSE)。第三方库和字体沿用各自的许可，包括 [AtomUI 的 LGPL v3 许可](https://github.com/AtomUI/AtomUI#license)。

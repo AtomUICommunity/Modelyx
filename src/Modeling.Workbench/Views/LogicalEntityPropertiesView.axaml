@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net"
+             xmlns:ldm="using:Modeling.Domain.Logical"
+             xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.LogicalEntityPropertiesView"
+             x:DataType="vm:LogicalEntityPropertiesViewModel"
+             KeyboardNavigation.TabNavigation="Cycle">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}" />
+    </UserControl.KeyBindings>
+
+    <Border MaxWidth="880"
+            MaxHeight="600"
+            CornerRadius="6"
+            Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="1"
+            BoxShadow="0 16 40 0 #4A0F172A">
+        <Grid RowDefinitions="Auto,*,Auto,Auto">
+            <Border Grid.Row="0"
+                    Padding="16,10"
+                    CornerRadius="5,5,0,0"
+                    BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Border Grid.Column="0" Width="4" Height="16" CornerRadius="2" Background="#047857" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="×" Padding="8,2" Background="Transparent" BorderThickness="0" Command="{Binding CancelCommand}" />
+                </Grid>
+            </Border>
+
+            <TabControl Grid.Row="1" Classes="splitNav" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" Margin="8,8,12,4">
+                <TabItem Header="常规信息">
+                    <ScrollViewer>
+                        <Border Padding="14" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                            <Grid ColumnDefinitions="72,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
+                                <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="逻辑实体基础定义" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Grid.Row="1" Text="名称" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="1" Grid.Column="1" x:Name="EntityName" Text="{Binding Name, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="2" Text="代码" VerticalAlignment="Center" />
+                                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="3" Text="注释" VerticalAlignment="Top" Margin="0,6,0,0" />
+                                <TextBox Grid.Row="3" Grid.Column="1" MinHeight="100" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding Comment, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="属性字段">
+                    <Grid RowDefinitions="Auto,*" ColumnDefinitions="2*,3*" RowSpacing="6" ColumnSpacing="10">
+                        <Grid Grid.Column="1" ColumnDefinitions="2*,3*,Auto" ColumnSpacing="6" IsVisible="{Binding AllowReuse}">
+                            <TextBox Text="{Binding ReuseSearch, Mode=TwoWay}" PlaceholderText="搜名称或物理代码"/>
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ReusableAttributes}"
+                                      SelectedItem="{Binding ReuseSource, Mode=TwoWay}" PlaceholderText="无匹配属性">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="ldm:LogicalAttribute">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding DisplayName}"/>
+                                            <TextBlock Text="{Binding Code}" Opacity="0.85"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <atom:Button Grid.Column="2" SizeType="Small" Content="复用属性" Command="{Binding ReuseAttributeCommand}"
+                                         IsEnabled="{Binding ReuseSource, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <atom:Button SizeType="Small" ButtonType="Primary" Content="+ 新增" Command="{Binding AddAttributeCommand}" />
+                            <atom:Button SizeType="Small" Content="删除" IsDanger="True" Command="{Binding RemoveAttributeCommand}" IsEnabled="{Binding HasAttribute}" />
+                        </StackPanel>
+                        <Border Grid.Row="1" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                            <ListBox x:Name="AttributeList" ItemsSource="{Binding Attributes}" SelectedItem="{Binding SelectedAttribute, Mode=TwoWay}" Background="Transparent" BorderThickness="0" AutoScrollToSelectedItem="True">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LogicalAttributeDraftViewModel">
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                            <TextBlock Text="{Binding Code}" Opacity="0.68" FontSize="11" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                        <Border Grid.Column="1" Grid.RowSpan="2" IsVisible="{Binding HasAttribute}" Padding="12" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                            <ScrollViewer>
+                                <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                                    <TextBlock Text="名称" VerticalAlignment="Center" /><TextBox Grid.Column="1" Text="{Binding SelectedAttribute.Name, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="1" Text="代码" VerticalAlignment="Center" /><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedAttribute.Code, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="2" Text="类型" VerticalAlignment="Center" /><ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:LogicalEntityPropertiesViewModel.Types}" SelectedItem="{Binding SelectedAttribute.Type, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="3" Text="长度" VerticalAlignment="Center" /><TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SelectedAttribute.Length, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="4" Text="精度" VerticalAlignment="Center" /><TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SelectedAttribute.Precision, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="5" Text="小数位" VerticalAlignment="Center" /><TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SelectedAttribute.Scale, Mode=TwoWay}" />
+                                    <WrapPanel Grid.Row="6" Grid.Column="1">
+                                        <CheckBox Content="必填" IsChecked="{Binding SelectedAttribute.Mandatory, Mode=TwoWay}" Margin="0,0,12,0" />
+                                        <CheckBox Content="主标识（主键）" IsChecked="{Binding SelectedAttribute.IsPrimary, Mode=TwoWay}" />
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="7" Text="注释" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBox Grid.Row="7" Grid.Column="1" MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding SelectedAttribute.Comment, Mode=TwoWay}" />
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="主标识与键">
+                    <Grid RowDefinitions="Auto,*" ColumnDefinitions="2*,3*" RowSpacing="6" ColumnSpacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <atom:Button SizeType="Small" ButtonType="Primary" Content="+ 新增标识符" Command="{Binding AddIdentifierCommand}" />
+                            <atom:Button SizeType="Small" Content="删除" IsDanger="True" Command="{Binding RemoveIdentifierCommand}" IsEnabled="{Binding HasIdentifier}" />
+                        </StackPanel>
+                        <Border Grid.Row="1" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+                            <ListBox x:Name="IdentifierList" ItemsSource="{Binding Identifiers}" SelectedItem="{Binding SelectedIdentifier, Mode=TwoWay}" Background="Transparent" BorderThickness="0" AutoScrollToSelectedItem="True">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LogicalIdentifierDraftViewModel">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                                            <TextBlock IsVisible="{Binding IsPrimary}" Text="[主标识]" FontSize="11" Foreground="#255794" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                        <Border Grid.Column="1" Grid.RowSpan="2" IsVisible="{Binding HasIdentifier}" Padding="12" CornerRadius="4" BorderThickness="1"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
+                                <Grid ColumnDefinitions="64,*" ColumnSpacing="8">
+                                    <TextBlock Text="名称" VerticalAlignment="Center" /><TextBox Grid.Column="1" Text="{Binding SelectedIdentifier.Name, Mode=TwoWay}" />
+                                </Grid>
+                                <CheckBox Grid.Row="1" Content="主标识（主键）" IsChecked="{Binding SelectedIdentifier.IsPrimary, Mode=TwoWay}" />
+                                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                    <ComboBox ItemsSource="{Binding AvailableAttributes}" SelectedItem="{Binding AvailableAttribute, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:LogicalAttributeDraftViewModel"><TextBlock Text="{Binding Code}" /></DataTemplate></ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <atom:Button Grid.Column="1" SizeType="Small" Content="加入属性" IsEnabled="{Binding CanAddMember}" Command="{Binding AddMemberCommand}" />
+                                </Grid>
+                                <ListBox Grid.Row="3" ItemsSource="{Binding SelectedIdentifier.Members}" SelectedItem="{Binding SelectedMember, Mode=TwoWay}" AutoScrollToSelectedItem="True">
+                                    <ListBox.ItemTemplate><DataTemplate x:DataType="vm:LogicalIdentifierMemberViewModel">
+                                        <StackPanel><TextBlock IsVisible="{Binding !IsMissing}" Text="{Binding Attribute.Code}" /><TextBlock IsVisible="{Binding IsMissing}" Text="{Binding Id}" /></StackPanel>
+                                    </DataTemplate></ListBox.ItemTemplate>
+                                </ListBox>
+                                <WrapPanel Grid.Row="4" IsEnabled="{Binding HasMember}">
+                                    <atom:Button SizeType="Small" Content="移除属性" Command="{Binding RemoveMemberCommand}" Margin="0,0,5,0" />
+                                    <atom:Button SizeType="Small" Content="↑ 上移" Command="{Binding MoveMemberCommand}" CommandParameter="up" Margin="0,0,5,0" />
+                                    <atom:Button SizeType="Small" Content="↓ 下移" Command="{Binding MoveMemberCommand}" CommandParameter="down" />
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <TextBlock Grid.Row="2" Margin="16,0,16,6" Text="{Binding ErrorText}" IsVisible="{Binding HasError}" Foreground="#DC2626" TextWrapping="Wrap" FontSize="12" />
+
+            <Border Grid.Row="3"
+                    Padding="14,10"
+                    CornerRadius="0,0,5,5"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <atom:Button Content="应用" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
+                    <atom:Button Content="取消" Command="{Binding CancelCommand}" />
+                    <atom:Button x:Name="AcceptButton" Content="确定" IsDefault="True" ButtonType="Primary" Command="{Binding AcceptCommand}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

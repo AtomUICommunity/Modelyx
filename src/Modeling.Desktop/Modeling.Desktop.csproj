@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Modelyx</AssemblyName>
+    <Product>Modelyx</Product>
+    <Title>Modelyx</Title>
+    <Description>Cross-platform data and enterprise modeling workbench</Description>
+    <ApplicationIcon>Assets\modelyx.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Modelyx.Mcp/Modelyx.Mcp.csproj" />
+    <ProjectReference Include="../Modeling.Workbench/Modeling.Workbench.csproj" />
+    <ProjectReference Include="../Modeling.Database.SqlServer/Modeling.Database.SqlServer.csproj" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+</Project>

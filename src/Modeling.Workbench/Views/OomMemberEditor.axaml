@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:atom="https://atomui.net" xmlns:vm="using:Modeling.Workbench.ViewModels"
+             x:Class="Modeling.Workbench.Views.OomMemberEditor" x:DataType="vm:OomMemberListViewModel">
+  <Grid Margin="5" ColumnDefinitions="2*,3*" RowDefinitions="Auto,*" ColumnSpacing="10" RowSpacing="5">
+    <WrapPanel Grid.ColumnSpan="2">
+      <atom:Button SizeType="Small" Content="新增" Command="{Binding AddCommand}" Margin="0,0,4,0"/>
+      <atom:Button SizeType="Small" Content="删除" Command="{Binding RemoveCommand}" IsEnabled="{Binding HasSelection}" Margin="0,0,4,0"/>
+      <atom:Button SizeType="Small" Content="上移" Command="{Binding MoveCommand}" CommandParameter="up" IsEnabled="{Binding HasSelection}" Margin="0,0,4,0"/>
+      <atom:Button SizeType="Small" Content="下移" Command="{Binding MoveCommand}" CommandParameter="down" IsEnabled="{Binding HasSelection}"/>
+    </WrapPanel>
+    <ListBox Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" AutoScrollToSelectedItem="True">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:OomMemberDraftViewModel">
+          <StackPanel><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding TypeName}" FontSize="11" Opacity="0.7"/></StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ScrollViewer Grid.Row="1" Grid.Column="1" IsVisible="{Binding HasSelection}">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+        <TextBlock Text="名称" VerticalAlignment="Center"/><TextBox Grid.Column="1" Text="{Binding Selected.Name, Mode=TwoWay}"/>
+        <TextBlock Grid.Row="1" Text="{Binding TypeLabel}" VerticalAlignment="Center"/><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Selected.TypeName, Mode=TwoWay}"/>
+        <TextBlock Grid.Row="2" Text="可见性" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Visibilities}" SelectedItem="{Binding Selected.Visibility, Mode=TwoWay}" HorizontalAlignment="Stretch"/>
+        <TextBlock Grid.Row="3" Text="{Binding DetailLabel}" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Selected.Detail, Mode=TwoWay}"/>
+        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <CheckBox Content="静态" IsChecked="{Binding Selected.IsStatic, Mode=TwoWay}"/>
+          <CheckBox Content="抽象" IsChecked="{Binding Selected.IsAbstract, Mode=TwoWay}" IsVisible="{Binding IsOperations}"/>
+        </StackPanel>
+        <TextBlock Grid.Row="5" Text="注释"/><TextBox Grid.Row="5" Grid.Column="1" MinHeight="65" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding Selected.Comment, Mode=TwoWay}"/>
+      </Grid>
+    </ScrollViewer>
+  </Grid>
+</UserControl>
