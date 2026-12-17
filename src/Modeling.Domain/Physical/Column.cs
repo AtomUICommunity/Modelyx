@@ -62,6 +62,13 @@ public sealed class Column
     /// </summary>
     public int? Scale { get; set; }
 
+    /// <summary>从概念模型保留 Number 的 SQL Server 类型拼写，尺寸仍由精度与小数位决定。</summary>
+    public bool PreferNumeric { get; set; }
+
+    /// <summary>只指定精度的定点数为整数，完全未指定尺寸时沿用默认的 (18,2)。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int EffectiveScale => Scale ?? (Precision.HasValue ? 0 : 2);
+
     /// <summary>
     /// 获取或设置该列是否允许为空值（<c>true</c> 表示 NULL，<c>false</c> 表示 NOT NULL）。
     /// </summary>
@@ -125,6 +132,7 @@ public sealed class Column
             Length = Length,
             Precision = Precision,
             Scale = Scale,
+            PreferNumeric = PreferNumeric,
             IsNullable = IsNullable,
             IsIdentity = IsIdentity,
             DefaultValue = DefaultValue,

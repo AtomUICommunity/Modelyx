@@ -330,13 +330,14 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             .FirstOrDefault(m => m.LogicalType == column.LogicalType && !string.IsNullOrWhiteSpace(m.PhysicalTypeTemplate));
         if (customRule is not null)
         {
+            int scale = Dialect == DatabaseDialectKind.SqlServer ? column.EffectiveScale : column.Scale ?? 2;
             return customRule.PhysicalTypeTemplate
                 .Replace("{Length}", (column.Length ?? 255).ToString(), StringComparison.OrdinalIgnoreCase)
                 .Replace("{len}", (column.Length ?? 255).ToString(), StringComparison.OrdinalIgnoreCase)
                 .Replace("{Precision}", (column.Precision ?? 18).ToString(), StringComparison.OrdinalIgnoreCase)
                 .Replace("{p}", (column.Precision ?? 18).ToString(), StringComparison.OrdinalIgnoreCase)
-                .Replace("{Scale}", (column.Scale ?? 2).ToString(), StringComparison.OrdinalIgnoreCase)
-                .Replace("{s}", (column.Scale ?? 2).ToString(), StringComparison.OrdinalIgnoreCase);
+                .Replace("{Scale}", scale.ToString(), StringComparison.OrdinalIgnoreCase)
+                .Replace("{s}", scale.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
         return MapColumnDataType(column, diagnostics);
@@ -585,7 +586,8 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
         string whereClause = string.IsNullOrWhiteSpace(index.FilterExpression)
             ? string.Empty
             : $" WHERE {index.FilterExpression.Trim()}";
-        string sql = $"CREATE {uniqueKeyword}INDEX {QuoteIdentifier(index.Name)} ON {FormatTableName(table)} ({string.Join(", ", columnParts)}){whereClause};";
+        string indexKind = Dialect == DatabaseDialectKind.SqlServer ? "NONCLUSTERED " : "";
+        string sql = $"CREATE {uniqueKeyword}{indexKind}INDEX {QuoteIdentifier(index.Name)} ON {FormatTableName(table)} ({string.Join(", ", columnParts)}){whereClause};";
         return index.IsDisabled ? $"-- [DISABLED INDEX] {sql}" : sql;
     }
 

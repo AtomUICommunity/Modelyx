@@ -175,14 +175,17 @@ public sealed partial class WorkbenchViewModel
         foreach (Diagram diag in doc.Diagrams)
         {
             if (diag.Kind == DiagramKind.PhysicalEr && (!string.IsNullOrWhiteSpace(diag.PackageName) || doc.PhysicalPackages.Any(p => p.Id == diag.PackageId))) continue;
-            if (!MatchesKeyword(kw, diag.Name, diag.Kind.ToString(), doc.DisplayName)) continue;
+            bool dependency = diag.Kind == DiagramKind.ProjectDependency;
+            bool generated = dependency && (diag.Name == $"PRJ · {doc.DisplayName}" || diag.Name == doc.DisplayName);
+            string title = generated ? "项目依赖图" : diag.Name;
+            if (!MatchesKeyword(kw, title, diag.Name, diag.Kind.ToString(), doc.DisplayName)) continue;
             modelNode.Children.Add(new BrowserTreeNodeViewModel(
                 "ModelDiagram",
                 $"{doc.Id}|{diag.Id}",
-                diag.Name,
+                title,
                 $"{diag.TotalNodeCount}",
-                DiagramBadge(diag.Kind),
-                color));
+                dependency ? "图" : DiagramBadge(diag.Kind),
+                dependency ? "#1677FF" : color));
         }
 
         // 每个已打开模型从自己的文档生成分支，即使当前画布显示的是其他模型。
@@ -202,8 +205,8 @@ public sealed partial class WorkbenchViewModel
         // 本地树未受其他搜索条件过滤时直接复用对象节点，避免每次编辑都投影全部打开的模型。
         var content = string.Equals(docVm.SearchText?.Trim() ?? string.Empty, kw, StringComparison.Ordinal)
             && docVm.BrowserTreeRoots.Count > 0 ? docVm.BrowserTreeRoots[0] : BuildBrowserModelRoot(doc, kw);
-        var memberGroup = new BrowserTreeNodeViewModel("Folder", "", "项目文档", "", "PRJ", isExpanded: true);
-        AddProjectMembers(memberGroup, doc, kw, item =>
+        // 直接挂接项目目录与成员，已打开的模型在原引用处展开。
+        AddProjectMembers(modelNode, doc, kw, item =>
         {
             if (!projectMembers.TryGetValue((docVm, item.Id), out var member)) return null;
             var opened = BuildWorkspaceModelNode(member, kw, projectMembers);
@@ -216,12 +219,9 @@ public sealed partial class WorkbenchViewModel
         });
         foreach (BrowserTreeNodeViewModel folder in content.Children)
         {
-            if (folder is { Category: "Folder", BadgeText: "PRJ" }) continue;
-            if (folder.BadgeText == "REL" && memberGroup.Children.Count > 0 && !modelNode.Children.Contains(memberGroup))
-                modelNode.Children.Add(memberGroup);
+            if (folder.Category is "ProjectFolder" or "ProjectDocument") continue;
             if (folder.BadgeText != "DIAG") modelNode.Children.Add(folder);
         }
-        if (memberGroup.Children.Count > 0 && !modelNode.Children.Contains(memberGroup)) modelNode.Children.Add(memberGroup);
 
         // 单独显式列出 Inheritances（继承关系）目录。
         int inhCount = doc.ConceptualInheritances.Count + doc.LogicalInheritances.Count;

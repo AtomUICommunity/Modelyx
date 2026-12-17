@@ -70,7 +70,7 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
             LogicalDataType.Integer => "INT",
             LogicalDataType.BigInteger => "BIGINT",
             LogicalDataType.SmallInteger => "SMALLINT",
-            LogicalDataType.Decimal => $"DECIMAL({column.Precision ?? 18}, {column.Scale ?? 2})",
+            LogicalDataType.Decimal => $"{(column.PreferNumeric ? "NUMERIC" : "DECIMAL")}({column.Precision ?? 18}, {column.EffectiveScale})",
             LogicalDataType.Double => "FLOAT",
             LogicalDataType.Boolean => "BIT",
             LogicalDataType.VarChar => $"VARCHAR({(column.Length is > 0 ? column.Length.Value.ToString() : "255")})",
@@ -149,25 +149,31 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
     /// <returns>扩展属性注释语句序列。</returns>
     protected override IEnumerable<DdlStatement> BuildCommentStatements(Table table)
     {
-        string schemaName = string.IsNullOrWhiteSpace(table.Schema) ? "dbo" : table.Schema;
+        string schema = EscapeSqlLiteral(string.IsNullOrWhiteSpace(table.Schema) ? "dbo" : table.Schema);
+        string tableName = EscapeSqlLiteral(table.Code);
 
-        if (!string.IsNullOrWhiteSpace(table.Comment))
+        // 不把物理代码重复写入描述。显式注释优先于模型显示名。
+        static string? Description(string? comment, string? display, string code) =>
+            !string.IsNullOrWhiteSpace(comment) ? comment :
+            string.IsNullOrWhiteSpace(display) || display == code ? null : display;
+
+        string Upsert(string description, string? column)
         {
-            string sql =
-                $"EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'{EscapeSqlLiteral(table.Comment)}', " +
-                $"@level0type=N'SCHEMA', @level0name=N'{EscapeSqlLiteral(schemaName)}', " +
-                $"@level1type=N'TABLE', @level1name=N'{EscapeSqlLiteral(table.Code)}';";
-            yield return new DdlStatement("Comment", $"表注释 {table.GetQualifiedCode()}", sql, table.Id);
+            string levels = $"N'SCHEMA', N'{schema}', N'TABLE', N'{tableName}', " +
+                (column == null ? "NULL, NULL" : $"N'COLUMN', N'{EscapeSqlLiteral(column)}'");
+            string args = $"N'MS_Description', N'{EscapeSqlLiteral(description)}', {levels}";
+            return $"IF EXISTS (SELECT 1 FROM sys.fn_listextendedproperty(N'MS_Description', {levels}))\n" +
+                $"    EXEC sys.sp_updateextendedproperty {args};\n" +
+                $"ELSE\n    EXEC sys.sp_addextendedproperty {args};";
         }
 
-        foreach (Column column in table.Columns.Where(c => !string.IsNullOrWhiteSpace(c.Comment)))
+        if (Description(table.Comment, table.DisplayName, table.Code) is { } text)
+            yield return new DdlStatement("Comment", $"表注释 {table.GetQualifiedCode()}", Upsert(text, null), table.Id);
+
+        foreach (Column column in table.Columns)
         {
-            string sql =
-                $"EXEC sys.sp_addextendedproperty @name=N'MS_Description', @value=N'{EscapeSqlLiteral(column.Comment)}', " +
-                $"@level0type=N'SCHEMA', @level0name=N'{EscapeSqlLiteral(schemaName)}', " +
-                $"@level1type=N'TABLE', @level1name=N'{EscapeSqlLiteral(table.Code)}', " +
-                $"@level2type=N'COLUMN', @level2name=N'{EscapeSqlLiteral(column.Code)}';";
-            yield return new DdlStatement("Comment", $"列注释 {table.GetQualifiedCode()}.{column.Code}", sql, table.Id);
+            if (Description(column.Comment, column.DisplayName, column.Code) is { } label)
+                yield return new DdlStatement("Comment", $"列注释 {table.GetQualifiedCode()}.{column.Code}", Upsert(label, column.Code), table.Id);
         }
     }
 }

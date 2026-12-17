@@ -17,6 +17,9 @@ public sealed class TableIndex
     /// </summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>自动索引来源，用于再次转换时按外键更新，避免覆盖手工索引。</summary>
+    public string? GeneratedForForeignKeyId { get; set; }
+
     /// <summary>
     /// 获取或设置索引名称（例如 <c>IX_Orders_CustomerId_CreatedAt</c>）。
     /// </summary>
@@ -56,6 +59,7 @@ public sealed class TableIndex
         return new TableIndex
         {
             Id = Id,
+            GeneratedForForeignKeyId = GeneratedForForeignKeyId,
             Name = Name,
             IsUnique = IsUnique,
             Columns = Columns.Select(column => column.Clone()).ToList(),

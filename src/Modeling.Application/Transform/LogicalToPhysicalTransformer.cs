@@ -98,7 +98,9 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                 physicalColumn.LogicalType = attribute.LogicalType;
                 physicalColumn.Length = attribute.Length;
                 physicalColumn.Precision = attribute.Precision;
-                physicalColumn.Scale = attribute.Scale;
+                physicalColumn.Scale = attribute.Scale ?? (attribute.LogicalType == LogicalDataType.Decimal && attribute.Precision.HasValue ? 0 : null);
+                physicalColumn.PreferNumeric = attribute.LogicalType == LogicalDataType.Decimal
+                    && attribute.RawDataType?.StartsWith("N", StringComparison.OrdinalIgnoreCase) == true;
                 physicalColumn.IsNullable = !attribute.IsMandatory;
                 physicalColumn.Comment = attribute.Comment;
 
@@ -242,11 +244,21 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                         Length = parentCol.Length,
                         Precision = parentCol.Precision,
                         Scale = parentCol.Scale,
+                        PreferNumeric = parentCol.PreferNumeric,
                         IsNullable = relationship.ParentCardinality is CardinalityKind.ZeroOrOne or CardinalityKind.ZeroOrMany
                             && !relationship.IsIdentifying,
                         Comment = $"由逻辑关系 {relationship.DisplayName} 迁移生成"
                     };
                     childTable.Columns.Add(childCol);
+                }
+
+                // 再次转换时同步之前迁移的数值列，避免主外键小数位不一致。
+                if (previousId == childCol.Id && string.IsNullOrEmpty(childCol.SourceObjectId)
+                    && parentCol.LogicalType == LogicalDataType.Decimal && childCol.LogicalType == LogicalDataType.Decimal)
+                {
+                    childCol.Precision = parentCol.Precision;
+                    childCol.Scale = parentCol.Scale;
+                    childCol.PreferNumeric = parentCol.PreferNumeric;
                 }
 
                 // 若为标识依赖关系，则迁移列同时加入子表主键
@@ -277,6 +289,9 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                     ChildColumnId = childCol.Id
                 });
             }
+
+            if (physicalFk.ColumnPairs.Count == parentPk.ColumnIds.Count)
+                SyncRelationshipIndex(childTable, physicalFk);
 
             if (existingFk is null)
             {
@@ -363,6 +378,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                                 Length = pCol.Length,
                                 Precision = pCol.Precision,
                                 Scale = pCol.Scale,
+                                PreferNumeric = pCol.PreferNumeric,
                                 IsNullable = false,
                                 Comment = $"继承自父表 {parentTable.Code} 的主键列"
                             };
@@ -413,6 +429,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                                 Length = pCol.Length,
                                 Precision = pCol.Precision,
                                 Scale = pCol.Scale,
+                                PreferNumeric = pCol.PreferNumeric,
                                 IsNullable = pCol.IsNullable,
                                 Comment = string.IsNullOrWhiteSpace(pCol.Comment) ? $"继承自 {parentTable.DisplayName}" : pCol.Comment
                             };
@@ -464,6 +481,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                                 Length = cCol.Length,
                                 Precision = cCol.Precision,
                                 Scale = cCol.Scale,
+                                PreferNumeric = cCol.PreferNumeric,
                                 IsNullable = true,
                                 Comment = $"由子实体 {childTable.DisplayName} 上提合并"
                             });
@@ -542,5 +560,42 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
         }
 
         return target;
+    }
+
+    /// <summary>按外键列顺序同步子表索引。已有可用索引或键覆盖相同前缀时不重复创建。</summary>
+    private static void SyncRelationshipIndex(Table table, ForeignKey fk)
+    {
+        var ids = fk.ColumnPairs.Select(pair => pair.ChildColumnId).ToArray();
+        var current = table.Indexes.FirstOrDefault(i => i.GeneratedForForeignKeyId == fk.Id);
+        bool Covers(IEnumerable<string> columns) => columns.Take(ids.Length).SequenceEqual(ids);
+        if (table.Keys.Any(key => Covers(key.ColumnIds)) ||
+            table.Indexes.Any(i => i != current && !i.IsDisabled && string.IsNullOrWhiteSpace(i.FilterExpression)
+                && Covers(i.Columns.Select(c => c.ColumnId))))
+        {
+            if (current != null) table.Indexes.Remove(current);
+            return;
+        }
+
+        string stem = fk.ConstraintName.EndsWith("_FK", StringComparison.OrdinalIgnoreCase)
+            ? fk.ConstraintName[..^3] : fk.ConstraintName;
+        var names = table.Indexes.Where(i => i != current).Select(i => i.Name)
+            .Concat(table.Keys.Select(k => k.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string name;
+        int ordinal = 1;
+        do
+        {
+            string suffix = ordinal == 1 ? "_FK" : $"_FK_{ordinal}";
+            name = stem[..Math.Min(stem.Length, 128 - suffix.Length)] + suffix;
+            ordinal++;
+        } while (names.Contains(name));
+
+        if (current == null)
+        {
+            current = new TableIndex { GeneratedForForeignKeyId = fk.Id };
+            table.Indexes.Add(current);
+        }
+        current.Name = name;
+        if (!ids.SequenceEqual(current.Columns.Select(c => c.ColumnId)))
+            current.Columns = ids.Select(id => new IndexColumn { ColumnId = id }).ToList();
     }
 }

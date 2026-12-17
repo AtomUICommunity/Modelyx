@@ -1,3 +1,4 @@
+using Modeling.ModelXml.Parsing;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Modeling.Domain.Conceptual;
@@ -19,7 +20,7 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         IsNewItem = isNewItem;
         _name = item?.DisplayName ?? "";
         _code = item?.Code ?? "";
-        _logicalType = item?.LogicalType ?? LogicalDataType.NVarChar;
+        _originalType = _selectedType = ConceptualDataType.Resolve(item?.LogicalType ?? LogicalDataType.NVarChar, item?.RawDataType);
         _comment = item?.Comment ?? "";
         _length = Number(item?.Length);
         _precision = Number(item?.Precision);
@@ -36,14 +37,38 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
     public bool IsNewItem { get; }
     /// <summary>原模型引用丢失，可复用另一个有效数据项修复此绑定。</summary>
     public bool IsMissing => _item is null;
-    /// <summary>属性类型选择器使用当前模型支持的逻辑类型。</summary>
-    public static IReadOnlyList<LogicalDataType> Types { get; } = Enum.GetValues<LogicalDataType>();
+    /// <summary>属性类型选择器使用原生类型列表。</summary>
+    public static IReadOnlyList<ConceptualDataType> Types => ConceptualDataType.Choices;
     /// <summary>数据项业务名称。</summary>
     [ObservableProperty] private string _name;
     /// <summary>数据项代码。</summary>
     [ObservableProperty] private string _code;
     /// <summary>数据项逻辑类型。</summary>
-    [ObservableProperty] private LogicalDataType _logicalType;
+    public LogicalDataType LogicalType
+    {
+        get => SelectedType.LogicalType;
+        set
+        {
+            if (value != LogicalType) SelectedType = ConceptualDataType.Resolve(value, null);
+        }
+    }
+
+    private readonly ConceptualDataType _originalType;
+    private ConceptualDataType _selectedType;
+
+    /// <summary>只在主动切换类型时清理不适用的尺寸，保留导入时的附加元数据。</summary>
+    public ConceptualDataType SelectedType
+    {
+        get => _selectedType;
+        set
+        {
+            if (value is null || !SetProperty(ref _selectedType, value)) return;
+            OnPropertyChanged(nameof(LogicalType));
+            if (!value.HasLength) Length = "";
+            if (!value.HasPrecision) Precision = "";
+            if (!value.HasScale) Scale = "";
+        }
+    }
     /// <summary>数据项业务注释。</summary>
     [ObservableProperty] private string _comment;
     /// <summary>可选字符串或二进制长度，保留未通过验证的输入。</summary>
@@ -77,7 +102,7 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
 
     /// <summary>判断是否需要持久化独立数据项的更改。</summary>
     public bool HasItemChanges => IsNewItem || (_item != null && (Name != _item.DisplayName || Code != _item.Code
-        || Comment != _item.Comment || LogicalType != _item.LogicalType || Length != Number(_item.Length)
+        || Comment != _item.Comment || SelectedType != _originalType || Length != Number(_item.Length)
         || Precision != Number(_item.Precision) || Scale != Number(_item.Scale)));
 
     /// <summary>检测实体本地属性和共享数据项内容是否改变。</summary>
@@ -113,6 +138,8 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         item.DisplayName = Name.Trim();
         item.Code = Code.Trim();
         item.LogicalType = LogicalType;
+        if (SelectedType != _originalType)
+            item.RawDataType = LogicalType is LogicalDataType.Guid or LogicalDataType.Json ? null : SelectedType.Code;
         item.Length = ToNumber(Length);
         item.Precision = ToNumber(Precision);
         item.Scale = ToNumber(Scale);

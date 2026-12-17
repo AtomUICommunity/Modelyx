@@ -4569,9 +4569,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         AddModelFolder("存储过程", "PROC", doc.StoredProcedures.Select(p =>
             new BrowserTreeNodeViewModel("StoredProcedure", p.Id, p.NativeDisplayName ?? p.Name, p.Name, "PROC")));
         AddModelFolder("DMM 数据移动", "DMM", doc.DmmNodes.Select(n => new BrowserTreeNodeViewModel("DmmNode", n.Id, n.Name, n.NodeKind, "DMM")));
-        var projectMembers = new BrowserTreeNodeViewModel("Folder", "", "项目文档", "", "PRJ", isExpanded: true);
-        AddProjectMembers(projectMembers, doc, kw);
-        if (projectMembers.Children.Count > 0) modelRoot.Children.Add(projectMembers);
+        AddProjectMembers(modelRoot, doc, kw);
         BrowserTreeNodeViewModel Relation(string id, string name, string type) => new("ModelRelation", id, name, type, "REL");
         AddModelFolder("模型关系", "REL", doc.ConceptualRelationships.Select(r => Relation(r.Id, r.DisplayName, "CDM 关系"))
             .Concat(doc.ConceptualInheritances.Select(r => Relation(r.Id, r.Name, "CDM 继承")))
@@ -4958,7 +4956,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             LogicalDataType.VarChar => $"VARCHAR({col.Length ?? 255})",
             LogicalDataType.NVarChar => $"NVARCHAR({col.Length ?? 255})",
             LogicalDataType.Char => $"CHAR({col.Length ?? 1})",
-            LogicalDataType.Decimal => $"DECIMAL({col.Precision ?? 18},{col.Scale ?? 2})",
+            LogicalDataType.Decimal => $"{(col.PreferNumeric ? "NUMERIC" : "DECIMAL")}({col.Precision ?? 18},{col.EffectiveScale})",
             LogicalDataType.Binary => col.Length.HasValue ? $"BINARY({col.Length})" : "BINARY",
             LogicalDataType.Integer => "INT",
             LogicalDataType.BigInteger => "BIGINT",

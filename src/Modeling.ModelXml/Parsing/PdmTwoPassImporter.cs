@@ -525,6 +525,9 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     int? finalPrec = prec;
                     int? finalScale = null;
                     string? rawOverride = null;
+                    // SQL Server NUMERIC 仍可编辑精度，不将自动生成的类型冻结为手工覆写。
+                    bool numeric = document.TargetDialect == DatabaseDialectKind.SqlServer
+                        && rawType?.TrimStart().StartsWith("numeric(", StringComparison.OrdinalIgnoreCase) == true;
 
                     if (!string.IsNullOrWhiteSpace(rawType))
                     {
@@ -549,7 +552,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                             (rawType.Contains('(') || len is null && prec is null))
                         {
                             // MONEY、NVARCHAR(MAX) 和带时间精度等有明确厂商含义，不能回退为默认声明。
-                            var inferred = new Column { LogicalType = logicalType, Length = finalLen, Precision = finalPrec, Scale = finalScale };
+                            var inferred = new Column { LogicalType = logicalType, PreferNumeric = numeric, Length = finalLen, Precision = finalPrec, Scale = finalScale };
                             string normal = PhysicalTypes.FormatColumnType(document.TargetDialect, inferred);
                             if (!string.Equals(normal.Replace(" ", ""), rawType.Replace(" ", ""), StringComparison.OrdinalIgnoreCase))
                                 rawOverride = rawType;
@@ -566,6 +569,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                         Length = finalLen,
                         Precision = finalPrec,
                         Scale = finalScale,
+                        PreferNumeric = numeric,
                         IsNullable = !mandatory,
                         IsIdentity = identity,
                         DefaultValue = autoDefault ? null : defaultValue,
@@ -1294,7 +1298,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
             "BIGINT" => (LogicalDataType.BigInteger, null, null, null, false),
             "TINYINT" when dialect == DatabaseDialectKind.MySql && effLen == 1 => (LogicalDataType.Boolean, null, null, null, false),
             "SMALLINT" or "TINYINT" => (LogicalDataType.SmallInteger, null, null, null, false),
-            "DECIMAL" or "NUMERIC" when dialect == DatabaseDialectKind.SqlAnywhere =>
+            "DECIMAL" or "NUMERIC" when dialect == DatabaseDialectKind.SqlAnywhere || (dialect == DatabaseDialectKind.SqlServer && effPrec.HasValue) =>
                 (LogicalDataType.Decimal, null, effPrec, effScale ?? (effPrec.HasValue ? 0 : null), false),
             "NUMBER" when dialect == DatabaseDialectKind.Oracle => (LogicalDataType.Decimal, null, effPrec, effScale ?? (effPrec.HasValue ? 0 : null), false),
             "DECIMAL" or "NUMERIC" or "MONEY" or "NUMBER" => (LogicalDataType.Decimal, null, effPrec ?? 18, effScale ?? 2, false),

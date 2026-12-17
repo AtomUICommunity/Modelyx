@@ -351,7 +351,8 @@ public sealed partial class ModelValidator : IModelValidator
             case LogicalDataType.Decimal:
                 int precision = column.Precision ?? (sqlAnywhere ? 30 : 18);
                 int maxPrecision = sqlAnywhere ? 127 : 38;
-                int scale = column.Scale ?? (sqlAnywhere ? (column.Precision is null && !column.IsIdentity ? 6 : 0) : 2);
+                int scale = dialect == DatabaseDialectKind.SqlServer ? column.EffectiveScale :
+                    column.Scale ?? (sqlAnywhere ? (column.Precision is null && !column.IsIdentity ? 6 : 0) : 2);
                 if (precision < 1 || precision > maxPrecision)
                 {
                     diagnostics.Add(new ModelDiagnostic(
@@ -604,7 +605,8 @@ public sealed partial class ModelValidator : IModelValidator
                 int childScale = child.Scale ?? (child.Precision is null && !child.IsIdentity ? 6 : 0);
                 return (parent.Precision ?? 30) == (child.Precision ?? 30) && parentScale == childScale;
             case LogicalDataType.Decimal:
-                return (parent.Precision ?? 18) == (child.Precision ?? 18) && (parent.Scale ?? 2) == (child.Scale ?? 2);
+                return (parent.Precision ?? 18) == (child.Precision ?? 18) &&
+                    (dialect == DatabaseDialectKind.SqlServer ? parent.EffectiveScale == child.EffectiveScale : (parent.Scale ?? 2) == (child.Scale ?? 2));
             default:
                 return true;
         }

@@ -66,7 +66,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
     }
 
     /// <summary>类型家族取自源文件 SQL Server 2017 资源文件的通用映射。领域没有一一对应的细分由 Raw 保留。</summary>
-    private static LogicalDataType Map(string family) => family switch
+    internal static LogicalDataType Map(string family) => family switch
     {
         "I" or "INT" => LogicalDataType.Integer, "LI" or "BIGINT" => LogicalDataType.BigInteger,
         "SI" or "BT" or "SMALLINT" or "TINYINT" => LogicalDataType.SmallInteger,
@@ -81,7 +81,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         _ => LogicalDataType.NVarChar
     };
 
-    private static string Canonical(LogicalDataType type) => type switch
+    internal static string Canonical(LogicalDataType type) => type switch
     {
         LogicalDataType.Integer => "I", LogicalDataType.BigInteger => "LI", LogicalDataType.SmallInteger => "SI",
         LogicalDataType.Decimal => "DC", LogicalDataType.Double => "F", LogicalDataType.Boolean => "BL",
@@ -90,7 +90,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         LogicalDataType.Timestamp => "TS", LogicalDataType.Binary => "VBIN", _ => "VMBT"
     };
 
-    private static bool SupportsSize(string family) => family is "N" or "DC" or "MN" or "NO" or "F" or "BT"
+    internal static bool SupportsSize(string family) => family is "N" or "DC" or "MN" or "NO" or "F" or "BT"
         or "VA" or "A" or "LA" or "LVA" or "MBT" or "VMBT" or "BIN" or "LBIN" or "VBIN" or "PIC" or "BMP" or "OLE" or "TXT";
 
     /// <summary>可变长 MAX、短浮点和物理别名在指定新尺寸后改写为有尺寸的通用代码。</summary>
@@ -101,7 +101,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         "MONEY" => "MN", "SF" or "LF" or "FLOAT" or "DOUBLE" or "REAL" => "F", _ => family
     };
 
-    private static (string Family, int? Size, int? Scale) Parts(string raw)
+    internal static (string Family, int? Size, int? Scale) Parts(string raw)
     {
         var match = TypeParts().Match(raw);
         return match.Success

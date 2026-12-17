@@ -1,3 +1,4 @@
+using Modeling.ModelXml.Parsing;
 using Modeling.Domain.Diagrams;
 using Modeling.Domain.Shared;
 
@@ -64,16 +65,9 @@ public sealed partial class WorkbenchViewModel
     /// <returns>适合绘制在属性类型列中的单行文本。</returns>
     private static string FormatEntityAttributeType(LogicalDataType type, string? rawType, int? length, int? precision, int? scale)
     {
-        string label = type switch
-        {
-            LogicalDataType.Decimal when rawType?.StartsWith("N", StringComparison.OrdinalIgnoreCase) == true => "Number",
-            LogicalDataType.Decimal when rawType?.StartsWith("M", StringComparison.OrdinalIgnoreCase) == true => "Money",
-            LogicalDataType.VarChar => "Variable characters",
-            LogicalDataType.NVarChar => "Unicode variable characters",
-            LogicalDataType.DateTime => "Date & Time",
-            _ => type.ToString()
-        };
-        int? size = type is LogicalDataType.Decimal or LogicalDataType.Double ? precision ?? length : length;
+        var definition = ConceptualDataType.Resolve(type, rawType);
+        string label = definition.Label;
+        int? size = definition.HasPrecision ? precision ?? length : definition.HasLength ? length : null;
         if (size is null) return label;
         return type == LogicalDataType.Decimal && scale.HasValue ? $"{label} ({size}, {scale})" : $"{label} ({size})";
     }

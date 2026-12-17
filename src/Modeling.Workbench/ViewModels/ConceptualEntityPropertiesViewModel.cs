@@ -1,3 +1,4 @@
+using Modeling.ModelXml.Parsing;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -133,7 +134,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
             var matches = _session.Document.DataItems.Where(i => string.Equals(i.DisplayName, row.Name.Trim(), StringComparison.OrdinalIgnoreCase)
                 && Attributes.All(a => a.DataItemId != i.Id)
                 && !_session.Document.ConceptualEntities.Any(o => o.Attributes.Any(a => a.IsPrimaryIdentifier && a.DataItemId == i.Id))).Take(2).ToArray();
-            if (matches.Length == 1 && row.LogicalType == matches[0].LogicalType && row.Length == "50" && row.Precision == "" && row.Scale == "")
+            if (matches.Length == 1 && row.SelectedType == ConceptualDataType.Resolve(matches[0].LogicalType, matches[0].RawDataType) && row.Length == "50" && row.Precision == "" && row.Scale == "")
             {
                 var source = matches[0];
                 row.Code = source.Code;
@@ -263,6 +264,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
                     var matches = _session.Document.DataItems.Where(i => !primary.Contains(i.Id)
                         && !revised.Attributes.Any(a => a.DataItemId == i.Id)
                         && string.Equals(i.DisplayName, item.DisplayName, StringComparison.OrdinalIgnoreCase)
+                        && row.SelectedType == ConceptualDataType.Resolve(i.LogicalType, i.RawDataType)
                         && (i.LogicalType, i.Length, i.Precision, i.Scale) == (item.LogicalType, item.Length, item.Precision, item.Scale)).Take(2).ToList();
                     if (matches.Count != 1) continue;
                     revised.Attributes.Single(a => a.Id == row.Id).DataItemId = matches[0].Id;
