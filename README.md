@@ -5,6 +5,10 @@
 <h1 align="center">Modelyx</h1>
 
 <p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a>
+</p>
+
+<p align="center">
   <strong>开源、跨平台的数据建模工具</strong><br />
   An open-source, cross-platform data modeling tool.
 </p>
