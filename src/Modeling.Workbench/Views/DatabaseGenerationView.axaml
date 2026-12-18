@@ -6,7 +6,7 @@
         <KeyBinding Gesture="Escape" Command="{Binding CancelDatabaseGenerationCommand}"/>
     </UserControl.KeyBindings>
     <Grid Background="#7A0F172A">
-        <Border MaxWidth="680" MaxHeight="490" Margin="14" Padding="16" CornerRadius="6"
+        <Border MaxWidth="940" MaxHeight="650" Margin="14" Padding="16" CornerRadius="6"
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}" IsEnabled="{Binding !IsGeneratingDatabase}">
             <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
                 <TextBlock Text="生成数据库" FontSize="18" FontWeight="SemiBold"/>
@@ -21,6 +21,33 @@
                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding GenerationFileName, Mode=TwoWay}"/>
                             <CheckBox Grid.Row="3" Grid.Column="1" Content="检查模型" IsChecked="{Binding CheckBeforeGeneration, Mode=TwoWay}"/>
                         </Grid>
+                    </TabItem>
+                    <TabItem Header="选项" IsVisible="{Binding IsSqlServerGeneration}">
+                        <ScrollViewer>
+                            <StackPanel Margin="14" Spacing="6">
+                                <TextBlock Text="关闭外键仍可生成关系线索引。关闭键约束会同时关闭外键。" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <CheckBox x:Name="GenerateKeys" Content="主键和唯一约束" IsChecked="{Binding SqlFormat.IncludeKeys, Mode=TwoWay}" />
+                                <CheckBox Content="外键约束" IsChecked="{Binding SqlFormat.IncludeForeignKeys, Mode=TwoWay}" IsEnabled="{Binding #GenerateKeys.IsChecked}"/>
+                                <CheckBox Content="独立索引（含关系线索引）" IsChecked="{Binding SqlFormat.IncludeIndexes, Mode=TwoWay}" />
+                                <CheckBox Content="检查约束（CHECK）" IsChecked="{Binding SqlFormat.IncludeChecks, Mode=TwoWay}" />
+                                <CheckBox Content="表描述" IsChecked="{Binding SqlFormat.TableComments, Mode=TwoWay}" />
+                                <CheckBox Content="字段描述" IsChecked="{Binding SqlFormat.ColumnComments, Mode=TwoWay}" />
+                                <CheckBox Content="触发器" IsChecked="{Binding SqlFormat.IncludeTriggers, Mode=TwoWay}" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="格式" IsVisible="{Binding IsSqlServerGeneration}">
+                        <ScrollViewer>
+                            <StackPanel Margin="14" Spacing="6">
+                                <TextBlock Text="SQL Server 脚本格式。省略 dbo 时请使用默认架构为 dbo 的账号执行。" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <CheckBox Content="小写建表关键字和内置类型" IsChecked="{Binding SqlFormat.LowerCase, Mode=TwoWay}" />
+                                <CheckBox Content="对齐字段名、类型和可空性" IsChecked="{Binding SqlFormat.AlignColumns, Mode=TwoWay}" />
+                                <CheckBox Content="显示表和索引分段标题" IsChecked="{Binding SqlFormat.SectionHeaders, Mode=TwoWay}" />
+                                <CheckBox Content="使用 GO 分批（SSMS / sqlcmd）" IsChecked="{Binding SqlFormat.BatchSeparator, Mode=TwoWay}" />
+                                <CheckBox Content="所有标识符使用方括号" IsChecked="{Binding SqlFormat.QuoteAll, Mode=TwoWay}" />
+                                <CheckBox Content="显示默认架构 dbo（其他架构始终保留）" IsChecked="{Binding SqlFormat.IncludeDbo, Mode=TwoWay}" />
+                            </StackPanel>
+                        </ScrollViewer>
                     </TabItem>
                     <TabItem Header="选择">
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="5">
@@ -40,7 +67,7 @@
                     </TabItem>
                     <TabItem Header="预览">
                         <TextBox Text="{Binding GenerationPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                                 FontFamily="monospace" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas,Menlo,monospace" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                     </TabItem>
                 </TabControl>

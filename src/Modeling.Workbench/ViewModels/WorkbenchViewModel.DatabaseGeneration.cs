@@ -3,12 +3,17 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modeling.Application.Diagnostics;
 using Modeling.Domain.Documents;
+using Modeling.Database.Dialects;
 using Modeling.Domain.Shared;
 
 namespace Modeling.Workbench.ViewModels;
 
 public sealed partial class WorkbenchViewModel
 {
+    private SqlServerScriptOptions _savedSqlFormat = new();
+    [ObservableProperty] private SqlServerScriptOptions _sqlFormat = new();
+    public bool IsSqlServerGeneration => SelectedDialect == DatabaseDialectKind.SqlServer;
+
     private bool _confirmedGenerationCheck = true;
     private string? _generationDocumentId;
     private DatabaseDialectKind? _generationFileDialect;
@@ -41,6 +46,8 @@ public sealed partial class WorkbenchViewModel
         if (!CanOpenDatabaseGeneration || IsDatabaseGenerationOpen || IsObjectPropertiesOpen || IsTablePropertiesOpen ||
             IsCheckModelOpen || IsFileDialogOpen || PrintPreview.IsOpen) return;
         GenerationObjects.Clear();
+        SqlFormat = _savedSqlFormat.Copy();
+        OnPropertyChanged(nameof(IsSqlServerGeneration));
         var doc = CurrentDocument;
         if (_generationDocumentId != doc.Id)
         {
@@ -104,6 +111,7 @@ public sealed partial class WorkbenchViewModel
                 .Where(s => !string.IsNullOrWhiteSpace(s)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             selected.Schemas = schemas.ToList();
         }
+        SqlFormat.FilterSnapshot(selected);
         return selected;
     }
 
@@ -129,8 +137,8 @@ public sealed partial class WorkbenchViewModel
     /// <summary>只读预览不触发模型自动更正或宿主保存选择器。</summary>
     partial void OnGenerationTabChanged(int value)
     {
-        if (value != 2 || !IsDatabaseGenerationOpen) return;
-        var plan = _ddlRegistry.GenerateScript(CreateGenerationSource());
+        if (value != 4 || !IsDatabaseGenerationOpen) return;
+        var plan = _ddlRegistry.GenerateScript(CreateGenerationSource(), SqlFormat);
         GenerationPreview = plan.Diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error)
             ? string.Join(Environment.NewLine, plan.Diagnostics.Select(d => $"{d.Code}  {d.Message}")) : plan.FullScript;
     }
@@ -154,7 +162,7 @@ public sealed partial class WorkbenchViewModel
         if (scope.Count <= 1)
         {
             GenerationMessage = "请选择至少一个要生成的数据库对象。";
-            GenerationTab = 1;
+            GenerationTab = 3;
             return;
         }
         IsGeneratingDatabase = true;
@@ -171,7 +179,7 @@ public sealed partial class WorkbenchViewModel
                 if (StopOnGenerationErrors(diagnostics)) return;
                 source = CreateGenerationSource();
             }
-            var plan = _ddlRegistry.GenerateScript(source);
+            var plan = _ddlRegistry.GenerateScript(source, SqlFormat);
             diagnostics.AddRange(plan.Diagnostics.Select(d => DiagnosticItemViewModel.From(d, d.Severity)));
             SetCheckResults(diagnostics);
             if (StopOnGenerationErrors(diagnostics)) return;
@@ -181,6 +189,7 @@ public sealed partial class WorkbenchViewModel
                 GenerationMessage = "已取消保存脚本。";
                 return;
             }
+            _savedSqlFormat = SqlFormat.Copy();
             IsDatabaseGenerationOpen = false;
             StatusMessage = $"已生成脚本 {saved.Value.FileName} · {CheckResultSummary}";
         }

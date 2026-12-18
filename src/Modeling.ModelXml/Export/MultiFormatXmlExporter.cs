@@ -79,6 +79,7 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
                 new XElement(A + "Name", ent.DisplayName),
                 new XElement(A + "Code", ent.Code),
                 new XElement(A + "Comment", ent.Comment),
+                ent.Generated ? null : new XElement(A + "Generated", 0),
                 attrsCol, primaryMembers.Count == 0 ? null : IdentifierCollections([($"id{seq++}", $"PK_{ent.Code}", true, primaryMembers)])));
         }
 
@@ -146,6 +147,7 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
                 new XElement(A + "Name", ent.DisplayName),
                 new XElement(A + "Code", ent.Code),
                 new XElement(A + "Comment", ent.Comment),
+                ent.Generated ? null : new XElement(A + "Generated", 0),
                 attrsCol, IdentifierCollections(ent.Identifiers.Select(i => ($"id{seq++}", i.Name, i.IsPrimary, i.AttributeIds.Select(id => attributeIds[id]).ToList())))));
         }
 
@@ -253,6 +255,14 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
             new XElement(A + "ObjectID", id),
             new XElement(A + "Name", document.DisplayName),
             new XElement(A + "Code", document.DisplayName));
+        if (modelCode is "CDM" or "LDM" && document.NativePdmTargets.Count > 0)
+        {
+            model.Add(new XElement(C + "TargetModels", document.NativePdmTargets.Select((link, index) =>
+                new XElement(O + "TargetModel", new XAttribute("Id", $"pdmTarget{index}"),
+                    new XElement(A + "TargetModelURL", link.Value),
+                    new XElement(A + "TargetModelID", link.Key),
+                    new XElement(A + "TargetModelClassID", "CDE44E21-9669-11D1-9914-006097355D9B")))));
+        }
         foreach (XElement col in collections)
         {
             model.Add(col);

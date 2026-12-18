@@ -1254,6 +1254,7 @@ public sealed partial class DocumentSession
                         }
 
                         doc.Tables.Add(addedTable);
+                        if (item.UseSourceDiagrams) break;
                         double height = Math.Max(128, 56 + addedTable.Columns.Count * 24);
                         activeDiagram.TableSymbols.Add(new TableSymbol
                         {
@@ -1369,10 +1370,12 @@ public sealed partial class DocumentSession
     /// 执行逻辑模型向物理模型的正向转换，并将全部转换结果记录为一条可撤销命令。
     /// </summary>
     /// <param name="transformer">逻辑到物理转换服务。</param>
-    public void TransformLogicalToPhysical(ILogicalToPhysicalTransformer transformer)
+    public void TransformLogicalToPhysical(ILogicalToPhysicalTransformer transformer, string? diagramId = null)
     {
         ArgumentNullException.ThrowIfNull(transformer);
-        ModelDocument transformed = transformer.Transform(Document);
+        var input = Document.Clone();
+        input.DefaultDiagramId = diagramId ?? input.DefaultDiagramId;
+        ModelDocument transformed = transformer.Transform(input);
         SnapshotModelCommand command = new("逻辑模型正向转换为物理模型", Document, transformed);
         CommitCommand(command);
     }

@@ -49,6 +49,9 @@ public sealed class ConceptualInheritance
     /// </summary>
     public InheritanceGenerationMode GenerationMode { get; set; } = InheritanceGenerationMode.GenerateParentAndChildren;
 
+    /// <summary>子实体继承所有父属性，关闭时只继承主标识。</summary>
+    public bool InheritAll { get; set; } = true;
+
     /// <summary>
     /// 创建当前概念继承对象的深拷贝副本。
     /// </summary>
@@ -63,6 +66,7 @@ public sealed class ConceptualInheritance
             ChildEntityIds = [.. ChildEntityIds],
             IsMutuallyExclusive = IsMutuallyExclusive,
             IsComplete = IsComplete,
+            InheritAll = InheritAll,
             GenerationMode = GenerationMode
         };
     }

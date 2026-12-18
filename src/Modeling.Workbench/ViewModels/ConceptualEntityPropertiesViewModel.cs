@@ -24,6 +24,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
         _close = close;
         _name = entity.DisplayName;
         _code = entity.Code;
+        _generated = entity.Generated;
         _comment = entity.Comment;
         _linkNameAndCode = entity.DisplayName == entity.Code;
         LoadAttributes(attributeId);
@@ -45,24 +46,13 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
     /// <summary>常规为 0，属性为 1。</summary>
     [ObservableProperty] private int _selectedTab;
     /// <summary>聚焦或需要修复的属性行。</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedAttribute)), NotifyPropertyChangedFor(nameof(SharedItemNotice)), NotifyPropertyChangedFor(nameof(HasItemNotice)), NotifyPropertyChangedFor(nameof(ReuseLabel))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedAttribute)), NotifyPropertyChangedFor(nameof(MissingItemNotice)), NotifyPropertyChangedFor(nameof(ReuseLabel))]
     private ConceptualAttributeDraftViewModel? _selectedAttribute;
     /// <summary>选中行后允许删除、移动和编辑详细信息。</summary>
     public bool HasSelectedAttribute => SelectedAttribute is not null;
-    /// <summary>与其他实体共享时说明数据项编辑的作用范围。</summary>
-    public string SharedItemNotice
-    {
-        get
-        {
-            if (SelectedAttribute is not { } row) return "";
-            if (row.IsMissing) return $"缺少数据项 {row.DataItemId}，可选择其他数据项替换引用。";
-            var owners = _session.Document.ConceptualEntities.Where(e => e.Id != _source.Id && e.Attributes.Any(a => a.DataItemId == row.DataItemId))
-                .Select(e => e.DisplayName).ToArray();
-            return owners.Length == 0 ? "" : $"数据项也用于 {string.Join("、", owners)}。修改名称、代码或类型会同步到这些实体。";
-        }
-    }
-    /// <summary>仅共享数据项或悬空引用需要单独显示说明。</summary>
-    public bool HasItemNotice => SharedItemNotice.Length > 0;
+    /// <summary>仅在引用已失效时显示修复提示。</summary>
+    public string MissingItemNotice => SelectedAttribute is { IsMissing: true } row
+        ? $"缺少数据项 {row.DataItemId}，可选择其他数据项替换引用。" : "";
     /// <summary>可复用的数据项不包含本实体已经使用的数据项。</summary>
     public IReadOnlyList<DataItem> ReusableItems
     {
@@ -97,6 +87,8 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
         NotifyEdited();
     }
     partial void OnCodeChanged(string value) => NotifyEdited();
+    [ObservableProperty] private bool _generated;
+    partial void OnGeneratedChanged(bool value) => NotifyEdited();
     partial void OnCommentChanged(string value) => NotifyEdited();
     partial void OnLinkNameAndCodeChanged(bool value) { if (value) Code = Name; }
 
@@ -138,7 +130,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
             {
                 var source = matches[0];
                 row.Code = source.Code;
-                row.Length = source.Length?.ToString() ?? "";
+                row.Length = ConceptualDataType.IsMax(source.RawDataType) ? "MAX" : source.Length?.ToString() ?? "";
                 row.Precision = source.Precision?.ToString() ?? "";
                 row.Scale = source.Scale?.ToString() ?? "";
             }
@@ -149,7 +141,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
     /// <summary>当前模型的复用策略由工具菜单统一管理。</summary>
     public bool AllowReuse => _session.Document.AllowDataItemReuse;
 
-    private bool HasChanges() => Name != _source.DisplayName || Code != _source.Code || Comment != _source.Comment
+    private bool HasChanges() => Name != _source.DisplayName || Code != _source.Code || Comment != _source.Comment || Generated != _source.Generated
         || Attributes.Any(a => a.HasChanges) || !Attributes.Select(a => (a.Id, a.DataItemId)).SequenceEqual(_source.Attributes.Select(a => (a.Id, a.DataItemId)));
 
     /// <summary>在当前行前插入或在末端追加属性和配套数据项，两者直到应用才进入模型。</summary>
@@ -248,6 +240,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
         var revised = _source.Clone();
         revised.DisplayName = Name.Trim();
         revised.Code = Code.Trim();
+        revised.Generated = Generated;
         revised.Comment = Comment ?? "";
         revised.Attributes = Attributes.Select(a => a.ToAttribute()).ToList();
         var dataItems = Attributes.Where(a => a.HasItemChanges).Select(a => a.ToDataItem()).ToList();
@@ -264,6 +257,8 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
                     var matches = _session.Document.DataItems.Where(i => !primary.Contains(i.Id)
                         && !revised.Attributes.Any(a => a.DataItemId == i.Id)
                         && string.Equals(i.DisplayName, item.DisplayName, StringComparison.OrdinalIgnoreCase)
+                        && (!row.SelectedType.IsCustom || row.CustomType == i.RawDataType)
+                        && row.IsMax == ConceptualDataType.IsMax(i.RawDataType)
                         && row.SelectedType == ConceptualDataType.Resolve(i.LogicalType, i.RawDataType)
                         && (i.LogicalType, i.Length, i.Precision, i.Scale) == (item.LogicalType, item.Length, item.Precision, item.Scale)).Take(2).ToList();
                     if (matches.Count != 1) continue;
@@ -284,6 +279,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
             _source = _session.Document.FindConceptualEntity(revised.Id)!;
             Name = _source.DisplayName;
             Code = _source.Code;
+            Generated = _source.Generated;
             Comment = _source.Comment;
             LoadAttributes(selected);
             OnPropertyChanged(nameof(Title));

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
+             xmlns:views="using:Modeling.Workbench.Views"
              xmlns:vm="using:Modeling.Workbench.ViewModels"
              xmlns:domain="using:Modeling.Domain.Conceptual"
              x:Class="Modeling.Workbench.Views.ConceptualEntityPropertiesView"
@@ -41,7 +42,7 @@
                                 BorderThickness="1"
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
-                            <Grid ColumnDefinitions="72,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="72,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
                                 <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="基础标识与业务说明" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,2" />
                                 <TextBlock Grid.Row="1" Text="名称" FontSize="12" VerticalAlignment="Center" />
                                 <TextBox x:Name="EntityName" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name, Mode=TwoWay}" />
@@ -50,6 +51,7 @@
                                 <ToggleButton Grid.Row="2" Grid.Column="2" Content="=" IsChecked="{Binding LinkNameAndCode, Mode=TwoWay}" ToolTip.Tip="同步名称和代码" />
                                 <TextBlock Grid.Row="3" Text="注释" FontSize="12" VerticalAlignment="Top" Margin="0,6,0,0" />
                                 <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" MinHeight="110" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding Comment, Mode=TwoWay}" PlaceholderText="输入业务实体定义与使用说明..." />
+                                <CheckBox Grid.Row="4" Grid.Column="1" Content="生成物理表（Generate）" IsChecked="{Binding Generated, Mode=TwoWay}" />
                             </Grid>
                         </Border>
                     </ScrollViewer>
@@ -108,7 +110,10 @@
                                         <Grid ColumnDefinitions="*,*,234,48,88" ColumnSpacing="6" GotFocus="SelectRowOnFocus">
                                             <TextBox Text="{Binding Name, Mode=TwoWay}" PlaceholderText="属性名称" />
                                             <TextBox Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" PlaceholderText="属性代码" />
-                                            <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:ConceptualAttributeDraftViewModel.Types}" SelectedItem="{Binding SelectedType, Mode=TwoWay}" />
+                                            <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:ConceptualAttributeDraftViewModel.Types}" SelectedItem="{Binding SelectedType, Mode=TwoWay}" />
+                                                <views:StandardTypeButton Grid.Column="1" />
+                                            </Grid>
                                             <CheckBox Grid.Column="3" HorizontalAlignment="Center" IsChecked="{Binding IsMandatory, Mode=TwoWay}" IsEnabled="{Binding !IsPrimaryIdentifier}" />
                                             <CheckBox Grid.Column="4" HorizontalAlignment="Center" IsChecked="{Binding IsPrimaryIdentifier, Mode=TwoWay}" />
                                         </Grid>
@@ -127,9 +132,15 @@
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <StackPanel Spacing="6">
                                 <TextBlock Text="当前字段详细参数" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
-                                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,2.2*" ColumnSpacing="6">
+                                <TextBox IsVisible="{Binding SelectedAttribute.SelectedType.IsCustom}" Text="{Binding SelectedAttribute.CustomType, Mode=TwoWay}" PlaceholderText="自定义类型，如 dbo.MyType" />
+                                <Grid ColumnDefinitions="Auto,1.7*,Auto,*,Auto,*,Auto,2.2*" ColumnSpacing="6">
                                     <TextBlock Text="长度" FontSize="11.5" VerticalAlignment="Center" />
-                                    <TextBox Grid.Column="1" IsEnabled="{Binding SelectedAttribute.SelectedType.HasLength}" Text="{Binding SelectedAttribute.Length, Mode=TwoWay}" PlaceholderText="如 64" />
+                                    <DockPanel Grid.Column="1">
+                                        <CheckBox DockPanel.Dock="Right" Content="MAX" Margin="4,0,0,0"
+                                                  IsVisible="{Binding SelectedAttribute.SelectedType.SupportsMax}"
+                                                  IsChecked="{Binding SelectedAttribute.IsMax, Mode=TwoWay}" />
+                                        <TextBox IsEnabled="{Binding SelectedAttribute.SelectedType.HasLength}" Text="{Binding SelectedAttribute.Length, Mode=TwoWay}" PlaceholderText="如 64" />
+                                    </DockPanel>
                                     <TextBlock Grid.Column="2" Text="精度" FontSize="11.5" VerticalAlignment="Center" />
                                     <TextBox Grid.Column="3" IsEnabled="{Binding SelectedAttribute.SelectedType.HasPrecision}" Text="{Binding SelectedAttribute.Precision, Mode=TwoWay}" PlaceholderText="18" />
                                     <TextBlock Grid.Column="4" Text="小数位" FontSize="11.5" VerticalAlignment="Center" />
@@ -137,7 +148,7 @@
                                     <TextBlock Grid.Column="6" Text="注释" FontSize="11.5" VerticalAlignment="Center" />
                                     <TextBox Grid.Column="7" Text="{Binding SelectedAttribute.Comment, Mode=TwoWay}" PlaceholderText="字段业务说明" />
                                 </Grid>
-                                <TextBlock IsVisible="{Binding HasItemNotice}" Text="{Binding SharedItemNotice}" TextWrapping="Wrap" FontSize="11" Opacity="0.78" />
+                                <TextBlock IsVisible="{Binding MissingItemNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding MissingItemNotice}" TextWrapping="Wrap" FontSize="11" Opacity="0.78" />
                             </StackPanel>
                         </Border>
 

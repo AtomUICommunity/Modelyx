@@ -72,6 +72,50 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
                 .ThenBy(t => t.Id, StringComparer.Ordinal)
                 .ToList();
 
+            // 仅跳过源文件本身没有列的占位定义，悬空列引用仍按错误阻断。
+            foreach (var t in orderedTables.Where(t => t.IsSourcePlaceholder && t.Columns.Count == 0
+                && t.Keys.Count == 0 && t.Indexes.Count == 0
+                && !document.ForeignKeys.Any(f => f.ParentTableId == t.Id || f.ChildTableId == t.Id)).ToArray())
+            {
+                orderedTables.Remove(t);
+                diagnostics.Add(new("DDL021", DiagnosticSeverity.Warning, $"源表“{t.GetQualifiedCode()}”没有字段，已跳过建表。", t.Id));
+            }
+
+            // 原生键和其 LinkedObject 索引只写一次，保留模型中的原始名称和索引。
+            if (Dialect == DatabaseDialectKind.SqlServer)
+            {
+                for (int i = 0; i < orderedTables.Count; i++)
+                {
+                    var table = orderedTables[i];
+                    if (!table.Indexes.Any(idx => idx.LinkedKeyId != null || idx.IsSourcePlaceholder)
+                        && !table.Keys.Any(k => k.Name == "Identifier_1" || k.IsSourcePlaceholder)) continue;
+                    var copy = table.Clone();
+                    foreach (var key in copy.Keys.Where(k => k.IsSourcePlaceholder && k.ColumnIds.Count == 0
+                        && !document.ForeignKeys.Any(f => f.TargetKeyId == k.Id)).ToArray())
+                    {
+                        diagnostics.Add(new("DDL022", DiagnosticSeverity.Warning, $"表“{copy.Code}”的键“{key.Name}”未指定列，已跳过。", key.Id));
+                        copy.Keys.Remove(key);
+                    }
+                    foreach (var idx in copy.Indexes.Where(idx => idx.IsSourcePlaceholder && idx.Columns.Count == 0).ToArray())
+                    {
+                        diagnostics.Add(new("DDL023", DiagnosticSeverity.Warning, $"表“{copy.Code}”的索引“{idx.Name}”未指定列，已跳过。", idx.Id));
+                        copy.Indexes.Remove(idx);
+                    }
+                    foreach (var key in copy.Keys)
+                    {
+                        var backing = copy.Indexes.FirstOrDefault(idx => idx.LinkedKeyId == key.Id && idx.IsUnique
+                            && idx.Columns.Select(c => c.ColumnId).SequenceEqual(key.ColumnIds));
+                        if (backing != null)
+                        {
+                            key.Name = backing.Name;
+                            copy.Indexes.Remove(backing);
+                        }
+                        else if (key.IsPrimary && key.Name == "Identifier_1") key.Name = $"PK_{copy.Code}";
+                    }
+                    orderedTables[i] = copy;
+                }
+            }
+
             // 1. 生成非默认架构创建语句
             IEnumerable<string> schemas = document.Schemas
                 .Concat(orderedTables.Select(t => t.Schema))
@@ -113,6 +157,12 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             {
                 Table? parentTable = document.FindTable(fk.ParentTableId);
                 Table? childTable = document.FindTable(fk.ChildTableId);
+                if (parentTable != null && childTable != null && fk.UnmappedReference
+                    && fk.ColumnPairs.Count == 0 && string.IsNullOrEmpty(fk.TargetKeyId))
+                {
+                    diagnostics.Add(new("DDL024", DiagnosticSeverity.Warning, $"引用“{fk.ConstraintName}”没有连接列，未生成外键。", fk.Id));
+                    continue;
+                }
                 if (parentTable is null || childTable is null || fk.ColumnPairs.Count == 0 ||
                     fk.ColumnPairs.Any(p => parentTable.FindColumn(p.ParentColumnId) is null || childTable.FindColumn(p.ChildColumnId) is null))
                 {
@@ -130,7 +180,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
                 }
                 else
                 {
-                    string sql = $"ALTER TABLE {FormatTableName(childTable)} ADD {clause};";
+                    string sql = $"{Keyword("ALTER TABLE")} {FormatTableName(childTable)} {Keyword("ADD")} {clause};";
                     deferredConstraints.Add(new DdlStatement("ForeignKey", $"添加外键 {fk.ConstraintName}", sql, fk.Id));
                 }
             }
@@ -169,7 +219,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
                     string? indexSql = BuildCreateIndexSql(table, index);
                     if (!string.IsNullOrWhiteSpace(indexSql))
                     {
-                        plan.Statements.Add(new DdlStatement("Index", $"创建索引 {index.Name}", indexSql, table.Id));
+                        plan.Statements.Add(new DdlStatement("Index", $"创建索引 {index.Name}", indexSql, table.Id) { ObjectName = index.Name });
                     }
                 }
             }
@@ -262,7 +312,11 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
                 }
             }
 
+            var omissions = diagnostics.Where(d => d.Code is "DDL021" or "DDL022" or "DDL023" or "DDL024")
+                .Select(d => $"-- {d.Code} {d.Message.ReplaceLineEndings(" ")}").ToList();
             plan.FullScript = AssembleFullScript(document, plan.Statements);
+            if (omissions.Count > 0 && plan.FullScript.Length > 0)
+                plan.FullScript = string.Join(Environment.NewLine, omissions) + Environment.NewLine + plan.FullScript;
             return plan;
         }
         finally
@@ -277,6 +331,23 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
     /// <param name="identifier">原始标识符。</param>
     /// <returns>转义后的安全标识符。</returns>
     protected abstract string QuoteIdentifier(string identifier);
+
+    /// <summary>旧版审计列保存了固定提示语。仅在生成 SQL 时忽略这些占位值，保留原模型。</summary>
+    protected static string? ColumnDescription(Column column)
+    {
+        var comment = column.Comment?.Trim();
+        if (!string.IsNullOrEmpty(comment) && comment is not
+            ("由写入方维护。" or "由写入方在新增记录时填写。" or "由写入方在修改记录时填写。"))
+        {
+            return column.Comment;
+        }
+
+        return string.IsNullOrWhiteSpace(column.DisplayName) || column.DisplayName == column.Code
+            ? null : column.DisplayName;
+    }
+
+    /// <summary>仅调整生成器自身的关键字，不改变标识符、表达式和字符串常量。</summary>
+    protected virtual string Keyword(string text) => text;
 
     /// <summary>
     /// 按目标方言规则组合带架构前缀的表限定名。
@@ -340,7 +411,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
                 .Replace("{s}", scale.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
-        return MapColumnDataType(column, diagnostics);
+        return column.Format(Dialect) ?? MapColumnDataType(column, diagnostics);
     }
 
     /// <summary>
@@ -458,7 +529,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
 
             if (!string.IsNullOrWhiteSpace(column.CheckExpression))
             {
-                colSql += $" CHECK ({column.CheckExpression.Trim()})";
+                colSql += $"{Keyword(" CHECK")} ({column.CheckExpression.Trim()})";
             }
 
             lines.Add("    " + colSql);
@@ -484,13 +555,13 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             }
 
             string keyword = key.IsPrimary ? "PRIMARY KEY" : "UNIQUE";
-            lines.Add($"    CONSTRAINT {QuoteIdentifier(key.Name)} {keyword} ({string.Join(", ", colNames)})");
+            lines.Add($"    {Keyword("CONSTRAINT")} {QuoteIdentifier(key.Name)} {Keyword(keyword)} ({string.Join(", ", colNames)})");
         }
 
         // 输出表级 CHECK 约束
         foreach (CheckConstraint check in table.CheckConstraints.Where(c => !string.IsNullOrWhiteSpace(c.Expression)))
         {
-            lines.Add($"    CONSTRAINT {QuoteIdentifier(check.Name)} CHECK ({check.Expression.Trim()})");
+            lines.Add($"    {Keyword("CONSTRAINT")} {QuoteIdentifier(check.Name)} {Keyword("CHECK")} ({check.Expression.Trim()})");
         }
 
         if (inlineConstraints is not null)
@@ -513,7 +584,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
     /// <returns>建表头部 SQL 片段。</returns>
     protected virtual string BuildCreateTableHeader(Table table)
     {
-        return $"CREATE TABLE {FormatTableName(table)}";
+        return $"{Keyword("CREATE TABLE")} {FormatTableName(table)}";
     }
 
     /// <summary>
@@ -536,7 +607,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
     private string BuildColumnDefinitionWithProfile(Column column, List<ModelDiagnostic> diagnostics)
     {
         if (string.IsNullOrWhiteSpace(column.DialectTypeOverride)
-            && _activeProfile?.TypeMappings.Any(m => m.LogicalType == column.LogicalType) == true)
+            && (column.Format(Dialect) != null || _activeProfile?.TypeMappings.Any(m => m.LogicalType == column.LogicalType) == true))
         {
             Column temp = column.Clone();
             temp.DialectTypeOverride = ResolveEffectiveColumnType(column, diagnostics, _activeProfile);
@@ -587,7 +658,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             ? string.Empty
             : $" WHERE {index.FilterExpression.Trim()}";
         string indexKind = Dialect == DatabaseDialectKind.SqlServer ? "NONCLUSTERED " : "";
-        string sql = $"CREATE {uniqueKeyword}{indexKind}INDEX {QuoteIdentifier(index.Name)} ON {FormatTableName(table)} ({string.Join(", ", columnParts)}){whereClause};";
+        string sql = $"{Keyword($"CREATE {uniqueKeyword}{indexKind}INDEX")} {QuoteIdentifier(index.Name)} {Keyword("ON")} {FormatTableName(table)} ({string.Join(", ", columnParts)}){whereClause};";
         return index.IsDisabled ? $"-- [DISABLED INDEX] {sql}" : sql;
     }
 
@@ -630,9 +701,9 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
         string constraintName = QuoteIdentifier(fk.ConstraintName);
         string foreignKeyDeclaration = Dialect == DatabaseDialectKind.SqlAnywhere
             ? $"FOREIGN KEY {constraintName}"
-            : $"CONSTRAINT {constraintName} FOREIGN KEY";
+            : $"{Keyword("CONSTRAINT")} {constraintName} {Keyword("FOREIGN KEY")}";
         sb.Append($"{foreignKeyDeclaration} ({string.Join(", ", childCols)}) ");
-        sb.Append($"REFERENCES {FormatTableName(parentTable)} ({string.Join(", ", parentCols)})");
+        sb.Append($"{Keyword("REFERENCES")} {FormatTableName(parentTable)} ({string.Join(", ", parentCols)})");
 
         string? updateClause = FormatReferentialAction(fk.UpdateAction, "UPDATE", fk, diagnostics);
         string? deleteClause = FormatReferentialAction(fk.DeleteAction, "DELETE", fk, diagnostics);
@@ -757,7 +828,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
     /// <param name="document">源模型文档。</param>
     /// <param name="statements">有序语句列表。</param>
     /// <returns>带阶段头注释的完整 SQL 脚本。</returns>
-    private string AssembleFullScript(ModelDocument document, List<DdlStatement> statements)
+    protected virtual string AssembleFullScript(ModelDocument document, List<DdlStatement> statements)
     {
         StringBuilder sb = new();
         sb.AppendLine($"-- ============================================================");

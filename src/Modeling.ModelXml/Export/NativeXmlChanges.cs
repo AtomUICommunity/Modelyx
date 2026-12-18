@@ -37,6 +37,7 @@ public sealed class NativeXmlChanges
         var nativeDefinitions = Definitions(originalRoot).ToArray();
         var nativeByObject = Index(nativeDefinitions.Where(e => ObjectId(e) != ""), e => (e.Name, ObjectId(e)));
         var newByObject = Index(newDefinitions.Where(e => ObjectId(e) != ""), e => (e.Name, ObjectId(e)));
+        var newByXmlId = newDefinitions.ToDictionary(e => e.Attribute("Id")!.Value);
         var sets = new[] { oldDefinitions, newDefinitions, nativeDefinitions };
         foreach (var old in oldDefinitions)
         {
@@ -46,7 +47,15 @@ public sealed class NativeXmlChanges
             string id = target?.Attribute("Id")!.Value ?? NextId();
             _oldIds[old.Attribute("Id")!.Value] = id;
             if (!newByObject.TryGetValue(key, out var updated))
+            {
                 updated = Fallback(old, sets[0], sets[1], null);
+                // 无 ObjectID 的连接列等在两份投影中可能完全相同。不能把它们当作新增对象。
+                if (updated == null && newByXmlId.TryGetValue(old.Attribute("Id")!.Value, out var same)
+                    && XNode.DeepEquals(old, same) && old.Parent?.Name == same.Parent?.Name
+                    && old.Ancestors().Where(e => e.Attribute("Id") != null).Select(ObjectId)
+                        .SequenceEqual(same.Ancestors().Where(e => e.Attribute("Id") != null).Select(ObjectId)))
+                    updated = same;
+            }
             if (updated != null) _newIds[updated.Attribute("Id")!.Value] = id;
         }
         foreach (var added in newDefinitions)
@@ -119,7 +128,15 @@ public sealed class NativeXmlChanges
             : to.FirstOrDefault(e => ownerId != null && mapping.GetValueOrDefault(ownerId) == e.Attribute("Id")!.Value);
         if (parent == null) return null;
         var matchesInScope = parent.Element(old.Parent!.Name)?.Elements(old.Name).Where(e => e.Attribute("Id") != null).ToArray() ?? [];
-        if (old.Parent.Name.LocalName == "DBMS") return matchesInScope.SingleOrDefault();
+        if (old.Name.LocalName == "NoteSymbol")
+            return matchesInScope.ElementAtOrDefault(old.ElementsBeforeSelf(old.Name).Count());
+        if (old.Name.LocalName == "TargetModel" && old.Element(A + "TargetModelID") is { } targetId)
+        {
+            var match = matchesInScope.FirstOrDefault(e => string.Equals(e.Element(A + "TargetModelID")?.Value,
+                targetId.Value, StringComparison.OrdinalIgnoreCase));
+            if (match != null) return match;
+        }
+        if (old.Name.LocalName == "DBMS") return matchesInScope.SingleOrDefault();
         if (old.Name.LocalName == "TargetModel" && old.Element(A + "TargetModelClassID") is { } classId)
             return matchesInScope.FirstOrDefault(e => e.Element(A + "TargetModelClassID")?.Value == classId.Value);
         if (old.Name.LocalName == "Identifier")
@@ -134,6 +151,18 @@ public sealed class NativeXmlChanges
             string? name = old.Element(A + "Name")?.Value;
             var alternatives = matchesInScope.Where(e => e.Element(A + "Name")?.Value == name).ToArray();
             return alternatives.Length == 1 ? alternatives[0] : null;
+        }
+        if (old.Name.LocalName is "IndexColumn" or "ReferenceJoin" or "InheritanceLink")
+        {
+            var refs = old.Descendants().Attributes("Ref").Select(a => a.Value).Distinct().ToArray();
+            var ids = refs.Select(r => mapping != null ? mapping.GetValueOrDefault(r)
+                : from.FirstOrDefault(e => e.Attribute("Id")!.Value == r) is { } obj && ObjectId(obj) != ""
+                    ? to.FirstOrDefault(e => e.Name == obj.Name && ObjectId(e) == ObjectId(obj))?.Attribute("Id")?.Value
+                    : null).ToArray();
+            if (ids.Length == 0 || ids.Any(id => id == null)) return null;
+            var candidates = matchesInScope.Where(e => e.Descendants().Attributes("Ref").Select(a => a.Value)
+                .Distinct().SequenceEqual(ids)).ToList();
+            return candidates.Count == 1 ? candidates[0] : null;
         }
         if (!old.Name.LocalName.EndsWith("Symbol", StringComparison.Ordinal))
         {

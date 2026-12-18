@@ -17,6 +17,9 @@ public sealed class Table
     /// </summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>源模型中没有列定义的占位对象，补齐列后可正常生成。</summary>
+    public bool IsSourcePlaceholder { get; set; }
+
     /// <summary>
     /// 获取或设置表所属数据库架构名称（如 SQL Server 的 <c>dbo</c> 或 PostgreSQL 的 <c>public</c>）。
     /// </summary>
@@ -141,6 +144,7 @@ public sealed class Table
         return new Table
         {
             Id = Id,
+            IsSourcePlaceholder = IsSourcePlaceholder,
             Schema = Schema,
             UsesDefaultSchema = UsesDefaultSchema,
             DisplayName = DisplayName,

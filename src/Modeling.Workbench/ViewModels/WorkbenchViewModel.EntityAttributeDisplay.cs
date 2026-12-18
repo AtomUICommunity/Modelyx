@@ -66,7 +66,9 @@ public sealed partial class WorkbenchViewModel
     private static string FormatEntityAttributeType(LogicalDataType type, string? rawType, int? length, int? precision, int? scale)
     {
         var definition = ConceptualDataType.Resolve(type, rawType);
+        if (definition.IsCustom) return rawType ?? definition.Label;
         string label = definition.Label;
+        if (ConceptualDataType.IsMax(rawType)) return $"{label} (MAX)";
         int? size = definition.HasPrecision ? precision ?? length : definition.HasLength ? length : null;
         if (size is null) return label;
         return type == LogicalDataType.Decimal && scale.HasValue ? $"{label} ({size}, {scale})" : $"{label} ({size})";

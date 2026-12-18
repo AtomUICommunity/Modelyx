@@ -32,6 +32,9 @@ public sealed class LogicalEntity
     /// </summary>
     public string Comment { get; set; } = string.Empty;
 
+    /// <summary>是否为此实体生成物理表。关闭时仍可向继承体系提供属性。</summary>
+    public bool Generated { get; set; } = true;
+
     /// <summary>
     /// 获取或设置实体包含的有序逻辑属性列表。
     /// </summary>
@@ -68,6 +71,7 @@ public sealed class LogicalEntity
             DisplayName = DisplayName,
             Code = Code,
             Comment = Comment,
+            Generated = Generated,
             Attributes = Attributes.Select(attribute => attribute.Clone()).ToList(),
             Identifiers = Identifiers.Select(identifier => identifier.Clone()).ToList(),
             SourceObjectId = SourceObjectId

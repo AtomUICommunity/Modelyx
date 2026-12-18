@@ -110,9 +110,10 @@ public sealed class OracleDdlGenerator : BaseDialectDdlGenerator
             yield return new DdlStatement("Comment", $"表注释 {table.Code}", $"COMMENT ON TABLE {FormatTableName(table)} IS '{EscapeSqlLiteral(table.Comment)}';", table.Id);
         }
 
-        foreach (Column col in table.Columns.Where(c => !string.IsNullOrWhiteSpace(c.Comment)))
+        foreach (Column col in table.Columns)
         {
-            yield return new DdlStatement("Comment", $"列注释 {table.Code}.{col.Code}", $"COMMENT ON COLUMN {FormatTableName(table)}.{QuoteIdentifier(col.Code)} IS '{EscapeSqlLiteral(col.Comment)}';", table.Id);
+            if (ColumnDescription(col) is not { } description) continue;
+            yield return new DdlStatement("Comment", $"列注释 {table.Code}.{col.Code}", $"COMMENT ON COLUMN {FormatTableName(table)}.{QuoteIdentifier(col.Code)} IS '{EscapeSqlLiteral(description)}';", table.Id);
         }
     }
 }

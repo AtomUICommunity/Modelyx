@@ -190,6 +190,11 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
             safeSource,
             result);
 
+        var defaultRef = (string?)modelElement.Element(PdmXmlNamespaces.CollectionNs + "DefaultDiagram")?
+            .Element(PdmXmlNamespaces.ObjectNs + "PhysicalDiagram")?.Attribute("Ref");
+        if (defaultRef != null)
+            document.DefaultDiagramId = deferredDiagramElements.FirstOrDefault(d => (string?)d.Element.Attribute("Id") == defaultRef).Diagram?.Id;
+
         // 若原文件不包含物理图纸，自动生成默认总图
         if (document.Diagrams.Count == 0)
         {
@@ -502,6 +507,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
 
             // 收集列定义
             XElement? columnsCol = PdmXmlNamespaces.GetCollection(tableElem, "Columns");
+            table.IsSourcePlaceholder = columnsCol == null || !columnsCol.HasElements;
             if (columnsCol is not null)
             {
                 foreach (XElement colElem in columnsCol.Elements(PdmXmlNamespaces.ObjectNs + "Column"))
@@ -520,6 +526,10 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     bool identity = autoDefault || (PdmXmlNamespaces.GetAttributeText(colElem, "Column.Identity")
                         ?? PdmXmlNamespaces.GetAttributeText(colElem, "Identity")) == "1";
 
+                    if (string.IsNullOrWhiteSpace(rawType) && PdmXmlNamespaces.GetCollection(colElem, "Domain") == null)
+                        result.Diagnostics.Add(new ModelDiagnostic("PDM208", DiagnosticSeverity.Warning,
+                            $"列“{code}.{colCode}”没有类型或数据域，暂按 NVarChar 处理，请在建库前确认类型。",
+                            table.Id, PdmXmlNamespaces.FormatLineLocation(colElem, sourceName)));
                     LogicalDataType logicalType = LogicalDataType.NVarChar;
                     int? finalLen = len;
                     int? finalPrec = prec;
@@ -820,6 +830,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     }
 
                     XElement? keyColsElem = PdmXmlNamespaces.GetCollection(keyElem, "Key.Columns");
+                    key.IsSourcePlaceholder = keyColsElem == null || !keyColsElem.HasElements;
                     if (keyColsElem is null)
                     {
                         continue;
@@ -891,6 +902,8 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     };
 
                     XElement? idxColsElem = PdmXmlNamespaces.GetCollection(idxElem, "IndexColumns");
+                    idx.IsSourcePlaceholder = (idxColsElem == null || !idxColsElem.HasElements)
+                        && PdmXmlNamespaces.GetCollection(idxElem, "LinkedObject") != null;
                     if (idxColsElem is not null)
                     {
                         foreach (XElement idxColElem in idxColsElem.Elements(PdmXmlNamespaces.ObjectNs + "IndexColumn"))
@@ -917,6 +930,9 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     }
 
                     // 源文件检查模型会报告未含列的索引，保留定义供结果窗口定位和用户修正。
+                    var linked = PdmXmlNamespaces.GetReferenceId(PdmXmlNamespaces.GetObjectReference(idxElem, "LinkedObject", "Key"));
+                    if (linked != null && keyByXmlId.TryGetValue(linked, out var linkedKey) && table.Keys.Contains(linkedKey))
+                        idx.LinkedKeyId = linkedKey.Id;
                     table.Indexes.Add(idx);
                 }
             }
@@ -1007,6 +1023,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
 
             // 解析 Joins/ReferenceJoin 中的父列（Object1）与子列（Object2）配对
             XElement? joinsCol = PdmXmlNamespaces.GetCollection(refElem, "Joins");
+            fk.UnmappedReference = joinsCol is null && string.IsNullOrEmpty(parentKeyRef);
             if (joinsCol is not null)
             {
                 foreach (XElement joinElem in joinsCol.Elements(PdmXmlNamespaces.ObjectNs + "ReferenceJoin"))
@@ -1168,10 +1185,10 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                 }
             }
 
-            // 报告除 TableSymbol / ReferenceSymbol 之外的未知符号类型
+            ErDiagramXml.ReadNotes(symbolsCol.Elements(), diagram);
             foreach (XElement otherSym in symbolsCol.Elements())
             {
-                if (otherSym.Name.Namespace == PdmXmlNamespaces.ObjectNs
+                if (otherSym.Name.LocalName != "NoteSymbol" && otherSym.Name.Namespace == PdmXmlNamespaces.ObjectNs
                     && !string.Equals(otherSym.Name.LocalName, "TableSymbol", StringComparison.Ordinal)
                     && !string.Equals(otherSym.Name.LocalName, "ReferenceSymbol", StringComparison.Ordinal))
                 {
@@ -1309,7 +1326,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
             "CHAR" or "NCHAR" => (LogicalDataType.Char, effLen ?? 1, null, null, false),
             "TEXT" or "NTEXT" or "CLOB" or "NCLOB" or "LONGTEXT" or "LONG VARCHAR" or "LONG NVARCHAR" => (LogicalDataType.Text, null, null, null, false),
             "DATE" => (LogicalDataType.Date, null, null, null, false),
-            "DATETIME" or "DATETIME2" or "SMALLDATETIME" => (LogicalDataType.DateTime, null, null, null, false),
+            "TIME" or "DATETIME" or "DATETIME2" or "SMALLDATETIME" => (LogicalDataType.DateTime, null, null, null, false),
             "TIMESTAMP" or "ROWVERSION" when dialect == DatabaseDialectKind.SqlServer => (LogicalDataType.Binary, 8, null, null, false),
             "TIMESTAMP" or "TIMESTAMP WITHOUT TIME ZONE" when dialect is DatabaseDialectKind.SqlAnywhere or DatabaseDialectKind.PostgreSql
                 or DatabaseDialectKind.Oracle or DatabaseDialectKind.SapHana or DatabaseDialectKind.Db2 => (LogicalDataType.DateTime, null, null, null, false),

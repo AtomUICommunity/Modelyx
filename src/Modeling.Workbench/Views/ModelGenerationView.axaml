@@ -54,7 +54,7 @@
                                               HorizontalAlignment="Stretch" MaxWidth="480" HorizontalContentAlignment="Stretch" />
                                     <TextBlock IsVisible="{Binding UpdatingPdm}" Text="{Binding SelectedPdmTarget.Path}"
                                                FontSize="11" TextWrapping="Wrap" />
-                                    <TextBlock IsVisible="{Binding UpdatingPdm}" Text="先预览差异，勾选并应用后再保存。保留目标的数据库和图纸布局。"
+                                    <TextBlock IsVisible="{Binding UpdatingPdm}" Text="按原模型预览差异，勾选并应用后再保存。保留目标的数据库和图纸布局。"
                                                TextWrapping="Wrap" FontSize="12" />
                                 </StackPanel>
                                 <TextBlock IsVisible="{Binding !UpdatingPdm}" Text="目标模型名称" FontSize="11.5" Opacity="0.8" />
@@ -72,23 +72,19 @@
                             Background="{Binding SelectedTheme.SubBarBgBrush}">
                         <StackPanel Spacing="10">
                             <TextBlock Text="物理模型 (PDM) 转换选项" FontSize="12" FontWeight="SemiBold" Opacity="0.86" />
-                            <StackPanel Spacing="3">
-                                <TextBlock Text="实体继承（Inheritance）物理化策略" FontSize="11.5" Opacity="0.8" />
-                                <ComboBox HorizontalAlignment="Stretch"
-                                          ItemsSource="{Binding InheritanceStrategyOptions}"
-                                          SelectedIndex="{Binding ModelGenerationInheritanceModeIndex, Mode=TwoWay}" />
-                            </StackPanel>
-                            <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="按实体的「生成物理表」和继承关系的「生成」设置转换。" FontSize="12" TextWrapping="Wrap" Opacity="0.8" />
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                                 <TextBlock Text="{Binding GenerationAuditFields.Count, StringFormat='生成审计字段（{0}）'}" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
-                                <Button Grid.Column="1" Content="管理字段库…" Command="{Binding OpenAuditFieldLibraryCommand}" IsEnabled="{Binding !AuditLibraryBusy}" />
+                                <CheckBox Grid.Column="1" Content="全选" IsChecked="{Binding AllAuditFieldsSelected, Mode=OneWay}" Command="{Binding ToggleAllAuditFieldsCommand}" IsEnabled="{Binding CanSelectAuditFields}" />
+                                <Button Grid.Column="2" Content="管理字段库…" Command="{Binding OpenAuditFieldLibraryCommand}" IsEnabled="{Binding !AuditLibraryBusy}" />
                             </Grid>
                             <ItemsControl ItemsSource="{Binding GenerationAuditFields}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:AuditFieldViewModel">
-                                        <Grid ColumnDefinitions="*,*,100,32" ColumnSpacing="6">
+                                        <Grid ColumnDefinitions="*,*,180,32" ColumnSpacing="6">
                                             <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" AutomationProperties.Name="{Binding Name}" />
                                             <TextBlock Grid.Column="1" Text="{Binding Code}" ToolTip.Tip="{Binding Code}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" Text="{Binding TypeLabel}" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding TypeLabel}" ToolTip.Tip="{Binding TypeLabel}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="3" Text="必填" IsVisible="{Binding IsRequired}" VerticalAlignment="Center" />
                                         </Grid>
                                     </DataTemplate>
@@ -97,7 +93,7 @@
                         </StackPanel>
                     </Border>
 
-                    <CheckBox IsVisible="{Binding !UpdatingPdm}" Content="生成后自动执行拓扑布局并适配全图显示" IsChecked="{Binding ModelGenerationAutoLayout, Mode=TwoWay}" />
+                    <CheckBox IsVisible="{Binding !UpdatingPdm}" Content="生成后适配当前图纸（保留源图布局）" IsChecked="{Binding ModelGenerationAutoLayout, Mode=TwoWay}" />
 
                     <TextBlock IsVisible="{Binding ModelGenerationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                Text="{Binding ModelGenerationError}"

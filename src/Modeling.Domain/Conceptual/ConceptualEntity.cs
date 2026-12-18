@@ -32,6 +32,9 @@ public sealed class ConceptualEntity
     /// </summary>
     public string Comment { get; set; } = string.Empty;
 
+    /// <summary>是否为此实体生成物理表。关闭时仍可向继承体系提供属性。</summary>
+    public bool Generated { get; set; } = true;
+
     /// <summary>
     /// 获取或设置该概念实体绑定的有序属性列表。
     /// </summary>
@@ -54,6 +57,7 @@ public sealed class ConceptualEntity
             DisplayName = DisplayName,
             Code = Code,
             Comment = Comment,
+            Generated = Generated,
             Attributes = Attributes.Select(a => a.Clone()).ToList(),
             SourceObjectId = SourceObjectId
         };

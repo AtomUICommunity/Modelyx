@@ -99,9 +99,9 @@ public sealed class MySqlDdlGenerator : BaseDialectDdlGenerator
             sb.Append($" DEFAULT {column.DefaultValue}");
         }
 
-        if (!string.IsNullOrWhiteSpace(column.Comment))
+        if (ColumnDescription(column) is { } description)
         {
-            sb.Append($" COMMENT '{EscapeSqlLiteral(column.Comment)}'");
+            sb.Append($" COMMENT '{EscapeSqlLiteral(description)}'");
         }
 
         return sb.ToString();

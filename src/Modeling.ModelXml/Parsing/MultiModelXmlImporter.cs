@@ -54,6 +54,16 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
         };
         if (imported.Document is { } document && kind is ModelKind.XmlSchema or ModelKind.EnterpriseArchitecture or ModelKind.Requirements or ModelKind.DataMovement)
             document.NativeModelXml = xmlContent;
+        if (imported.Document is { } source && kind is ModelKind.Conceptual or ModelKind.Logical)
+        {
+            foreach (var link in model.Element(PdmXmlNamespaces.CollectionNs + "TargetModels")?.Elements(PdmXmlNamespaces.ObjectNs + "TargetModel") ?? [])
+            {
+                string? url = PdmXmlNamespaces.GetAttributeText(link, "TargetModelURL");
+                if (url?.EndsWith(".pdm", StringComparison.OrdinalIgnoreCase) == true &&
+                    Guid.TryParse(PdmXmlNamespaces.GetAttributeText(link, "TargetModelID"), out var id) && id != Guid.Empty)
+                    source.NativePdmTargets[id.ToString("D")] = url;
+            }
+        }
         return imported;
     }
 
@@ -124,6 +134,7 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
                     Id = Guid.NewGuid().ToString("N"),
                     DisplayName = PdmXmlNamespaces.GetAttributeText(entElem, "Name") ?? xmlId,
                     Code = PdmXmlNamespaces.GetAttributeText(entElem, "Code") ?? xmlId,
+                    Generated = PdmXmlNamespaces.GetAttributeText(entElem, "Generated") != "0",
                     Comment = PdmXmlNamespaces.GetAttributeText(entElem, "Comment") ?? string.Empty,
                     SourceObjectId = PdmXmlNamespaces.GetAttributeText(entElem, "ObjectID") ?? xmlId
                 };
@@ -341,6 +352,7 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
                     Id = Guid.NewGuid().ToString("N"),
                     DisplayName = PdmXmlNamespaces.GetAttributeText(entElem, "Name") ?? xmlId,
                     Code = PdmXmlNamespaces.GetAttributeText(entElem, "Code") ?? xmlId,
+                    Generated = PdmXmlNamespaces.GetAttributeText(entElem, "Generated") != "0",
                     Comment = PdmXmlNamespaces.GetAttributeText(entElem, "Comment") ?? string.Empty,
                     SourceObjectId = PdmXmlNamespaces.GetAttributeText(entElem, "ObjectID") ?? xmlId
                 };

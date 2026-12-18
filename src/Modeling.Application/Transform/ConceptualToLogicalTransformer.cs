@@ -50,6 +50,7 @@ public sealed class ConceptualToLogicalTransformer : IConceptualToLogicalTransfo
 
             logicalEntity.DisplayName = cdmEntity.DisplayName;
             logicalEntity.Code = string.IsNullOrWhiteSpace(cdmEntity.Code) ? cdmEntity.DisplayName : cdmEntity.Code;
+            logicalEntity.Generated = cdmEntity.Generated;
             logicalEntity.Comment = cdmEntity.Comment;
 
             List<LogicalAttribute> attrs = [];
@@ -223,6 +224,7 @@ public sealed class ConceptualToLogicalTransformer : IConceptualToLogicalTransfo
                     ParentEntityId = parentLdm.Id,
                     ChildEntityIds = childLdmIds,
                     SourceObjectId = inh.Id,
+                    InheritAll = inh.InheritAll,
                     GenerationMode = inh.GenerationMode
                 });
             }
@@ -231,6 +233,7 @@ public sealed class ConceptualToLogicalTransformer : IConceptualToLogicalTransfo
                 existingInh.Name = inh.Name;
                 existingInh.ParentEntityId = parentLdm.Id;
                 existingInh.ChildEntityIds = childLdmIds;
+                existingInh.InheritAll = inh.InheritAll;
                 existingInh.GenerationMode = inh.GenerationMode;
             }
         }

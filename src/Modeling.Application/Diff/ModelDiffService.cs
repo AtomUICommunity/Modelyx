@@ -444,6 +444,7 @@ public sealed class ModelDiffService : IModelDiffService
                     || a.LogicalType != b.LogicalType
                     || a.DialectTypeOverride != b.DialectTypeOverride || a.DomainId != b.DomainId
                     || a.Length != b.Length
+                    || a.ConceptualType != b.ConceptualType || a.PreferNumeric != b.PreferNumeric
                     || a.Precision != b.Precision
                     || a.Scale != b.Scale
                     || a.IsNullable != b.IsNullable

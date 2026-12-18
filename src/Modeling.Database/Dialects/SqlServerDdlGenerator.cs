@@ -10,7 +10,7 @@ namespace Modeling.Database.Dialects;
 /// <summary>
 /// Microsoft SQL Server 方言 DDL 生成器（首个核心验证方言），支持方括号标识符、IDENTITY、扩展属性注释及 RESTRICT 降级诊断。
 /// </summary>
-public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
+public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
 {
     /// <summary>
     /// 使用模型校验器初始化 SQL Server DDL 生成器。
@@ -27,14 +27,10 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
     public override DatabaseDialectKind Dialect => DatabaseDialectKind.SqlServer;
 
     /// <summary>
-    /// 使用 SQL Server 方括号定界符转义标识符。
+    /// 默认仅对保留字和非常规标识符添加方括号。
     /// </summary>
-    /// <param name="identifier">原始标识符。</param>
-    /// <returns>方括号包裹的安全标识符。</returns>
     protected override string QuoteIdentifier(string identifier)
-    {
-        return $"[{identifier.Replace("]", "]]", StringComparison.Ordinal)}]";
-    }
+        => SqlServerIdentifier.Format(identifier, _format?.QuoteAll == true);
 
     /// <summary>
     /// 为非 <c>dbo</c> 架构生成幂等的 SQL Server 架构创建语句。
@@ -49,7 +45,7 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
         }
 
         string escaped = EscapeSqlLiteral(schema);
-        return $"IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'{escaped}') EXEC(N'CREATE SCHEMA {QuoteIdentifier(schema)}');";
+        return $"IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = N'{escaped}') EXEC(N'CREATE SCHEMA {EscapeSqlLiteral(QuoteIdentifier(schema))}');";
     }
 
     /// <summary>
@@ -96,19 +92,23 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
     protected override string BuildColumnDefinition(Column column, List<ModelDiagnostic> diagnostics)
     {
         StringBuilder sb = new();
-        sb.Append(QuoteIdentifier(column.Code)).Append(' ');
-        sb.Append(MapColumnDataType(column, diagnostics));
+        sb.Append(QuoteIdentifier(column.Code).PadRight(_nameWidth)).Append(' ');
+        string type = MapColumnDataType(column, diagnostics);
+        if (_format != null && System.Text.RegularExpressions.Regex.IsMatch(type,
+            @"^(?:bigint|int|smallint|tinyint|numeric|decimal|float|real|money|smallmoney|bit|date|datetime2?|datetimeoffset|smalldatetime|time|n?varchar|n?char|n?text|varbinary|binary|image|uniqueidentifier|timestamp|xml|rowversion)(?:\((?:[0-9, ]+|max)\))?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            type = Keyword(type.ToUpperInvariant().Replace(", ", ","));
+        sb.Append(type.PadRight(_typeWidth));
 
         if (column.IsIdentity)
         {
-            sb.Append(" IDENTITY(1,1)");
+            sb.Append(Keyword(" IDENTITY(1,1)"));
         }
 
-        sb.Append(column.IsNullable ? " NULL" : " NOT NULL");
+        sb.Append(Keyword(column.IsNullable ? " NULL" : " NOT NULL"));
 
         if (!string.IsNullOrWhiteSpace(column.DefaultValue))
         {
-            sb.Append($" DEFAULT ({column.DefaultValue})");
+            sb.Append($"{Keyword(" DEFAULT")} ({column.DefaultValue})");
         }
 
         return sb.ToString();
@@ -149,7 +149,8 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
     /// <returns>扩展属性注释语句序列。</returns>
     protected override IEnumerable<DdlStatement> BuildCommentStatements(Table table)
     {
-        string schema = EscapeSqlLiteral(string.IsNullOrWhiteSpace(table.Schema) ? "dbo" : table.Schema);
+        string schemaName = string.IsNullOrWhiteSpace(table.Schema) ? "dbo" : table.Schema;
+        string schema = EscapeSqlLiteral(schemaName);
         string tableName = EscapeSqlLiteral(table.Code);
 
         // 不把物理代码重复写入描述。显式注释优先于模型显示名。
@@ -157,23 +158,43 @@ public sealed class SqlServerDdlGenerator : BaseDialectDdlGenerator
             !string.IsNullOrWhiteSpace(comment) ? comment :
             string.IsNullOrWhiteSpace(display) || display == code ? null : display;
 
-        string Upsert(string description, string? column)
+        string ReplaceDescription(string description, string? column)
         {
-            string levels = $"N'SCHEMA', N'{schema}', N'TABLE', N'{tableName}', " +
-                (column == null ? "NULL, NULL" : $"N'COLUMN', N'{EscapeSqlLiteral(column)}'");
-            string args = $"N'MS_Description', N'{EscapeSqlLiteral(description)}', {levels}";
-            return $"IF EXISTS (SELECT 1 FROM sys.fn_listextendedproperty(N'MS_Description', {levels}))\n" +
-                $"    EXEC sys.sp_updateextendedproperty {args};\n" +
-                $"ELSE\n    EXEC sys.sp_addextendedproperty {args};";
+            // 仅删除当前表或列的描述。显式架构不依赖运行脚本的用户或默认架构。
+            string objectName = EscapeSqlLiteral($"{QuoteIdentifier(schemaName)}.{QuoteIdentifier(table.Code)}");
+            string path = $"N'SCHEMA', N'{schema}', N'TABLE', N'{tableName}'";
+            string minor = "0";
+            if (column != null)
+            {
+                string name = EscapeSqlLiteral(column);
+                path += $", N'COLUMN', N'{name}'";
+                minor = $"({Keyword("SELECT")} c.column_id {Keyword("FROM")} sys.columns c " +
+                    $"{Keyword("WHERE")} c.object_id = p.major_id {Keyword("AND")} c.name = N'{name}')";
+            }
+
+            return $"""
+                {Keyword("IF EXISTS")} ({Keyword("SELECT")} 1 {Keyword("FROM")} sys.extended_properties p
+                    {Keyword("WHERE")} p.class = 1 {Keyword("AND")} p.name = N'MS_Description'
+                      {Keyword("AND")} p.major_id = {Keyword("OBJECT_ID")}(N'{objectName}')
+                      {Keyword("AND")} p.minor_id = {minor})
+                {Keyword("BEGIN")}
+                    {Keyword("EXECUTE")} sys.sp_dropextendedproperty N'MS_Description',
+                        {path};
+                {Keyword("END")}
+
+                {Keyword("EXECUTE")} sys.sp_addextendedproperty N'MS_Description',
+                    N'{EscapeSqlLiteral(description)}',
+                    {path};
+                """;
         }
 
-        if (Description(table.Comment, table.DisplayName, table.Code) is { } text)
-            yield return new DdlStatement("Comment", $"表注释 {table.GetQualifiedCode()}", Upsert(text, null), table.Id);
+        if (_format?.TableComments != false && Description(table.Comment, table.DisplayName, table.Code) is { } text)
+            yield return new DdlStatement("Comment", $"表注释 {table.GetQualifiedCode()}", ReplaceDescription(text, null), table.Id);
 
         foreach (Column column in table.Columns)
         {
-            if (Description(column.Comment, column.DisplayName, column.Code) is { } label)
-                yield return new DdlStatement("Comment", $"列注释 {table.GetQualifiedCode()}.{column.Code}", Upsert(label, column.Code), table.Id);
+            if (_format?.ColumnComments != false && ColumnDescription(column) is { } label)
+                yield return new DdlStatement("Comment", $"列注释 {table.GetQualifiedCode()}.{column.Code}", ReplaceDescription(label, column.Code), table.Id);
         }
     }
 }

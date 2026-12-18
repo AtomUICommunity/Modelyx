@@ -133,12 +133,25 @@ public sealed partial class ExtendedObjectPropertiesViewModel
         Fields.FirstOrDefault(f => f.Key == key)?.SelectedChoice?.Label ?? "";
 
     private static readonly ModelPropertyChoice[] BooleanOptions = [new("False", "否"), new("True", "是")];
-    private static readonly ModelPropertyChoice[] InheritanceGenerationOptions =
-    [
-        new(InheritanceGenerationMode.GenerateParentAndChildren.ToString(), "父子分表（父表 + 子表外键）"),
-        new(InheritanceGenerationMode.GenerateChildrenOnly.ToString(), "仅生成子表（父属性下推子表）"),
-        new(InheritanceGenerationMode.GenerateParentOnly.ToString(), "仅生成父表（单表 + DISCRIMINATOR）")
-    ];
+    public bool IsInheritance => _source is ConceptualInheritance or LogicalInheritance;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ApplyCommand))] private bool _generateParent;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ApplyCommand))] private bool? _generateChildren;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ApplyCommand)), NotifyPropertyChangedFor(nameof(PrimaryOnly))]
+    private bool _inheritAll;
+    public bool PrimaryOnly { get => !InheritAll; set { if (value) InheritAll = false; } }
+    private (bool Parent, bool? Children, bool All) _initialGeneration;
+    private bool GenerationChanged => IsInheritance && _initialGeneration != (GenerateParent, GenerateChildren, InheritAll);
+
+    private void LoadGeneration(bool parent, IEnumerable<bool> children, bool all, InheritanceGenerationMode mode)
+    {
+        var states = children.Distinct().ToArray();
+        GenerateParent = parent && mode != InheritanceGenerationMode.GenerateChildrenOnly;
+        GenerateChildren = mode == InheritanceGenerationMode.GenerateParentOnly ? false : states.Length > 1 ? null : states.FirstOrDefault(true);
+        InheritAll = all;
+        _initialGeneration = (GenerateParent, GenerateChildren, InheritAll);
+        OnPropertyChanged(nameof(IsInheritance));
+    }
+
     private static readonly ModelPropertyChoice[] CardinalityOptions = Enum.GetValues<CardinalityKind>()
         .Select(k => new ModelPropertyChoice(k.ToString(), ModelRelationEditor.Cardinality(k))).ToArray();
 
@@ -186,7 +199,8 @@ public sealed partial class ExtendedObjectPropertiesViewModel
                 RelationEndpoints = $"父实体（超类型）　{RelationTargetName}　◀── 继承自 ──　子实体　{RelationSourceName}";
                 Add("Name", "继承名称", i.Name);
                 Add("ParentEntityId", "父实体（超类型）", i.ParentEntityId, choices: doc.ConceptualEntities.Select(e => new ModelPropertyChoice(e.Id, $"{e.DisplayName} ({e.Code})")));
-                Add("GenerationMode", "PDM 生成策略", i.GenerationMode.ToString(), choices: InheritanceGenerationOptions);
+                LoadGeneration(doc.ConceptualEntities.FirstOrDefault(e => e.Id == i.ParentEntityId)?.Generated ?? true,
+                    doc.ConceptualEntities.Where(e => i.ChildEntityIds.Contains(e.Id)).Select(e => e.Generated), i.InheritAll, i.GenerationMode);
                 Add("IsMutuallyExclusive", "子类型互斥", i.IsMutuallyExclusive.ToString(), choices: BooleanOptions);
                 Add("IsComplete", "完整继承", i.IsComplete.ToString(), choices: BooleanOptions);
                 break;
@@ -199,7 +213,8 @@ public sealed partial class ExtendedObjectPropertiesViewModel
                 RelationEndpoints = $"父实体（超类型）　{RelationTargetName}　◀── 继承自 ──　子实体　{RelationSourceName}";
                 Add("Name", "继承名称", i.Name);
                 Add("ParentEntityId", "父实体（超类型）", i.ParentEntityId, choices: doc.LogicalEntities.Select(e => new ModelPropertyChoice(e.Id, $"{e.DisplayName} ({e.Code})")));
-                Add("GenerationMode", "PDM 生成策略", i.GenerationMode.ToString(), choices: InheritanceGenerationOptions);
+                LoadGeneration(doc.LogicalEntities.FirstOrDefault(e => e.Id == i.ParentEntityId)?.Generated ?? true,
+                    doc.LogicalEntities.Where(e => i.ChildEntityIds.Contains(e.Id)).Select(e => e.Generated), i.InheritAll, i.GenerationMode);
                 break;
             case BpmFlow f:
                 LoadBpmFlow(doc, f); break;
@@ -297,14 +312,32 @@ public sealed partial class ExtendedObjectPropertiesViewModel
             case ConceptualInheritance i:
                 i.Name = Edited("Name", i.Name);
                 i.ParentEntityId = Edited("ParentEntityId", i.ParentEntityId);
-                i.GenerationMode = Selected<InheritanceGenerationMode>("GenerationMode");
+                if (GenerationChanged)
+                {
+                    i.GenerationMode = InheritanceGenerationMode.GenerateParentAndChildren;
+                    i.InheritAll = InheritAll;
+                    if (doc.ConceptualEntities.FirstOrDefault(e => e.Id == i.ParentEntityId) is { } parentConceptual)
+                        parentConceptual.Generated = GenerateParent;
+                    if (GenerateChildren is bool childrenConceptual)
+                        foreach (var child in doc.ConceptualEntities.Where(e => i.ChildEntityIds.Contains(e.Id)))
+                            child.Generated = childrenConceptual;
+                }
                 i.IsMutuallyExclusive = bool.Parse(Text("IsMutuallyExclusive"));
                 i.IsComplete = bool.Parse(Text("IsComplete"));
                 break;
             case LogicalInheritance i:
                 i.Name = Edited("Name", i.Name);
                 i.ParentEntityId = Edited("ParentEntityId", i.ParentEntityId);
-                i.GenerationMode = Selected<InheritanceGenerationMode>("GenerationMode");
+                if (GenerationChanged)
+                {
+                    i.GenerationMode = InheritanceGenerationMode.GenerateParentAndChildren;
+                    i.InheritAll = InheritAll;
+                    if (doc.LogicalEntities.FirstOrDefault(e => e.Id == i.ParentEntityId) is { } parentLogical)
+                        parentLogical.Generated = GenerateParent;
+                    if (GenerateChildren is bool childrenLogical)
+                        foreach (var child in doc.LogicalEntities.Where(e => i.ChildEntityIds.Contains(e.Id)))
+                            child.Generated = childrenLogical;
+                }
                 break;
             case BpmFlow f: UpdateBpmFlow(doc, f); break;
             case OomRelationship r:

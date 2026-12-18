@@ -305,7 +305,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel : ObservableObject
         return ValidateXsmReferences(doc, source);
     }
 
-    private bool HasChanges() => _source != null && Fields.Any(f => f.IsChanged);
+    private bool HasChanges() => _source != null && (GenerationChanged || Fields.Any(f => f.IsChanged));
     /// <summary>应用草稿并保持窗口。</summary>
     [RelayCommand(CanExecute = nameof(HasChanges))] private void Apply() => TryApply();
     /// <summary>确认并关闭窗口，失败时显示错误。</summary>

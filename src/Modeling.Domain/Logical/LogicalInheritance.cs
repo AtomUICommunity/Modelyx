@@ -44,6 +44,9 @@ public sealed class LogicalInheritance
     /// </summary>
     public InheritanceGenerationMode GenerationMode { get; set; } = InheritanceGenerationMode.GenerateParentAndChildren;
 
+    /// <summary>子实体继承所有父属性，关闭时只继承主标识。</summary>
+    public bool InheritAll { get; set; } = true;
+
     /// <summary>
     /// 创建当前逻辑继承对象的深拷贝副本。
     /// </summary>
@@ -57,6 +60,7 @@ public sealed class LogicalInheritance
             ParentEntityId = ParentEntityId,
             ChildEntityIds = [.. ChildEntityIds],
             SourceObjectId = SourceObjectId,
+            InheritAll = InheritAll,
             GenerationMode = GenerationMode
         };
     }

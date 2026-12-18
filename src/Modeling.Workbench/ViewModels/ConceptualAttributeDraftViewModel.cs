@@ -21,8 +21,9 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         _name = item?.DisplayName ?? "";
         _code = item?.Code ?? "";
         _originalType = _selectedType = ConceptualDataType.Resolve(item?.LogicalType ?? LogicalDataType.NVarChar, item?.RawDataType);
+        _customType = _originalType.IsCustom ? item?.RawDataType ?? "" : "";
         _comment = item?.Comment ?? "";
-        _length = Number(item?.Length);
+        _length = OriginalLength;
         _precision = Number(item?.Precision);
         _scale = Number(item?.Scale);
         _isPrimaryIdentifier = attribute.IsPrimaryIdentifier;
@@ -64,13 +65,32 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         {
             if (value is null || !SetProperty(ref _selectedType, value)) return;
             OnPropertyChanged(nameof(LogicalType));
-            if (!value.HasLength) Length = "";
+            if (!value.HasLength || (!value.SupportsMax && IsMax)) Length = "";
+            OnPropertyChanged(nameof(IsMax));
             if (!value.HasPrecision) Precision = "";
             if (!value.HasScale) Scale = "";
         }
     }
     /// <summary>数据项业务注释。</summary>
     [ObservableProperty] private string _comment;
+    /// <summary>Other 仅接受自定义类型标识符，原文件中的未知声明仍按原样保留。</summary>
+    [ObservableProperty] private string _customType;
+
+    private string OriginalLength => ConceptualDataType.IsMax(_item?.RawDataType) ? "MAX" : Number(_item?.Length);
+
+    /// <summary>长度允许直接输入 MAX，也可使用复选框。</summary>
+    public bool IsMax
+    {
+        get => string.Equals(Length?.Trim(), "MAX", StringComparison.OrdinalIgnoreCase);
+        set
+        {
+            if (value == IsMax) return;
+            Length = value ? "MAX" : "";
+        }
+    }
+
+    partial void OnLengthChanged(string value) => OnPropertyChanged(nameof(IsMax));
+
     /// <summary>可选字符串或二进制长度，保留未通过验证的输入。</summary>
     [ObservableProperty] private string _length;
     /// <summary>可选数值精度。</summary>
@@ -102,7 +122,7 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
 
     /// <summary>判断是否需要持久化独立数据项的更改。</summary>
     public bool HasItemChanges => IsNewItem || (_item != null && (Name != _item.DisplayName || Code != _item.Code
-        || Comment != _item.Comment || SelectedType != _originalType || Length != Number(_item.Length)
+        || (SelectedType.IsCustom && CustomType != _item.RawDataType) || Comment != _item.Comment || SelectedType != _originalType || Length != OriginalLength
         || Precision != Number(_item.Precision) || Scale != Number(_item.Scale)));
 
     /// <summary>检测实体本地属性和共享数据项内容是否改变。</summary>
@@ -114,9 +134,14 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
     {
         if (IsMissing) return $"属性引用的数据项“{DataItemId}”不存在。请替换引用或删除此行。";
         if (string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Code)) return "属性名称和代码不能为空。";
-        if (!ValidNumber(Length, 1)) return $"属性“{Code}”的长度必须是正整数。";
+        if (SelectedType.IsCustom && CustomType != _item?.RawDataType &&
+            !ConceptualDataType.ValidCustomName(CustomType))
+            return $"属性“{Code}”请输入有效的自定义类型名，如 dbo.MyType。";
+        if (IsMax ? !SelectedType.SupportsMax : !ValidNumber(Length, 1)) return $"属性“{Code}”的长度须为正整数，变长字符和变长二进制也可使用 MAX。";
         if (!ValidNumber(Precision, 1)) return $"属性“{Code}”的精度必须是正整数。";
         if (!ValidNumber(Scale, 0)) return $"属性“{Code}”的小数位数必须是非负整数。";
+        if (SelectedType.HasScale && !string.IsNullOrWhiteSpace(Scale) && string.IsNullOrWhiteSpace(Precision))
+            return "填写小数位时请同时填写总位数。";
         if (ToNumber(Scale) is { } scale && ToNumber(Precision) is { } precision && scale > precision)
             return $"属性“{Code}”的小数位数不能大于精度。";
         return null;
@@ -138,9 +163,14 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         item.DisplayName = Name.Trim();
         item.Code = Code.Trim();
         item.LogicalType = LogicalType;
-        if (SelectedType != _originalType)
+        if (SelectedType.IsCustom)
+            item.RawDataType = CustomType.Trim();
+        else if (IsMax && SelectedType.SupportsMax)
+            item.RawDataType = SelectedType == _originalType && ConceptualDataType.IsMax(item.RawDataType)
+                ? item.RawDataType : SelectedType.Code + "max";
+        else if (SelectedType != _originalType || ConceptualDataType.IsMax(item.RawDataType))
             item.RawDataType = LogicalType is LogicalDataType.Guid or LogicalDataType.Json ? null : SelectedType.Code;
-        item.Length = ToNumber(Length);
+        item.Length = IsMax ? null : ToNumber(Length);
         item.Precision = ToNumber(Precision);
         item.Scale = ToNumber(Scale);
         item.Comment = Comment ?? "";

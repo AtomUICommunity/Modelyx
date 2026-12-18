@@ -94,6 +94,7 @@ public sealed partial class WorkbenchViewModel
                 ModelGenerationError = "无法读取上次生成记录，请先手动打开原目标。";
             }
         }
+        AddNativePdmTargets(options);
         PdmTargets = options;
         SelectedPdmTarget = options.Count == 2 ? options[1] : options[0];
     }
@@ -110,6 +111,7 @@ public sealed partial class WorkbenchViewModel
     private async Task<WorkbenchViewModel?> ResolvePdmTargetAsync()
     {
         var choice = SelectedPdmTarget!;
+        if (choice.Native) return await ResolveNativePdmAsync(choice);
         if (choice.Editor is { } open && Workspace.Documents.Contains(open) && open.SharedOrigin == SharedOrigin &&
             open.CurrentDocument.Id == choice.DocumentId && MatchesPdm(open.CurrentDocument)) return open;
         if (choice.Editor is null && choice.Path is { } path && SharedOrigin is null && !OperatingSystem.IsBrowser())
@@ -140,6 +142,10 @@ public sealed partial class WorkbenchViewModel
         var working = kind == ModelKind.Physical ? source.Clone() : new ModelDocument
         {
             Id = source.Id,
+            Kind = kind,
+            DefaultDiagramId = ActiveDiagramId ?? source.DefaultDiagramId,
+            Diagrams = source.Diagrams.Where(d => d.Kind == (kind == ModelKind.Conceptual
+                ? DiagramKind.ConceptualEr : DiagramKind.LogicalEr)).Select(d => d.Clone()).ToList(),
             TargetDialect = source.TargetDialect,
             TargetDialectVersion = source.TargetDialectVersion,
             TargetDialectVersions = new(source.TargetDialectVersions),
@@ -161,7 +167,8 @@ public sealed partial class WorkbenchViewModel
         }
 
         PhysicalDatabaseTarget.Change(working, previous?.TargetDialect ?? ModelGenerationDialect);
-        if (previous is not null)
+        bool native = previous != null && !MatchesPdm(previous) && IsLinkedNativePdm(previous);
+        if (previous is not null && !native)
         {
             var entities = working.LogicalEntities.Select(e => e.Id).ToHashSet();
             var relations = working.LogicalRelationships.Select(r => r.Id).ToHashSet();
@@ -173,12 +180,15 @@ public sealed partial class WorkbenchViewModel
         }
 
         var transformer = _ldmToPdmTransformer as LogicalToPhysicalTransformer ?? new LogicalToPhysicalTransformer();
-        var result = transformer.Transform(working, mode, audit);
+        var result = transformer.Transform(working, mode, native ? null : audit);
+        if (native) return NativePdmUpdate.Build(previous!, result, audit,
+            column => _ddlRegistry.FormatColumnType(result.TargetDialect, column));
         if (previous is not null)
         {
             var proposed = previous.Clone();
             proposed.Tables = result.Tables;
             proposed.ForeignKeys = result.ForeignKeys;
+            PhysicalDiagramProjection.Merge(proposed, result);
             return proposed;
         }
         result.GeneratedFromDocumentId = kind == ModelKind.Physical ? null : source.Id;
@@ -198,6 +208,7 @@ public sealed partial class WorkbenchViewModel
     {
         var diff = _diffService.CompareDocuments(target.CurrentDocument, proposal, DiffMatchStrategy.ByStableId,
             $"{ShortModelKindCode(GenerationSourceKind)} 生成 · {DocumentDisplayName}");
+        PhysicalDiagramProjection.AddDiagramChanges(diff, target.CurrentDocument, proposal);
         IsModelGenerationOpen = false;
         Workspace.RegisterTargetModelLink(this, target);
         Workspace.ActiveDocument = target;

@@ -66,6 +66,9 @@ public sealed class ModelDocument
     /// <summary>需保留扩展对象与外部引用的原生模型 XML。保存时将变更写回对应对象。</summary>
     public string? NativeModelXml { get; set; }
 
+    /// <summary>原生 CDM/LDM 中记录的 PDM 标识及位置，供生成向导核验已有目标。</summary>
+    public Dictionary<string, string> NativePdmTargets { get; set; } = [];
+
     /// <summary>
     /// 获取或设置物理模型目标数据库方言类型。
     /// </summary>
@@ -409,6 +412,7 @@ public sealed class ModelDocument
             DisplayName = DisplayName,
             Kind = Kind,
             NativeModelXml = NativeModelXml,
+            NativePdmTargets = new(NativePdmTargets),
             TargetDialect = TargetDialect,
             TargetDialectVersion = TargetDialectVersion,
             TargetDialectVersions = new(TargetDialectVersions),

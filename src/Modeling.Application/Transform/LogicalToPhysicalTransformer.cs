@@ -57,6 +57,12 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
         Dictionary<string, Table> entityToTableMap = new(StringComparer.Ordinal);
         Dictionary<string, Column> attributeToColumnMap = new(StringComparer.Ordinal);
 
+        // 继承范围变更时只重建自动复制的非主键列，复用原 ID，避免干扰手工列和索引。
+        var inheritedIds = target.Tables.SelectMany(t => t.Columns
+            .Where(c => c.SourceObjectId?.StartsWith("INH-COL:", StringComparison.Ordinal) == true)
+            .Select(c => (Table: t.Id, Source: c.SourceObjectId!, c.Id)))
+            .ToDictionary(c => (c.Table, c.Source), c => c.Id);
+
         // 第一步：将每个逻辑实体及其属性、标识符映射为物理表、列与候选键，并保留 SourceObjectId 追溯源对象
         foreach (LogicalEntity entity in target.LogicalEntities)
         {
@@ -68,6 +74,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                 Id = Guid.NewGuid().ToString("N"),
                 Schema = defaultSchema,
                 UsesDefaultSchema = true,
+                IsSourcePlaceholder = entity.Attributes.Count == 0,
                 SourceObjectId = entity.Id
             };
 
@@ -95,13 +102,8 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                 physicalColumn.SourceObjectId = attribute.Id;
                 physicalColumn.DisplayName = attribute.DisplayName;
                 physicalColumn.Code = columnCode;
-                physicalColumn.LogicalType = attribute.LogicalType;
-                physicalColumn.Length = attribute.Length;
-                physicalColumn.Precision = attribute.Precision;
-                physicalColumn.Scale = attribute.Scale ?? (attribute.LogicalType == LogicalDataType.Decimal && attribute.Precision.HasValue ? 0 : null);
-                physicalColumn.PreferNumeric = attribute.LogicalType == LogicalDataType.Decimal
-                    && attribute.RawDataType?.StartsWith("N", StringComparison.OrdinalIgnoreCase) == true;
-                physicalColumn.IsNullable = !attribute.IsMandatory;
+                physicalColumn.ApplyStandardType(attribute.LogicalType, attribute.RawDataType, attribute.Length, attribute.Precision, attribute.Scale, target.TargetDialect);
+                physicalColumn.IsNullable = !attribute.IsMandatory && !physicalColumn.IsIdentity;
                 physicalColumn.Comment = attribute.Comment;
 
                 syncedColumns.Add(physicalColumn);
@@ -158,7 +160,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                 };
 
                 physicalKey.IsPrimary = identifier.IsPrimary;
-                physicalKey.Name = string.IsNullOrWhiteSpace(identifier.Name)
+                physicalKey.Name = string.IsNullOrWhiteSpace(identifier.Name) || (identifier.IsPrimary && identifier.Name.StartsWith("Identifier_", StringComparison.OrdinalIgnoreCase))
                     ? (identifier.IsPrimary ? $"PK_{physicalTable.Code}" : $"UQ_{physicalTable.Code}")
                     : identifier.Name;
                 physicalKey.ColumnIds = keyColumnIds;
@@ -225,16 +227,21 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                     continue;
                 }
 
-                string fkColumnCode = $"{parentTable.Code}_{parentCol.Code}";
+                string fkColumnCode = parentCol.Code;
+                bool Claimed(Column col) => childTable.GetPrimaryKey()?.ColumnIds.Contains(col.Id) == true
+                    || target.ForeignKeys.Any(other => other.Id != physicalFk.Id && other.ChildTableId == childTable.Id
+                        && other.ColumnPairs.Any(pair => pair.ChildColumnId == col.Id));
                 // 改名时优先沿用已迁移列的稳定绑定，避免生成第二个子表外键列。
                 string? previousId = previousPairs.FirstOrDefault(pair => pair.ParentColumnId == parentCol.Id)?.ChildColumnId;
                 Column? childCol = childTable.Columns.FirstOrDefault(col => col.Id == previousId)
                     ?? childTable.Columns.FirstOrDefault(col =>
-                    string.Equals(col.Code, fkColumnCode, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(col.Code, parentCol.Code, StringComparison.OrdinalIgnoreCase));
+                        string.Equals(col.Code, fkColumnCode, StringComparison.OrdinalIgnoreCase) && !Claimed(col));
 
                 if (childCol is null)
                 {
+                    string prefix = $"{parentTable.Code}_{parentCol.Code}";
+                    for (int n = 1; childTable.Columns.Any(c => string.Equals(c.Code, fkColumnCode, StringComparison.OrdinalIgnoreCase)); n++)
+                        fkColumnCode = n == 1 ? prefix : $"{prefix}_{n}";
                     childCol = new Column
                     {
                         Id = Guid.NewGuid().ToString("N"),
@@ -245,6 +252,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                         Precision = parentCol.Precision,
                         Scale = parentCol.Scale,
                         PreferNumeric = parentCol.PreferNumeric,
+                        ConceptualType = parentCol.ConceptualType,
                         IsNullable = relationship.ParentCardinality is CardinalityKind.ZeroOrOne or CardinalityKind.ZeroOrMany
                             && !relationship.IsIdentifying,
                         Comment = $"由逻辑关系 {relationship.DisplayName} 迁移生成"
@@ -252,13 +260,15 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                     childTable.Columns.Add(childCol);
                 }
 
-                // 再次转换时同步之前迁移的数值列，避免主外键小数位不一致。
-                if (previousId == childCol.Id && string.IsNullOrEmpty(childCol.SourceObjectId)
-                    && parentCol.LogicalType == LogicalDataType.Decimal && childCol.LogicalType == LogicalDataType.Decimal)
+                // 再次转换时同步自动迁移列的类型和尺寸，保留手工建模的列。
+                if (previousId == childCol.Id && string.IsNullOrEmpty(childCol.SourceObjectId))
                 {
+                    childCol.LogicalType = parentCol.LogicalType;
+                    childCol.Length = parentCol.Length;
                     childCol.Precision = parentCol.Precision;
                     childCol.Scale = parentCol.Scale;
                     childCol.PreferNumeric = parentCol.PreferNumeric;
+                    childCol.ConceptualType = parentCol.ConceptualType;
                 }
 
                 // 若为标识依赖关系，则迁移列同时加入子表主键
@@ -300,7 +310,8 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
         }
 
         // 第二点五步：执行 实体继承物理化（支持父子分表 / 仅生成子表 / 仅生成父表单表继承）
-        HashSet<string> removedTableIds = new(StringComparer.Ordinal);
+        var removedTableIds = target.LogicalEntities.Where(e => !e.Generated)
+            .Select(e => entityToTableMap[e.Id].Id).ToHashSet(StringComparer.Ordinal);
         foreach (LogicalInheritance inh in target.LogicalInheritances)
         {
             if (!entityToTableMap.TryGetValue(inh.ParentEntityId, out Table? parentTable))
@@ -320,7 +331,27 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
             InheritanceGenerationMode mode = overrideInheritanceMode ?? inh.GenerationMode;
             TableKey? parentPk = parentTable.GetPrimaryKey();
 
-            if (mode == InheritanceGenerationMode.GenerateParentAndChildren)
+            bool generateParent = !removedTableIds.Contains(parentTable.Id) && mode != InheritanceGenerationMode.GenerateChildrenOnly;
+            if (!generateParent) removedTableIds.Add(parentTable.Id);
+            var merged = childTables.Where(t => removedTableIds.Contains(t.Id) || mode == InheritanceGenerationMode.GenerateParentOnly).ToList();
+            childTables = childTables.Except(merged).ToList();
+
+            if (inh.InheritAll)
+            {
+                foreach (var child in childTables)
+                foreach (var attr in parentTable.Columns)
+                {
+                    if (parentPk?.ColumnIds.Contains(attr.Id) == true ||
+                        child.Columns.Any(c => string.Equals(c.Code, attr.Code, StringComparison.OrdinalIgnoreCase))) continue;
+                    var copy = attr.Clone();
+                    copy.SourceObjectId = $"INH-COL:{inh.Id}:{attr.SourceObjectId ?? attr.Code}";
+                    copy.Id = inheritedIds.GetValueOrDefault((child.Id, copy.SourceObjectId)) ?? Guid.NewGuid().ToString("N");
+                    copy.IsIdentity = false;
+                    child.Columns.Add(copy);
+                }
+            }
+
+            if (generateParent)
             {
                 // 策略 A：父子分表 — 每个子表继承父表主键列作为 PK+FK 并建立 1:1 标识外键指向父表
                 foreach (Table childTable in childTables)
@@ -379,6 +410,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                                 Precision = pCol.Precision,
                                 Scale = pCol.Scale,
                                 PreferNumeric = pCol.PreferNumeric,
+                                ConceptualType = pCol.ConceptualType,
                                 IsNullable = false,
                                 Comment = $"继承自父表 {parentTable.Code} 的主键列"
                             };
@@ -407,52 +439,39 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                     }
                 }
             }
-            else if (mode == InheritanceGenerationMode.GenerateChildrenOnly)
+            else if (parentPk != null)
             {
-                // 策略 B：仅生成子表 — 父表全部属性下推复制到每个子表，并移除父表
-                foreach (Table childTable in childTables)
+                // 父实体不单独建表时，主标识仍须成为子表主键的一部分。
+                foreach (var child in childTables)
                 {
-                    TableKey? childPk = childTable.GetPrimaryKey();
-                    int insertIdx = 0;
-                    foreach (Column pCol in parentTable.Columns)
+                    var key = child.GetPrimaryKey();
+                    int position = 0;
+                    foreach (var id in parentPk.ColumnIds)
                     {
-                        Column? existingCol = childTable.Columns.FirstOrDefault(c =>
-                            string.Equals(c.Code, pCol.Code, StringComparison.OrdinalIgnoreCase));
-                        if (existingCol is null)
+                        if (parentTable.FindColumn(id) is not { } parentColumn) continue;
+                        var column = child.Columns.FirstOrDefault(c => string.Equals(c.Code, parentColumn.Code, StringComparison.OrdinalIgnoreCase));
+                        if (column == null)
                         {
-                            Column pushed = new()
-                            {
-                                Id = Guid.NewGuid().ToString("N"),
-                                DisplayName = pCol.DisplayName,
-                                Code = pCol.Code,
-                                LogicalType = pCol.LogicalType,
-                                Length = pCol.Length,
-                                Precision = pCol.Precision,
-                                Scale = pCol.Scale,
-                                PreferNumeric = pCol.PreferNumeric,
-                                IsNullable = pCol.IsNullable,
-                                Comment = string.IsNullOrWhiteSpace(pCol.Comment) ? $"继承自 {parentTable.DisplayName}" : pCol.Comment
-                            };
-                            childTable.Columns.Insert(insertIdx++, pushed);
-                            if (parentPk is not null && parentPk.ColumnIds.Contains(pCol.Id))
-                            {
-                                if (childPk is null)
-                                {
-                                    childPk = new TableKey { Id = Guid.NewGuid().ToString("N"), Name = $"PK_{childTable.Code}", IsPrimary = true };
-                                    childTable.Keys.Add(childPk);
-                                }
-                                if (!childPk.ColumnIds.Contains(pushed.Id)) childPk.ColumnIds.Add(pushed.Id);
-                            }
+                            column = parentColumn.Clone();
+                            column.Id = Guid.NewGuid().ToString("N");
+                            column.SourceObjectId = null;
+                            child.Columns.Insert(position++, column);
                         }
+                        column.IsNullable = false;
+                        if (key == null)
+                        {
+                            key = new TableKey { Name = $"PK_{child.Code}", IsPrimary = true };
+                            child.Keys.Add(key);
+                        }
+                        if (!key.ColumnIds.Contains(column.Id)) key.ColumnIds.Add(column.Id);
                     }
                 }
-
-                removedTableIds.Add(parentTable.Id);
             }
-            else if (mode == InheritanceGenerationMode.GenerateParentOnly)
+            if (generateParent && merged.Count > 0)
             {
                 // 策略 C：仅生成父表（单表继承）— 子表全部属性上提至父表并设为可空，追加 DISCRIMINATOR 区分列，移除子表
-                if (!parentTable.Columns.Any(c => string.Equals(c.Code, "DISCRIMINATOR", StringComparison.OrdinalIgnoreCase)))
+                if (mode == InheritanceGenerationMode.GenerateParentOnly &&
+                    !parentTable.Columns.Any(c => string.Equals(c.Code, "DISCRIMINATOR", StringComparison.OrdinalIgnoreCase)))
                 {
                     parentTable.Columns.Add(new Column
                     {
@@ -466,15 +485,17 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                     });
                 }
 
-                foreach (Table childTable in childTables)
+                foreach (Table childTable in merged)
                 {
                     foreach (Column cCol in childTable.Columns)
                     {
                         if (!parentTable.Columns.Any(p => string.Equals(p.Code, cCol.Code, StringComparison.OrdinalIgnoreCase)))
                         {
+                            string source = $"INH-COL:{inh.Id}:{childTable.SourceObjectId}:{cCol.SourceObjectId ?? cCol.Code}";
                             parentTable.Columns.Add(new Column
                             {
-                                Id = Guid.NewGuid().ToString("N"),
+                                Id = inheritedIds.GetValueOrDefault((parentTable.Id, source)) ?? Guid.NewGuid().ToString("N"),
+                                SourceObjectId = source,
                                 DisplayName = cCol.DisplayName,
                                 Code = cCol.Code,
                                 LogicalType = cCol.LogicalType,
@@ -482,6 +503,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                                 Precision = cCol.Precision,
                                 Scale = cCol.Scale,
                                 PreferNumeric = cCol.PreferNumeric,
+                                ConceptualType = cCol.ConceptualType,
                                 IsNullable = true,
                                 Comment = $"由子实体 {childTable.DisplayName} 上提合并"
                             });
@@ -495,6 +517,13 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
 
         if (removedTableIds.Count > 0)
         {
+            var removedKeys = target.ForeignKeys.Where(f => removedTableIds.Contains(f.ParentTableId) || removedTableIds.Contains(f.ChildTableId))
+                .Select(f => f.Id).ToHashSet();
+            foreach (var diagram in target.Diagrams)
+            {
+                diagram.TableSymbols.RemoveAll(s => removedTableIds.Contains(s.TableId));
+                diagram.ForeignKeySymbols.RemoveAll(s => removedKeys.Contains(s.ForeignKeyId));
+            }
             target.Tables.RemoveAll(t => removedTableIds.Contains(t.Id));
             target.ForeignKeys.RemoveAll(fk => removedTableIds.Contains(fk.ParentTableId) || removedTableIds.Contains(fk.ChildTableId));
             foreach (string key in entityToTableMap.Keys.Where(k => removedTableIds.Contains(entityToTableMap[k].Id)).ToList())
@@ -503,7 +532,10 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
             }
         }
 
-        // 第三步：为本次逻辑转换生成或刷新专属物理视图图纸
+        foreach (Table table in entityToTableMap.Values) auditColumns?.ApplyTo(table, target.TargetDialect);
+        if (PhysicalDiagramProjection.Project(target, entityToTableMap)) return target;
+
+        // 没有可映射的业务图纸时才生成总图。
         Diagram? convertedDiagram = target.Diagrams.FirstOrDefault(diagram =>
             string.Equals(diagram.Name, "逻辑转换物理视图", StringComparison.Ordinal));
 
@@ -521,7 +553,6 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
         int index = 0;
         foreach (Table table in entityToTableMap.Values)
         {
-            auditColumns?.ApplyTo(table);
             if (!convertedDiagram.TableSymbols.Any(sym => string.Equals(sym.TableId, table.Id, StringComparison.Ordinal)))
             {
                 int colIndex = index % 3;

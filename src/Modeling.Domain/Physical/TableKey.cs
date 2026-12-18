@@ -17,6 +17,9 @@ public sealed class TableKey
     /// </summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>源模型中没有列定义的占位对象，补齐列后可正常生成。</summary>
+    public bool IsSourcePlaceholder { get; set; }
+
     /// <summary>
     /// 获取或设置键约束名称（例如 <c>PK_Orders</c> 或 <c>UQ_Users_Email</c>）。
     /// </summary>
@@ -46,6 +49,7 @@ public sealed class TableKey
         return new TableKey
         {
             Id = Id,
+            IsSourcePlaceholder = IsSourcePlaceholder,
             Name = Name,
             IsPrimary = IsPrimary,
             ColumnIds = [.. ColumnIds],

@@ -65,6 +65,9 @@ public sealed class Column
     /// <summary>从概念模型保留 Number 的 SQL Server 类型拼写，尺寸仍由精度与小数位决定。</summary>
     public bool PreferNumeric { get; set; }
 
+    /// <summary>来自源模型的类型族，保留 MAX 及共享同一逻辑类型的原生子类型。</summary>
+    public string? ConceptualType { get; set; }
+
     /// <summary>只指定精度的定点数为整数，完全未指定尺寸时沿用默认的 (18,2)。</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public int EffectiveScale => Scale ?? (Precision.HasValue ? 0 : 2);
@@ -133,6 +136,7 @@ public sealed class Column
             Precision = Precision,
             Scale = Scale,
             PreferNumeric = PreferNumeric,
+            ConceptualType = ConceptualType,
             IsNullable = IsNullable,
             IsIdentity = IsIdentity,
             DefaultValue = DefaultValue,

@@ -7,7 +7,7 @@ namespace Modeling.Application.Transform;
 /// <param name="Code">数据库字段代码。</param>
 /// <param name="Type">使用目标数据库方言映射的逻辑类型。</param>
 /// <param name="IsNullable">新增字段是否允许空值。</param>
-/// <param name="Comment">写入方维护的字段说明。</param>
+/// <param name="Comment">可选业务注释，留空时生成 SQL 使用字段显示名称。</param>
 /// <param name="Length">用户维护的可变字符串列长度，未设置时为 64。</param>
 public sealed record PhysicalAuditField(string Name, string Code, LogicalDataType Type, bool IsNullable = true,
-    string Comment = "由写入方维护。", int? Length = null);
+    string Comment = "", int? Length = null, string? RawDataType = null, int? Precision = null, int? Scale = null);

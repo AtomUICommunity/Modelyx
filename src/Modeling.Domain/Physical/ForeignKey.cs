@@ -80,6 +80,9 @@ public sealed class ForeignKey
     /// <summary>定义该引用的物理包标识，独立于父表和子表所在位置。</summary>
     public string? PackageId { get; set; }
 
+    /// <summary>原生引用仅定义表间关系，没有指定连接列。</summary>
+    public bool UnmappedReference { get; set; }
+
     /// <summary>
     /// 创建当前外键引用及其列配对集合的深拷贝副本。
     /// </summary>
@@ -90,6 +93,7 @@ public sealed class ForeignKey
         {
             Id = Id,
             PackageId = PackageId,
+            UnmappedReference = UnmappedReference,
             DisplayName = DisplayName,
             ConstraintName = ConstraintName,
             ParentTableId = ParentTableId,

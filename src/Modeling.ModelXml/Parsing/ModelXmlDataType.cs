@@ -17,7 +17,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         int? length = Number(PdmXmlNamespaces.GetAttributeText(element, "Length"));
         int? precision = Number(PdmXmlNamespaces.GetAttributeText(element, "Precision"));
         int? scale = Number(PdmXmlNamespaces.GetAttributeText(element, "Scale"));
-        if (raw == null || raw.Length == 0) return new(LogicalDataType.NVarChar, length, precision, scale, null);
+        if (raw == null || raw.Length == 0) return new(LogicalDataType.NVarChar, length, precision, scale, "<UNDEF>");
         if (char.IsLetter(raw[0]) && Enum.TryParse<LogicalDataType>(raw, true, out var legacy) && Enum.IsDefined(legacy))
             return new(legacy, length, precision, scale, null);
 
@@ -27,6 +27,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         if (logical == "Guid" && family == "VA") return new(LogicalDataType.Guid, length, null, null, null);
         if (logical == "Json" && family == "TXT") return new(LogicalDataType.Json, length, null, null, null);
         var type = Map(family);
+        if (ConceptualDataType.IsMax(raw)) return new(type, null, null, null, raw);
         if (type == LogicalDataType.Decimal)
             return new(type, null, length ?? size, scale ?? precision ?? decimals, raw);
         if (type == LogicalDataType.Double)
@@ -37,6 +38,13 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
     /// <summary>工作台总精度与小数位在 XML 中写成 N/DC/MN 的内联尺寸和配套的 Length、Precision。</summary>
     public static IEnumerable<XElement> Write(LogicalDataType type, int? length, int? precision, int? scale, string? raw)
     {
+        if (raw == "<UNDEF>" && type == LogicalDataType.NVarChar) yield break;
+        if (type == LogicalDataType.NVarChar && !string.IsNullOrEmpty(raw) && ConceptualDataType.Resolve(type, raw).IsCustom)
+        {
+            yield return new XElement(A + "DataType", raw);
+            if (length.HasValue) yield return new XElement(A + "Length", length.Value);
+            yield break;
+        }
         var (oldFamily, oldSize, oldScale) = Parts(raw ?? "");
         bool reuse = !string.IsNullOrWhiteSpace(raw) && Map(oldFamily) == type;
         string family = reuse ? oldFamily : Canonical(type);
@@ -49,9 +57,8 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         else
         {
             if (size.HasValue) family = SizedFamily(family);
-            if (family == "NO" && decimals.HasValue) family = "N";
-            if (!size.HasValue && !reuse)
-                family = family switch { "VA" when type == LogicalDataType.VarChar => "VAMAX", "VBIN" => "VBINMAX", _ => family };
+            if (family == "NO") decimals = null;
+
             string suffix = SupportsSize(family) && size.HasValue
                 ? size.Value.ToString(CultureInfo.InvariantCulture) + (decimals.HasValue && family is ("N" or "DC" or "MN")
                     ? "," + decimals.Value.ToString(CultureInfo.InvariantCulture) : "")
@@ -74,7 +81,7 @@ internal sealed partial record ModelXmlDataType(LogicalDataType Type, int? Lengt
         "SF" or "F" or "LF" or "REAL" or "FLOAT" or "DOUBLE" => LogicalDataType.Double,
         "BL" or "BOOL" or "BIT" => LogicalDataType.Boolean,
         "A" or "CHAR" => LogicalDataType.Char, "VA" or "LA" or "LVA" or "VAMAX" or "VARCHAR" => LogicalDataType.VarChar,
-        "TXT" or "TEXT" => LogicalDataType.Text, "D" or "DATE" => LogicalDataType.Date,
+        "IVL" or "TXT" or "TEXT" => LogicalDataType.Text, "D" or "DATE" => LogicalDataType.Date,
         "T" or "DT" or "DATETIME" or "TIME" => LogicalDataType.DateTime, "TS" or "TIMESTAMP" => LogicalDataType.Timestamp,
         "BIN" or "LBIN" or "VBIN" or "VBINMAX" or "PIC" or "BMP" or "OLE" or "BINARY" or "VARBINARY" => LogicalDataType.Binary,
         "MBT" or "VMBT" or "VMBTMAX" or "NCHAR" or "NVARCHAR" => LogicalDataType.NVarChar,

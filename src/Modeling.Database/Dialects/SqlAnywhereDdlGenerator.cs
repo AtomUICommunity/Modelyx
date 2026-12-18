@@ -108,10 +108,11 @@ public sealed class SqlAnywhereDdlGenerator(IModelValidator validator) : BaseDia
                 $"COMMENT ON TABLE {tableName} IS '{EscapeSqlLiteral(table.Comment)}';", table.Id);
         }
 
-        foreach (Column column in table.Columns.Where(column => !string.IsNullOrWhiteSpace(column.Comment)))
+        foreach (Column column in table.Columns)
         {
+            if (ColumnDescription(column) is not { } description) continue;
             yield return new DdlStatement("Comment", $"列注释 {table.GetQualifiedCode()}.{column.Code}",
-                $"COMMENT ON COLUMN {tableName}.{QuoteIdentifier(column.Code)} IS '{EscapeSqlLiteral(column.Comment)}';", column.Id);
+                $"COMMENT ON COLUMN {tableName}.{QuoteIdentifier(column.Code)} IS '{EscapeSqlLiteral(description)}';", column.Id);
         }
     }
 }

@@ -26,6 +26,12 @@ public sealed partial class TablePropertiesView : UserControl
         };
     }
 
+    private void RefreshPreviewOptions(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is TablePropertiesViewModel vm)
+            Dispatcher.UIThread.Post(() => vm.RefreshSqlPreviewCommand.Execute(null));
+    }
+
     /// <summary>鼠标或键盘进入内嵌编辑器时，使插入、删除操作始终针对其所在行。</summary>
     private void SelectColumnOnFocus(object? sender, FocusChangedEventArgs e)
     {

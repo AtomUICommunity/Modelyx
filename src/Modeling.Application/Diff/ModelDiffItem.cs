@@ -58,6 +58,7 @@ public sealed class ModelDiffItem
     /// 获取或设置当对象类别为表时的来源表快照。
     /// </summary>
     public Table? IncomingTable { get; set; }
+    internal bool UseSourceDiagrams { get; set; }
 
     /// <summary>
     /// 获取或设置当对象类别为外键时的来源外键快照。
@@ -73,5 +74,5 @@ public sealed class ModelDiffItem
     internal Action<Modeling.Domain.Documents.ModelDocument>? ApplyObject { get; set; }
 
     /// <summary>只有支持逐属性应用的对象才显示属性复选框。</summary>
-    public bool SupportsFieldSelection => ApplyObject != null && ChangeKind == DiffChangeKind.Modified;
+    public bool SupportsFieldSelection => ObjectKind != "Diagram" && ApplyObject != null && ChangeKind == DiffChangeKind.Modified;
 }

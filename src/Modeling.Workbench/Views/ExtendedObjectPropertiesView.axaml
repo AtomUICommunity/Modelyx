@@ -34,6 +34,18 @@
             <!-- 2. 主体内容：可视化关系连线预览 + 一键基数预设 + 双栏字段卡片 + 全宽多行注释卡 -->
             <ScrollViewer Grid.Row="1" Margin="14,12,14,8">
                 <StackPanel x:Name="FieldEditors" Spacing="12">
+                    <StackPanel IsVisible="{Binding IsInheritance}" Spacing="4">
+                        <TextBlock Text="生成设置" FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" Spacing="24">
+                            <CheckBox Content="生成父实体" IsChecked="{Binding GenerateParent, Mode=TwoWay}" />
+                            <CheckBox Content="生成子实体" IsChecked="{Binding GenerateChildren, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="24">
+                            <RadioButton GroupName="InheritanceScope" Content="继承全部属性" IsChecked="{Binding InheritAll, Mode=TwoWay}" />
+                            <RadioButton GroupName="InheritanceScope" Content="仅继承主标识属性" IsChecked="{Binding PrimaryOnly, Mode=TwoWay}" />
+                        </StackPanel>
+                        <TextBlock Text="生成勾选与实体属性同步。子实体半选时保留各自的设置。" FontSize="12" Opacity="0.75"/>
+                    </StackPanel>
                     <!-- 方案 2 交互式关系示意图卡片 -->
                     <Border IsVisible="{Binding HasVisualRelationDiagram}"
                             Padding="14,12"

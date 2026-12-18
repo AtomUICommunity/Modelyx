@@ -12,6 +12,40 @@ public sealed partial class WorkbenchViewModel
     /// <summary>当前模型生成向导显示的字段；选择状态属于源文档会话。</summary>
     public ObservableCollection<AuditFieldViewModel> GenerationAuditFields { get; } = [];
 
+    /// <summary>向导仅依赖可选行，不要求先打开字段库编辑窗口。</summary>
+    public bool CanSelectAuditFields => !AuditLibraryBusy && GenerationAuditFields.Count > 0;
+
+    private bool _selectingAuditFields;
+    public bool? AllAuditFieldsSelected
+    {
+        get
+        {
+            int count = GenerationAuditFields.Count(f => f.IsSelected);
+            return count == 0 ? false : count == GenerationAuditFields.Count ? true : null;
+        }
+        set
+        {
+            if (!value.HasValue) return;
+            _selectingAuditFields = true;
+            try { foreach (var row in GenerationAuditFields) row.IsSelected = value.Value; }
+            finally { _selectingAuditFields = false; }
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>部分选中时补齐选择，只有全选状态才清空。</summary>
+    [RelayCommand]
+    private void ToggleAllAuditFields()
+    {
+        if (CanSelectAuditFields) AllAuditFieldsSelected = AllAuditFieldsSelected != true;
+    }
+
+    private void AuditSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (!_selectingAuditFields && e.PropertyName == nameof(AuditFieldViewModel.IsSelected))
+            OnPropertyChanged(nameof(AllAuditFieldsSelected));
+    }
+
     /// <summary>维护窗口的草稿；取消时清空，对其他模型不可见。</summary>
     public ObservableCollection<AuditFieldViewModel> AuditFieldDrafts { get; } = [];
 
@@ -20,7 +54,8 @@ public sealed partial class WorkbenchViewModel
     private bool _isAuditFieldLibraryOpen;
 
     /// <summary>正在读写本机或浏览器的字段库时暂停提交，避免重复保存。</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanEditAuditFieldLibrary))] private bool _auditLibraryBusy;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanEditAuditFieldLibrary), nameof(CanSelectAuditFields))]
+    private bool _auditLibraryBusy;
 
     /// <summary>读取成功后才允许修改或确认，防止读取失败被当成一个可覆盖的空库。</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanEditAuditFieldLibrary))] private bool _auditLibraryLoaded;
@@ -43,6 +78,7 @@ public sealed partial class WorkbenchViewModel
         catch (Exception ex)
         {
             GenerationAuditFields.Clear();
+            OnPropertyChanged(nameof(AllAuditFieldsSelected));
             ModelGenerationError = $"无法读取审计字段库：{ex.Message}";
         }
         finally { AuditLibraryBusy = false; }
@@ -57,8 +93,11 @@ public sealed partial class WorkbenchViewModel
         {
             var row = AuditFieldViewModel.FromDefinition(field);
             row.IsSelected = selected.Contains(row.Id);
+            row.PropertyChanged += AuditSelectionChanged;
             GenerationAuditFields.Add(row);
         }
+        OnPropertyChanged(nameof(AllAuditFieldsSelected));
+        OnPropertyChanged(nameof(CanSelectAuditFields));
     }
 
     /// <summary>从存储读取新版本并创建编辑副本，已经打开的窗口保留当前未提交输入。</summary>

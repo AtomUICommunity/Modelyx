@@ -110,7 +110,10 @@
                                         <Grid ColumnDefinitions="*,*,*,52,52" ColumnSpacing="6" GotFocus="SelectColumnOnFocus">
                                             <TextBox Text="{Binding Name, Mode=TwoWay}" />
                                             <TextBox Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" />
-                                            <TextBox Grid.Column="2" Text="{Binding PhysicalType, Mode=TwoWay}" PlaceholderText="{Binding DefaultType}" PlaceholderForeground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                            <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                                <TextBox Text="{Binding PhysicalType, Mode=TwoWay}" PlaceholderText="{Binding DefaultType}" PlaceholderForeground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+                                                <views:StandardTypeButton Grid.Column="1" />
+                                            </Grid>
                                             <CheckBox Grid.Column="3" HorizontalAlignment="Center" IsChecked="{Binding Mandatory, Mode=TwoWay}" />
                                             <CheckBox Grid.Column="4" HorizontalAlignment="Center" IsChecked="{Binding IsPrimary, Mode=TwoWay}" />
                                         </Grid>
@@ -194,6 +197,12 @@
                     <Grid RowDefinitions="Auto,*" RowSpacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <atom:Button SizeType="Small" ButtonType="Primary" Content="刷新单表 DDL 预览" Command="{Binding RefreshSqlPreviewCommand}" />
+                            <CheckBox Content="对齐" IsChecked="{Binding PreviewFormat.AlignColumns, Mode=TwoWay}" IsVisible="{Binding IsSqlServerPreview}" Click="RefreshPreviewOptions"/>
+                            <CheckBox Content="小写" IsChecked="{Binding PreviewFormat.LowerCase, Mode=TwoWay}" IsVisible="{Binding IsSqlServerPreview}" Click="RefreshPreviewOptions"/>
+                            <CheckBox Content="GO" IsChecked="{Binding PreviewFormat.BatchSeparator, Mode=TwoWay}" IsVisible="{Binding IsSqlServerPreview}" Click="RefreshPreviewOptions"/>
+                            <CheckBox Content="表描述" IsChecked="{Binding PreviewFormat.TableComments, Mode=TwoWay}" IsVisible="{Binding IsSqlServerPreview}" Click="RefreshPreviewOptions"/>
+                            <CheckBox Content="列描述" IsChecked="{Binding PreviewFormat.ColumnComments, Mode=TwoWay}" IsVisible="{Binding IsSqlServerPreview}" Click="RefreshPreviewOptions"/>
+                            <CheckBox Content="索引" IsChecked="{Binding PreviewFormat.IncludeIndexes, Mode=TwoWay}" IsVisible="{Binding IsSqlServerPreview}" Click="RefreshPreviewOptions"/>
                         </StackPanel>
                         <TextBox Grid.Row="1" IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap"
                                  FontFamily="Consolas,Menlo,monospace" FontSize="12" Text="{Binding SqlPreview}" />

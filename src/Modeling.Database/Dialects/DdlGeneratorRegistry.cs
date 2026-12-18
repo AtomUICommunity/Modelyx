@@ -12,6 +12,7 @@ namespace Modeling.Database.Dialects;
 /// </summary>
 public sealed class DdlGeneratorRegistry
 {
+    private readonly IModelValidator _validator;
     private readonly Dictionary<DatabaseDialectKind, BaseDialectDdlGenerator> _generators;
 
     /// <summary>
@@ -21,6 +22,7 @@ public sealed class DdlGeneratorRegistry
     public DdlGeneratorRegistry(IModelValidator validator)
     {
         ArgumentNullException.ThrowIfNull(validator);
+        _validator = validator;
         _generators = new Dictionary<DatabaseDialectKind, BaseDialectDdlGenerator>
         {
             [DatabaseDialectKind.SqlServer] = new SqlServerDdlGenerator(validator),
@@ -42,8 +44,18 @@ public sealed class DdlGeneratorRegistry
     /// <exception cref="NotSupportedException">当请求的方言尚未注册适配器时抛出。</exception>
     public IDdlGenerator GetGenerator(DatabaseDialectKind dialect) => Resolve(dialect);
 
+    /// <summary>工作台脚本预览独立使用文件排版，数据库执行仍使用原有生成器。</summary>
+    public IDdlGenerator GetPreviewGenerator(DatabaseDialectKind dialect) =>
+        dialect == DatabaseDialectKind.SqlServer ? new SqlServerDdlGenerator(_validator, new()) : Resolve(dialect);
+
     /// <summary>生成实际待写入的脚本。模型检查由工作台按当前规则和对象执行，此处始终检查方言能否完整输出所选定义。</summary>
     public DatabaseScriptResult GenerateScript(ModelDocument document) => Resolve(document.TargetDialect).GenerateScript(document);
+
+    /// <summary>每次文件生成单独使用选定的排版，避免影响其他文档或数据库执行。</summary>
+    public DatabaseScriptResult GenerateScript(ModelDocument document, SqlServerScriptOptions options) =>
+        document.TargetDialect == DatabaseDialectKind.SqlServer
+            ? new SqlServerDdlGenerator(_validator, options).GenerateScript(document)
+            : GenerateScript(document);
 
     /// <summary>使用同一方言和配置将物理列渲染为数据库类型，供原生 PDM 交换使用。</summary>
     public string FormatColumnType(DatabaseDialectKind dialect, Column column, DbmsProfile? profile = null)

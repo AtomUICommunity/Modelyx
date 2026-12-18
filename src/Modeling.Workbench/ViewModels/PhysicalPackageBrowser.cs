@@ -45,7 +45,7 @@ internal sealed class PhysicalPackageBrowser(PhysicalPackageIndex index, Browser
                 _ => ("外键引用", "#52C41A")
             };
             var folder = new BrowserTreeNodeViewModel("Folder", $"{key.Owner}|{key.Badge}", $"{title} ({children.Count})",
-                "", key.Badge, color, isExpanded: keyword.Length > 0 || key.Badge == "PDM");
+                "", key.Badge, color, isExpanded: keyword.Length > 0);
             foreach (var child in children) folder.Children.Add(child);
             Scope(key.Owner).Children.Add(folder);
         }

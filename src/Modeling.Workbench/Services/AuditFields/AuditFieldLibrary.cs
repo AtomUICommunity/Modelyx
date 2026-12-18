@@ -63,7 +63,7 @@ public sealed class AuditFieldLibrary(IAuditFieldStore store)
         {
             if (field is null || string.IsNullOrWhiteSpace(field.Id) || !ids.Add(field.Id))
                 throw new InvalidDataException("审计字段缺少唯一标识或标识重复。");
-            physical.Add(new(field.Name, field.Code, field.Type, field.IsNullable, Length: field.Length));
+            physical.Add(new(field.Name, field.Code, field.Type, field.IsNullable, Length: field.Length, RawDataType: field.RawDataType, Precision: field.Precision, Scale: field.Scale));
         }
         if (new PhysicalAuditColumnOptions(null, null, physical).Validate() is { } error)
             throw new InvalidDataException(error);

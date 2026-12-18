@@ -126,9 +126,10 @@ public sealed class PostgreSqlDdlGenerator : BaseDialectDdlGenerator
             yield return new DdlStatement("Comment", $"表注释 {table.GetQualifiedCode()}", sql, table.Id);
         }
 
-        foreach (Column column in table.Columns.Where(c => !string.IsNullOrWhiteSpace(c.Comment)))
+        foreach (Column column in table.Columns)
         {
-            string sql = $"COMMENT ON COLUMN {FormatTableName(table)}.{QuoteIdentifier(column.Code)} IS '{EscapeSqlLiteral(column.Comment)}';";
+            if (ColumnDescription(column) is not { } description) continue;
+            string sql = $"COMMENT ON COLUMN {FormatTableName(table)}.{QuoteIdentifier(column.Code)} IS '{EscapeSqlLiteral(description)}';";
             yield return new DdlStatement("Comment", $"列注释 {table.GetQualifiedCode()}.{column.Code}", sql, table.Id);
         }
     }

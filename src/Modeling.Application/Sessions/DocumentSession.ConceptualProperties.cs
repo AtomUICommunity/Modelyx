@@ -37,6 +37,7 @@ public sealed partial class DocumentSession
             entity.Code = revised.Code;
             entity.DisplayName = revised.DisplayName;
             entity.Comment = revised.Comment;
+            entity.Generated = revised.Generated;
             entity.Attributes = revised.Attributes.Select(a => a.Clone()).ToList();
             foreach (var attribute in entity.Attributes)
             {

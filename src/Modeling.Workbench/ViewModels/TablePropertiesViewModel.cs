@@ -124,6 +124,8 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     /// <summary>指示是否已选中表级检查约束。</summary>
     public bool HasSelectedCheckConstraint => SelectedCheckConstraint is not null;
     /// <summary>单表实时 DDL SQL 预览文本（对应页签 6“SQL 预览”）。</summary>
+    public SqlServerScriptOptions PreviewFormat { get; } = new();
+    public bool IsSqlServerPreview => _session.Document.TargetDialect == DatabaseDialectKind.SqlServer;
     [ObservableProperty] private string _sqlPreview = string.Empty;
     /// <summary>列列表内的当前行。</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedColumn))] private TablePropertyColumnViewModel? _selectedColumn;
@@ -303,7 +305,10 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
             Tables = [previewTable],
             Triggers = Triggers.Select(t => t.ToTrigger(previewTable.Id)).ToList()
         };
-        SqlPreview = _ddlRegistry.GenerateScript(previewDoc).FullScript;
+        PreviewFormat.FilterSnapshot(previewDoc);
+        var result = _ddlRegistry.GenerateScript(previewDoc, PreviewFormat);
+        SqlPreview = string.IsNullOrWhiteSpace(result.FullScript)
+            ? string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.Message)) : result.FullScript;
     }
 
     /// <summary>应用后以新快照为基线重载草稿，保留当前行。</summary>
@@ -314,7 +319,7 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
         Columns.Clear();
         foreach (var column in _source.Columns)
         {
-            TablePropertyColumnViewModel row = new(column);
+            TablePropertyColumnViewModel row = new(column, _session.Document.TargetDialect);
             row.PropertyChanged += ColumnChanged;
             Columns.Add(row);
         }
@@ -324,7 +329,7 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     /// <summary>列单元格改变时更新应用按钮。</summary>
     private void ColumnChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (sender is TablePropertyColumnViewModel edited && e.PropertyName is nameof(edited.Name) or nameof(edited.Code) or nameof(edited.PhysicalType))
+        if (sender is TablePropertyColumnViewModel edited && e.PropertyName is nameof(edited.Name) or nameof(edited.Code) or nameof(edited.PhysicalType) or nameof(edited.DefaultType))
         {
             _bindings.Remove(edited.Id);
             if (edited == SelectedColumn) RefreshCandidates();
@@ -373,7 +378,7 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
         do { name = $"Column_{suffix++}"; }
         while (Columns.Any(c => string.Equals(c.Code, name, StringComparison.OrdinalIgnoreCase)
             || string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase)));
-        var row = new TablePropertyColumnViewModel(new Column { Code = name, DisplayName = name, LogicalType = LogicalDataType.Integer });
+        var row = new TablePropertyColumnViewModel(new Column { Code = name, DisplayName = name, LogicalType = LogicalDataType.Integer }, _session.Document.TargetDialect);
         row.PropertyChanged += ColumnChanged;
         int index = position == "Insert" && SelectedColumn is not null ? Columns.IndexOf(SelectedColumn) : Columns.Count;
         Columns.Insert(index, row);

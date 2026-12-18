@@ -1859,7 +1859,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [RelayCommand]
     private async Task ExportPdmXmlAsync()
     {
-        string xml = _pdmExporter.ExportToPdmXml(_session.Document);
+        string xml = _session.Document.Kind == ModelKind.Physical && _nativeBaseline?.Kind == ModelKind.Physical
+            ? BuildNativeExport(_session.Document).Xml : _pdmExporter.ExportToPdmXml(_session.Document);
         string suggested = $"{SanitizeFileName(_session.Document.DisplayName)}.pdm";
         (string FileName, string? LocalPath)? saved = await ExportTextFileAsync("导出物理模型 (.pdm)", suggested, "pdm", xml);
         if (IsFileMessageOpen) return;
@@ -2131,7 +2132,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [RelayCommand]
     private async Task ExportCdmXmlAsync()
     {
-        string xml = _multiFormatExporter.ExportCdmXml(_session.Document);
+        string xml = _session.Document.Kind == ModelKind.Conceptual && _nativeBaseline?.Kind == ModelKind.Conceptual
+            ? BuildNativeExport(_session.Document).Xml : _multiFormatExporter.ExportCdmXml(_session.Document);
         (string FileName, string? LocalPath)? saved = await _platformService.SaveTextFileAsync("导出概念模型 (.cdm)", $"{SanitizeFileName(_session.Document.DisplayName)}.cdm", "cdm", xml);
         StatusMessage = saved is null ? "已取消导出 .cdm。" : $"已导出 .cdm：{saved.Value.LocalPath ?? saved.Value.FileName}";
     }
@@ -2167,7 +2169,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [RelayCommand]
     private async Task ExportPrjXmlAsync()
     {
-        string xml = _multiFormatExporter.ExportPrjXml(_session.Document);
+        string xml = _session.Document.Kind == ModelKind.Project && _nativeBaseline?.Kind == ModelKind.Project
+            ? BuildNativeExport(_session.Document).Xml : _multiFormatExporter.ExportPrjXml(_session.Document);
         (string FileName, string? LocalPath)? saved = await _platformService.SaveTextFileAsync("导出项目模型 (.prj)", $"{SanitizeFileName(_session.Document.DisplayName)}.prj", "prj", xml);
         StatusMessage = saved is null ? "已取消导出 .prj。" : $"已导出 .prj：{saved.Value.LocalPath ?? saved.Value.FileName}";
     }
@@ -3140,8 +3143,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     private void TransformLogicalToPhysical()
     {
         if (!TryBeginModelEdit("转换为物理模型")) return;
-        _session.TransformLogicalToPhysical(_ldmToPdmTransformer);
-        Diagram? converted = _session.Document.Diagrams.FirstOrDefault(d => string.Equals(d.Name, "逻辑转换物理视图", StringComparison.Ordinal));
+        _session.TransformLogicalToPhysical(_ldmToPdmTransformer, ActiveDiagramId);
+        Diagram? converted = _session.Document.Diagrams.FirstOrDefault(d => d.Kind == DiagramKind.PhysicalEr && d.Id == _session.Document.DefaultDiagramId)
+            ?? _session.Document.Diagrams.FirstOrDefault(d => d.Name == "逻辑转换物理视图");
         if (converted is not null)
         {
             SwitchToDiagram(converted.Id);
@@ -3797,7 +3801,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                     ColumnId = col.Id,
                     Code = prefs.DisplayCodeInsteadOfName ? col.Code : col.DisplayName,
                     DisplayName = col.DisplayName,
-                    TypeSummary = prefs.ShowDataTypes ? FormatShortLogicalType(col) : string.Empty,
+                    TypeSummary = prefs.ShowDataTypes ? FormatShortLogicalType(col, CurrentDocument.TargetDialect) : string.Empty,
                     IsPrimaryKey = prefs.ShowKeys && table.IsPrimaryKeyColumn(col.Id),
                     IsForeignKey = prefs.ShowKeys && fkChildCols.Contains(col.Id),
                     IsNotNull = prefs.ShowNullability && !col.IsNullable
@@ -4403,7 +4407,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             {
                 if (!tableMatches && !MatchesKeyword(kw, col.DisplayName, col.Code)) continue;
                 bool isPk = table.IsPrimaryKeyColumn(col.Id);
-                tblNode.Children.Add(new BrowserTreeNodeViewModel("Column", $"{table.Id}|{col.Id}", col.Code, FormatShortLogicalType(col), isPk ? "PK" : "COL", isPk ? "#FAAD14" : "#64748B"));
+                tblNode.Children.Add(new BrowserTreeNodeViewModel("Column", $"{table.Id}|{col.Id}", col.Code, FormatShortLogicalType(col, doc.TargetDialect), isPk ? "PK" : "COL", isPk ? "#FAAD14" : "#64748B"));
             }
 
             foreach (TableKey key in table.Keys)
@@ -4718,7 +4722,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 Id = col.Id, DisplayName = col.DisplayName, Code = col.Code, LogicalType = col.LogicalType,
                 Length = col.Length, Precision = col.Precision, Scale = col.Scale, IsNullable = col.IsNullable,
                 IsIdentity = col.IsIdentity, IsPrimaryKey = isPk, DefaultValue = col.DefaultValue, Comment = col.Comment,
-                TypeBadge = FormatShortLogicalType(col), FlagsText = string.Join(" · ", flags)
+                TypeBadge = FormatShortLogicalType(col, CurrentDocument.TargetDialect), FlagsText = string.Join(" · ", flags)
             });
         }
 
@@ -4776,7 +4780,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
     private void RefreshOutputsAndDiagnostics()
     {
-        DdlGenerationPlan plan = _ddlRegistry.GetGenerator(_session.Document.TargetDialect).Generate(_session.Document);
+        DdlGenerationPlan plan = _ddlRegistry.GetPreviewGenerator(_session.Document.TargetDialect).Generate(_session.Document);
         DdlPreviewScript = plan.FullScript;
         GeneratedCodePreview = _codeGenerator.Generate(_session.Document, SelectedCodeLanguage);
         XsdPreviewText = _xsdGenerator.GenerateXsd(_session.Document);
@@ -4944,13 +4948,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         };
     }
 
-    private static string FormatShortLogicalType(Column col)
+    private static string FormatShortLogicalType(Column col, DatabaseDialectKind dialect)
     {
         if (!string.IsNullOrWhiteSpace(col.DialectTypeOverride))
         {
             return col.DialectTypeOverride;
         }
 
+        if (col.Format(dialect) is { } mapped) return mapped;
         return col.LogicalType switch
         {
             LogicalDataType.VarChar => $"VARCHAR({col.Length ?? 255})",

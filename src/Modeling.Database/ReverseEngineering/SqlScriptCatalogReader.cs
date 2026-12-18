@@ -16,6 +16,33 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
 {
     private const string IdentifierPattern = """(?:"(?:[^"]|"")*"|\[(?:[^\]]|\]\])*\]|`(?:[^`]|``)*`|[\p{L}\p{N}_$#@]+)""";
     private const string QualifiedTablePattern = IdentifierPattern + @"(?:\s*\.\s*" + IdentifierPattern + ")?";
+    [GeneratedRegex(@"\G[ \t]*go[ \t]*(?=[\r\n]|\z)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex GoLine();
+
+    // PowerDesigner 使用 USER/@CurrentUser，Modelyx 显式指定 SCHEMA。只读取 MS_Description。
+    [GeneratedRegex(@"\Gexec(?:ute)?\s+(?:sys\.)?sp_(?:add|update)extendedproperty\s+N?'MS_Description'\s*,\s*N?'(?<text>(?:''|[^'])*)'\s*,\s*N?'(?:user|schema)'\s*,\s*(?:@CurrentUser|N?'(?<schema>(?:''|[^'])*)')\s*,\s*N?'table'\s*,\s*N?'(?<table>(?:''|[^'])*)'(?:\s*,\s*N?'column'\s*,\s*N?'(?<col>(?:''|[^'])*)')?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ExtendedDescription();
+
+    private static void ReadExtendedProperties(string sql, Dictionary<string, Table> tables)
+    {
+        for (int i = 0; i < sql.Length; i++)
+        {
+            int end = FindQuotedEnd(sql, i);
+            if (end > i) { i = end; continue; }
+            if (sql[i] is not ('e' or 'E') || i > 0 && !char.IsWhiteSpace(sql[i - 1])) continue;
+            var match = ExtendedDescription().Match(sql, i);
+            if (!match.Success) continue;
+            i += match.Length - 1;
+            string Value(string key) => match.Groups[key].Value.Replace("''", "'", StringComparison.Ordinal);
+            bool qualified = match.Groups["schema"].Success;
+            if (!TryResolveTable(tables, qualified ? Value("schema") : "dbo", Value("table"), qualified, out var table)
+                || table == null) continue;
+            if (!match.Groups["col"].Success) table.Comment = Value("text");
+            else if (table.Columns.Find(c => c.Code.Equals(Value("col"), StringComparison.OrdinalIgnoreCase)) is { } col)
+                col.Comment = Value("text");
+        }
+    }
+
     private const string OrderedColumnPattern = IdentifierPattern + @"(?:\s+(?:ASC|DESC))?";
     private const string ColumnListPattern = OrderedColumnPattern + @"(?:\s*,\s*" + OrderedColumnPattern + ")*";
     private const string ForeignKeyPattern = @"(?:CONSTRAINT\s+(?<cname>" + IdentifierPattern + @")\s+)?FOREIGN\s+KEY\s*(?:(?<role>" + IdentifierPattern
@@ -54,7 +81,7 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
         }
 
         string cleaned = StripSqlComments(sqlScript);
-        List<string> statements = SplitStatements(cleaned);
+        List<string> statements = SplitStatements(cleaned, dialect == DatabaseDialectKind.SqlServer);
 
         Dictionary<string, Table> tableLookup = new(StringComparer.OrdinalIgnoreCase);
         List<string> inlineReferences = [];
@@ -114,6 +141,9 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
                 ParseAlterTableForeignKey(alterFkMatch, dialect, tableLookup, snapshot);
                 continue;
             }
+
+            if (dialect == DatabaseDialectKind.SqlServer)
+                ReadExtendedProperties(stmt, tableLookup);
 
             Match commentMatch = CommentStatementRegex().Match(stmt);
             if (commentMatch.Success)
@@ -233,6 +263,21 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
         string rest = colMatch.Groups["rest"].Value;
 
         (LogicalDataType logicalType, int? length, int? precision, int? scale) = MapSqlTypeToLogical(rawType, typeArgs, dialect);
+        string? family = null;
+        bool numeric = false;
+        if (dialect == DatabaseDialectKind.SqlServer)
+        {
+            string type = rawType.ToUpperInvariant();
+            numeric = type == "NUMERIC";
+            if ((numeric || type == "DECIMAL") && !typeArgs.Contains(',')) scale = null;
+            if (type == "DATETIME") family = "DT";
+            if (typeArgs.Equals("MAX", StringComparison.OrdinalIgnoreCase))
+            {
+                family = type switch { "VARCHAR" => "VAMAX", "NVARCHAR" => "VMBTMAX", "VARBINARY" => "VBINMAX", _ => null };
+                if (family != null) length = null;
+                if (family == "VMBTMAX") logicalType = LogicalDataType.NVarChar;
+            }
+        }
         string columnSyntax = SqlStringRegex().Replace(rest, match => new string(' ', match.Length));
         bool isNotNull = Regex.IsMatch(columnSyntax, @"\bNOT\s+NULL\b", RegexOptions.IgnoreCase);
         bool isInlinePrimary = Regex.IsMatch(columnSyntax, @"\bPRIMARY\s+KEY\b", RegexOptions.IgnoreCase);
@@ -262,6 +307,8 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
             Length = length,
             Precision = precision,
             Scale = scale,
+            PreferNumeric = numeric,
+            ConceptualType = family,
             IsNullable = !isNotNull && !isInlinePrimary,
             IsIdentity = isIdentity,
             DefaultValue = defaultValue
@@ -601,7 +648,7 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
     /// </summary>
     /// <param name="sql">去注释后的 SQL 文本。</param>
     /// <returns>语句集合。</returns>
-    private static List<string> SplitStatements(string sql)
+    private static List<string> SplitStatements(string sql, bool splitBatches)
     {
         List<string> results = [];
         int start = 0;
@@ -612,6 +659,14 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
             if (quotedEnd > i)
             {
                 i = quotedEnd;
+            }
+            else if (splitBatches && (i == 0 || sql[i - 1] is '\n' or '\r')
+                     && (sql[i] is 'g' or 'G' or ' ' or '\t') && GoLine().Match(sql, i) is { Success: true } batch)
+            {
+                var part = sql[start..i].Trim();
+                if (part.Length > 0) results.Add(part);
+                start = i + batch.Length;
+                i = start - 1;
             }
             else if (sql[i] == ';')
             {

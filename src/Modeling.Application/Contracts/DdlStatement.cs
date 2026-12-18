@@ -46,4 +46,7 @@ public sealed class DdlStatement
     /// 获取或设置生成该语句的模型对象稳定标识。
     /// </summary>
     public string? TargetObjectId { get; set; }
+
+    /// <summary>用于脚本分段标题的物理对象名称。</summary>
+    public string? ObjectName { get; set; }
 }

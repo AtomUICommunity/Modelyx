@@ -13,9 +13,9 @@ public sealed record PhysicalAuditColumnOptions(string? CreatedCode, string? Upd
     private IEnumerable<PhysicalAuditField> SelectedFields()
     {
         if (CreatedCode is not null)
-            yield return new("创建日期", CreatedCode, LogicalDataType.DateTime, false, "由写入方在新增记录时填写。");
+            yield return new("创建日期", CreatedCode, LogicalDataType.DateTime, false);
         if (UpdatedCode is not null)
-            yield return new("最后修改日期", UpdatedCode, LogicalDataType.DateTime, true, "由写入方在修改记录时填写。");
+            yield return new("最后修改日期", UpdatedCode, LogicalDataType.DateTime, true);
         if (CustomFields is not null)
             foreach (var field in CustomFields) yield return field;
     }
@@ -30,25 +30,29 @@ public sealed record PhysicalAuditColumnOptions(string? CreatedCode, string? Upd
             if (string.IsNullOrWhiteSpace(field.Code)) return $"请填写“{field.Name}”的字段代码。";
             if (!codes.Add(field.Code.Trim())) return $"审计字段代码“{field.Code.Trim()}”重复。";
             if (!Enum.IsDefined(field.Type)) return $"“{field.Name}”的数据类型无效。";
-            if (field.Length is not null && (field.Length <= 0 || field.Type is not (LogicalDataType.Char or LogicalDataType.VarChar or LogicalDataType.NVarChar)))
-                return $"“{field.Name}”仅能为字符串设置正整数长度。";
+            if (field.Length is not null && (field.Length <= 0 || field.Type is not (LogicalDataType.Char or LogicalDataType.VarChar or LogicalDataType.NVarChar or LogicalDataType.Binary or LogicalDataType.Text)))
+                return $"“{field.Name}”的类型不支持此长度。";
+            if (field.Precision <= 0 || field.Scale < 0 || field.Scale > field.Precision)
+                return $"“{field.Name}”的精度或小数位无效。";
         }
         return null;
     }
 
     /// <summary>在已完成关系迁移及继承转换的表上补齐缺少的列，保留已有同名列的类型、约束和标识。</summary>
-    internal void ApplyTo(Table table)
+    public void ApplyTo(Table table, DatabaseDialectKind dialect)
     {
         foreach (var field in SelectedFields())
         {
             string normalized = field.Code.Trim();
             if (table.Columns.Any(c => string.Equals(c.Code, normalized, StringComparison.OrdinalIgnoreCase))) continue;
-            table.Columns.Add(new Column
+            var column = new Column
             {
                 Code = normalized, DisplayName = field.Name.Trim(), LogicalType = field.Type,
-                Length = field.Type is LogicalDataType.Char or LogicalDataType.NVarChar or LogicalDataType.VarChar ? field.Length ?? 64 : null,
                 IsNullable = field.IsNullable, Comment = field.Comment
-            });
+            };
+            int? length = field.Length ?? (field.Type is LogicalDataType.Char or LogicalDataType.NVarChar or LogicalDataType.VarChar ? 64 : (int?)null);
+            column.ApplyStandardType(field.Type, field.RawDataType, length, field.Precision, field.Scale, dialect);
+            table.Columns.Add(column);
         }
     }
 }

@@ -11,6 +11,20 @@ namespace Modeling.ModelXml.Parsing;
 /// <summary>读写概念及逻辑 ER 图纸、实体符号、继承枢纽和按符号实例绑定的连线。</summary>
 internal static class ErDiagramXml
 {
+    internal static void ReadNotes(IEnumerable<XElement> symbols, Diagram diagram)
+    {
+        var origin = diagram.PageOrigin ?? new DiagramPoint();
+        foreach (var symbol in symbols.Where(s => s.Name == O + "NoteSymbol"))
+        {
+            var (x, y, width, height) = PdmTwoPassImporter.ParsePdmRect(Text(symbol, "Rect"), 0, 0);
+            diagram.Annotations.Add(new DiagramAnnotation
+            {
+                Text = Text(symbol, "Text") ?? string.Empty, X = origin.X + x, Y = origin.Y + y,
+                Width = width, Height = height
+            });
+        }
+    }
+
     private static readonly XNamespace O = PdmXmlNamespaces.ObjectNs;
     private static readonly XNamespace C = PdmXmlNamespaces.CollectionNs;
     private static readonly XNamespace A = PdmXmlNamespaces.AttributeNs;
@@ -69,6 +83,7 @@ internal static class ErDiagramXml
             double minX = nodes.Count == 0 ? 0 : nodes.Values.Min(n => n.X);
             double minY = nodes.Count == 0 ? 0 : nodes.Values.Min(n => n.Y);
             diagram.PageOrigin = new DiagramPoint(60 - minX, 60 - minY);
+            ReadNotes(symbols, diagram);
             foreach (DiagramNodeSymbol node in nodes.Values)
             {
                 node.X += diagram.PageOrigin.X;
@@ -130,11 +145,11 @@ internal static class ErDiagramXml
             }
             if (conceptual)
                 document.ConceptualInheritances.Add(new ConceptualInheritance { Id = id, Name = name, ParentEntityId = parent,
-                    ChildEntityIds = children, IsComplete = Text(obj, "BaseLogicalInheritance.Complete") == "1",
+                    InheritAll = Text(obj, "InheritAll") != "0", ChildEntityIds = children, IsComplete = Text(obj, "BaseLogicalInheritance.Complete") == "1",
                     IsMutuallyExclusive = Text(obj, "MutuallyExclusive") != "0" });
             else
                 document.LogicalInheritances.Add(new LogicalInheritance { Id = id, SourceObjectId = Text(obj, "ObjectID"),
-                    Name = name, ParentEntityId = parent, ChildEntityIds = children });
+                    Name = name, ParentEntityId = parent, InheritAll = Text(obj, "InheritAll") != "0", ChildEntityIds = children });
         }
         return ids;
     }
@@ -149,8 +164,8 @@ internal static class ErDiagramXml
         var inheritanceCollection = new XElement(C + "Inheritances");
         var linkCollection = new XElement(C + "InheritanceLinks");
         var inheritances = conceptual
-            ? document.ConceptualInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, Complete: (bool?)i.IsComplete, Exclusive: (bool?)i.IsMutuallyExclusive))
-            : document.LogicalInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, Complete: (bool?)null, Exclusive: (bool?)null));
+            ? document.ConceptualInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, i.InheritAll, Complete: (bool?)i.IsComplete, Exclusive: (bool?)i.IsMutuallyExclusive))
+            : document.LogicalInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, i.InheritAll, Complete: (bool?)null, Exclusive: (bool?)null));
         foreach (var inheritance in inheritances)
         {
             if (!entityIds.TryGetValue(inheritance.ParentEntityId, out string? parent)) continue;
@@ -159,6 +174,7 @@ internal static class ErDiagramXml
             inheritanceCollection.Add(new XElement(O + "Inheritance", new XAttribute("Id", hubId),
                 new XElement(A + "ObjectID", PdmXmlExporter.FormatObjectId(inheritance.Id)), new XElement(A + "Name", inheritance.Name),
                 new XElement(A + "Code", inheritance.Name),
+                inheritance.InheritAll ? null : new XElement(A + "InheritAll", 0),
                 inheritance.Complete is bool complete ? new XElement(A + "BaseLogicalInheritance.Complete", complete ? 1 : 0) : null,
                 inheritance.Exclusive is bool exclusive ? new XElement(A + "MutuallyExclusive", exclusive ? 1 : 0) : null, Ref("ParentEntity","Entity",parent)));
             foreach (string child in inheritance.ChildEntityIds)
@@ -179,6 +195,10 @@ internal static class ErDiagramXml
             if (!diagrams.HasElements) yield return Ref("DefaultDiagram", diagramType, diagramId);
             var origin = diagram.PageOrigin ?? new DiagramPoint();
             var symbols = new XElement(C + "Symbols");
+            foreach (var note in diagram.Annotations.Where(n => n.Kind == DiagramAnnotationKind.Note))
+                symbols.Add(new XElement(O + "NoteSymbol", new XAttribute("Id", Next()),
+                    new XElement(A + "Text", note.Text),
+                    new XElement(A + "Rect", $"({Point(note.X,note.Y + note.Height)},{Point(note.X + note.Width,note.Y)})")));
             List<XElement> nodeDefinitions = [];
             Dictionary<string,(DiagramNodeSymbol Node,string Id,string Type)> nodes = new(StringComparer.Ordinal);
             foreach (DiagramNodeSymbol node in diagram.NodeSymbols)

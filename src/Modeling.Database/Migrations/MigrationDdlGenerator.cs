@@ -1,6 +1,7 @@
 using System.Text;
 using Modeling.Application.Contracts;
 using Modeling.Application.Diff;
+using Modeling.Database.Dialects;
 using Modeling.Domain.Documents;
 using Modeling.Domain.Physical;
 using Modeling.Domain.Shared;
@@ -180,7 +181,7 @@ public sealed class MigrationDdlGenerator : IMigrationDdlGenerator
     {
         return dialect switch
         {
-            DatabaseDialectKind.SqlServer => $"[{id}]",
+            DatabaseDialectKind.SqlServer => SqlServerIdentifier.Format(id),
             DatabaseDialectKind.MySql => $"`{id}`",
             _ => $"\"{id}\""
         };
@@ -197,6 +198,7 @@ public sealed class MigrationDdlGenerator : IMigrationDdlGenerator
             return col.DialectTypeOverride;
         }
 
+        if (col.Format(dialect) is { } mapped) return mapped;
         return (dialect, col.LogicalType) switch
         {
             (DatabaseDialectKind.Oracle, LogicalDataType.VarChar) => $"VARCHAR2({col.Length ?? 255})",

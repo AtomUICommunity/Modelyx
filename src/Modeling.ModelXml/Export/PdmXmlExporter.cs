@@ -187,7 +187,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                         new XElement(a + "Code", col.Code),
                         new XElement(a + "DataType", FormatPhysicalType(col, document.TargetDialect, profile)));
                     AddTypeParameters(colEl, col.Length, col.Precision, col.Scale);
-                    bool preserveType = !string.IsNullOrWhiteSpace(col.DialectTypeOverride) || profile?.TypeMappings.Any(m =>
+                    bool preserveType = col.Format(document.TargetDialect) != null || !string.IsNullOrWhiteSpace(col.DialectTypeOverride) || profile?.TypeMappings.Any(m =>
                         m.LogicalType == col.LogicalType && !string.IsNullOrWhiteSpace(m.PhysicalTypeTemplate)) == true;
                     new PdmPhysicalTypeHint(col.LogicalType, col.Length, col.Precision, col.Scale, preserveType).Write(colEl, document.TargetDialect);
                     if (!string.IsNullOrWhiteSpace(col.ComputedExpression))
@@ -282,6 +282,8 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                             new XElement(a + "ObjectID", FormatObjectId(index.Id)),
                             new XElement(a + "Name", index.Name), new XElement(a + "Code", index.Name),
                             new XElement(a + "Unique", index.IsUnique ? 1 : 0),
+                            index.LinkedKeyId != null && keyXmlIds.TryGetValue(index.LinkedKeyId, out var linkedKey)
+                                ? new XElement(c + "LinkedObject", new XElement(o + "Key", new XAttribute("Ref", linkedKey))) : null,
                             string.IsNullOrWhiteSpace(index.Comment) ? null : new XElement(a + "Comment", index.Comment), columns));
                     }
                     tblEl.Add(indexes);
@@ -347,7 +349,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                     }
                 }
 
-                refEl.Add(joinsCol);
+                if (!fk.UnmappedReference || joinsCol.HasElements) refEl.Add(joinsCol);
                 CollectionFor(fk.PackageId, "References").Add(refEl);
             }
 
@@ -357,12 +359,24 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
         List<Diagram> physicalDiagrams = document.Diagrams.Where(d => d.Kind == DiagramKind.PhysicalEr).ToList();
         if (physicalDiagrams.Count > 0)
         {
+            var defaultDiagram = physicalDiagrams.FirstOrDefault(d => d.Id == document.DefaultDiagramId) ?? physicalDiagrams[0];
             foreach (Diagram diagram in physicalDiagrams)
             {
                 XElement symbolsCol = new(c + "Symbols");
                 Dictionary<string, string> symXmlIds = new(StringComparer.Ordinal);
                 Dictionary<string, TableSymbol> diagramSymbols = new(StringComparer.Ordinal);
                 DiagramPoint origin = diagram.PageOrigin ?? new DiagramPoint();
+
+                foreach (var note in diagram.Annotations.Where(n => n.Kind == DiagramAnnotationKind.Note))
+                {
+                    double x = Math.Round((note.X - origin.X) / PdmCoordinateScale);
+                    double y = Math.Round((origin.Y - note.Y) / PdmCoordinateScale);
+                    double right = Math.Round((note.X + note.Width - origin.X) / PdmCoordinateScale);
+                    double bottom = Math.Round((origin.Y - note.Y - note.Height) / PdmCoordinateScale);
+                    symbolsCol.Add(new XElement(o + "NoteSymbol", new XAttribute("Id", NextId()),
+                        new XElement(a + "Text", note.Text),
+                        new XElement(a + "Rect", FormattableString.Invariant($"(({x},{bottom}),({right},{y}))"))));
+                }
 
                 foreach (TableSymbol sym in diagram.TableSymbols)
                 {
@@ -437,7 +451,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                 ErRelationshipNotationXml.Write(definition, diagram);
                 definition.Add(symbolsCol);
                 CollectionFor(packageIndex.Resolve(diagram.PackageId, diagram.PackageName)?.Id, "PhysicalDiagrams").Add(definition);
-                if (diagram == physicalDiagrams[0]) modelElement.Add(new XElement(c + "DefaultDiagram",
+                if (diagram == defaultDiagram) modelElement.Add(new XElement(c + "DefaultDiagram",
                     new XElement(o + "PhysicalDiagram", new XAttribute("Ref", diagramXmlId))));
             }
         }
@@ -588,7 +602,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
     private string FormatPhysicalType(Column column, DatabaseDialectKind dialect, DbmsProfile? profile)
     {
         string type = _types.FormatColumnType(dialect, column, profile);
-        if (!string.IsNullOrWhiteSpace(column.DialectTypeOverride) || profile?.TypeMappings.Any(m =>
+        if (type.StartsWith('[') || !string.IsNullOrWhiteSpace(column.DialectTypeOverride) || profile?.TypeMappings.Any(m =>
             m.LogicalType == column.LogicalType && !string.IsNullOrWhiteSpace(m.PhysicalTypeTemplate)) == true) return type;
         // SQL Anywhere 原生 PDM 用 numeric(p) 表示显式零位小数，用 long varchar 表示无界长文本。
         if (dialect == DatabaseDialectKind.SqlAnywhere)

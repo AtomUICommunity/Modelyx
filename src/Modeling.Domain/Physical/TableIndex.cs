@@ -17,8 +17,14 @@ public sealed class TableIndex
     /// </summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>源模型中没有列定义的占位对象，补齐列后可正常生成。</summary>
+    public bool IsSourcePlaceholder { get; set; }
+
     /// <summary>自动索引来源，用于再次转换时按外键更新，避免覆盖手工索引。</summary>
     public string? GeneratedForForeignKeyId { get; set; }
+
+    /// <summary>PowerDesigner 为键约束维护的物理索引。</summary>
+    public string? LinkedKeyId { get; set; }
 
     /// <summary>
     /// 获取或设置索引名称（例如 <c>IX_Orders_CustomerId_CreatedAt</c>）。
@@ -59,7 +65,9 @@ public sealed class TableIndex
         return new TableIndex
         {
             Id = Id,
+            IsSourcePlaceholder = IsSourcePlaceholder,
             GeneratedForForeignKeyId = GeneratedForForeignKeyId,
+            LinkedKeyId = LinkedKeyId,
             Name = Name,
             IsUnique = IsUnique,
             Columns = Columns.Select(column => column.Clone()).ToList(),

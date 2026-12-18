@@ -151,7 +151,7 @@ public sealed partial class WorkbenchViewModel
             if (AuditLibraryBusy || IsAuditFieldLibraryOpen) return;
             var auditColumns = new PhysicalAuditColumnOptions(null, null,
                 GenerationAuditFields.Where(row => row.IsSelected).Select(row => row.ToDefinition())
-                    .Select(f => new PhysicalAuditField(f.Name, f.Code, f.Type, f.IsNullable, Length: f.Length)).ToList());
+                    .Select(f => new PhysicalAuditField(f.Name, f.Code, f.Type, f.IsNullable, Length: f.Length, RawDataType: f.RawDataType, Precision: f.Precision, Scale: f.Scale)).ToList());
             if (auditColumns.Validate() is { } error)
             {
                 ModelGenerationError = error;
@@ -172,7 +172,9 @@ public sealed partial class WorkbenchViewModel
                     if (target is null || !IsModelGenerationOpen || !ReferenceEquals(source, CurrentDocument)) return;
                 }
 
-                ModelDocument standalonePdm = GeneratePhysicalDocument(source, target?.CurrentDocument, overrideInh, auditColumns);
+                ModelDocument standalonePdm;
+                try { standalonePdm = GeneratePhysicalDocument(source, target?.CurrentDocument, overrideInh, auditColumns); }
+                catch (InvalidOperationException ex) { ModelGenerationError = ex.Message; return; }
                 if (target is not null)
                 {
                     PreviewPdmUpdate(target, standalonePdm);
@@ -183,11 +185,12 @@ public sealed partial class WorkbenchViewModel
                 standalonePdm.Kind = ModelKind.Physical;
                 standalonePdm.DisplayName = targetName;
                 standalonePdm.Diagrams.RemoveAll(d => d.Kind != DiagramKind.PhysicalEr);
-                Diagram? pdmDiag = standalonePdm.Diagrams.FirstOrDefault(d => string.Equals(d.Name, "逻辑转换物理视图", StringComparison.Ordinal))
+                Diagram? pdmDiag = standalonePdm.Diagrams.FirstOrDefault(d => d.Id == standalonePdm.DefaultDiagramId)
                     ?? standalonePdm.Diagrams.FirstOrDefault();
+                bool useFallback = pdmDiag?.Name == "逻辑转换物理视图" && standalonePdm.Diagrams.Count == 1;
                 if (pdmDiag is not null)
                 {
-                    pdmDiag.Name = $"{targetName} 物理图";
+                    if (useFallback) pdmDiag.Name = $"{targetName} 物理图";
                     standalonePdm.DefaultDiagramId = pdmDiag.Id;
                 }
 
@@ -197,7 +200,7 @@ public sealed partial class WorkbenchViewModel
                 if (Workspace.ActiveDocument is { } pdmTarget) Workspace.RegisterTargetModelLink(this, pdmTarget);
                 if (ModelGenerationAutoLayout && Workspace.ActiveDocument is { } newVm)
                 {
-                    newVm.AutoLayoutActiveDiagramCommand.Execute(null);
+                    if (useFallback) newVm.AutoLayoutActiveDiagramCommand.Execute(null);
                     newVm.FitAllCanvasCommand.Execute(null);
                     newVm.StatusMessage = $"已从「{source.DisplayName}」一键生成物理模型「{targetName}」（{standalonePdm.Tables.Count} 张表，{standalonePdm.ForeignKeys.Count} 条外键，方言 {ModelGenerationDialect}）。";
                 }
@@ -210,15 +213,20 @@ public sealed partial class WorkbenchViewModel
                     PhysicalDatabaseTarget.Change(doc, ModelGenerationDialect);
                     ModelDocument step1 = doc.ConceptualEntities.Count > 0 ? _cdmToLdmTransformer.Transform(doc) : doc.Clone();
                     LogicalToPhysicalTransformer pdmTransformer = _ldmToPdmTransformer as LogicalToPhysicalTransformer ?? new LogicalToPhysicalTransformer();
+                    step1.DefaultDiagramId = ActiveDiagramId;
                     ModelDocument step2 = pdmTransformer.Transform(step1, overrideInh, auditColumns);
                     CopyTransformedState(doc, step2);
                 });
 
                 IsModelGenerationOpen = false;
-                Diagram? pdmDiag = _session.Document.Diagrams.FirstOrDefault(d => string.Equals(d.Name, "逻辑转换物理视图", StringComparison.Ordinal))
+                Diagram? pdmDiag = _session.Document.Diagrams.FirstOrDefault(d => d.Id == _session.Document.DefaultDiagramId && d.Kind == DiagramKind.PhysicalEr)
                     ?? _session.Document.Diagrams.FirstOrDefault(d => d.Kind == DiagramKind.PhysicalEr);
                 if (pdmDiag is not null) SwitchToDiagram(pdmDiag.Id);
-                if (ModelGenerationAutoLayout) AutoLayoutActiveDiagram();
+                if (ModelGenerationAutoLayout)
+                {
+                    if (pdmDiag?.Name == "逻辑转换物理视图") AutoLayoutActiveDiagram();
+                    FitAllCanvasCommand.Execute(null);
+                }
                 StatusMessage = $"已在当前工作区同步生成物理模型（{_session.Document.Tables.Count} 张表，{_session.Document.ForeignKeys.Count} 条外键）。";
             }
 
@@ -323,5 +331,6 @@ public sealed partial class WorkbenchViewModel
         target.Tables = source.Tables;
         target.ForeignKeys = source.ForeignKeys;
         target.Diagrams = source.Diagrams;
+        target.DefaultDiagramId = source.DefaultDiagramId;
     }
 }

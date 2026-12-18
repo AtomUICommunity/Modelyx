@@ -377,7 +377,7 @@ public sealed partial class ModelValidator : IModelValidator
         }
 
         bool identityTypeAccepted = column.LogicalType is LogicalDataType.Integer or LogicalDataType.BigInteger or LogicalDataType.SmallInteger
-            || (sqlAnywhere && column.LogicalType == LogicalDataType.Decimal && column.Scale is null or 0);
+            || ((sqlAnywhere || dialect == DatabaseDialectKind.SqlServer) && column.LogicalType == LogicalDataType.Decimal && column.Scale is null or 0);
         if (column.IsIdentity && !identityTypeAccepted)
         {
             diagnostics.Add(new ModelDiagnostic(
@@ -386,7 +386,7 @@ public sealed partial class ModelValidator : IModelValidator
                 $"列“{location}”的逻辑类型 {column.LogicalType} 无法在目标方言中用作自增列。",
                 column.Id,
                 location,
-                sqlAnywhere ? "请为自增列使用整数或小数位为零的定点数。" : "仅 Integer、BigInteger 或 SmallInteger 列允许启用自增。"));
+                sqlAnywhere || dialect == DatabaseDialectKind.SqlServer ? "请为自增列使用整数或小数位为零的定点数。" : "仅 Integer、BigInteger 或 SmallInteger 列允许启用自增。"));
         }
     }
 
@@ -453,6 +453,12 @@ public sealed partial class ModelValidator : IModelValidator
             }
 
             // 外键目标键必须存在于父表且具备唯一性（主键、唯一约束或父表唯一索引）
+            if (fk.UnmappedReference && fk.ColumnPairs.Count == 0 && string.IsNullOrEmpty(fk.TargetKeyId))
+            {
+                diagnostics.Add(new("MDL025", DiagnosticSeverity.Warning, $"引用“{fkLabel}”没有连接列，仅保留图纸关系，未生成外键。", fk.Id));
+                continue;
+            }
+
             TableKey? targetKey = parentTable?.Keys.FirstOrDefault(key => string.Equals(key.Id, fk.TargetKeyId, StringComparison.Ordinal));
             TableIndex? targetUniqueIndex = targetKey is null && !string.IsNullOrWhiteSpace(fk.TargetIndexId)
                 ? parentTable?.Indexes.FirstOrDefault(idx => string.Equals(idx.Id, fk.TargetIndexId, StringComparison.Ordinal) && idx.IsUnique)
