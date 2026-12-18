@@ -1,0 +1,17 @@
+{
+  "repository": "AtomUICommunity/Modelyx",
+  "product": "Modelyx",
+  "initial": "1.0.0",
+  "required": [
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-win-x64\\.zip",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-win-x64\\.msi",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-osx-x64\\.zip",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-osx-arm64\\.zip",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-linux-x64\\.zip",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-linux-x64\\.deb",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-linux-arm64\\.zip",
+    "Modelyx-Desktop-\\d+\\.\\d+\\.\\d+-linux-arm64\\.deb",
+    "Modelyx-Browser-\\d+\\.\\d+\\.\\d+-wasm\\.zip"
+  ],
+  "versioned_hash": true
+}
