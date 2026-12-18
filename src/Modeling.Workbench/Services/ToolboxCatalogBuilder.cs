@@ -111,7 +111,7 @@ public static class ToolboxCatalogBuilder
         [
             Item(CanvasToolMode.PlaceFileObject, "文件对象", "放置外部规范或文档附件符号 (File Object)", IconFileObject, "#722ED1", activeTool),
             Item(CanvasToolMode.PlaceNote, "注释便签", "点击画布放置黄色便签注释 (Note)", IconNote, "#FAAD14", activeTool),
-            Item(CanvasToolMode.ConnectNoteLink, "批注连线", "拖拽连接便签与任意表/节点 (Note Link)", IconNoteLink, "#FA8C16", activeTool),
+            Item(CanvasToolMode.ConnectNoteLink, "批注连线", "拖拽连接便签与表、节点或关系连线 (Note Link)", IconNoteLink, "#FA8C16", activeTool),
             Item(CanvasToolMode.PlaceTitle, "标题块", "放置图纸元数据标题块 (Title)", IconTitle, "#2F54EB", activeTool),
             Item(CanvasToolMode.PlaceText, "自由文本", "放置自由文字说明 (Text)", IconText, "#595959", activeTool),
             Item(CanvasToolMode.PlaceLine, "直线", "放置自由矢量直线 (Line)", IconLine, "#262626", activeTool),

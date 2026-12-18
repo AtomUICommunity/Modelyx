@@ -456,7 +456,7 @@ public sealed partial class DocumentSession
     /// 删除指定物理表并级联清理其关联外键与各图纸中的图形符号，整体作为一条可撤销命令记录。
     /// </summary>
     /// <param name="tableId">待删除表的稳定标识。</param>
-    public void DeleteTable(string tableId)
+    public void DeleteTable(string tableId, bool deleteSharedNotes = false)
     {
         Table? existing = Document.FindTable(tableId);
         if (existing is null)
@@ -484,10 +484,12 @@ public sealed partial class DocumentSession
                     .ToHashSet(StringComparer.Ordinal);
 
                 diagram.TableSymbols.RemoveAll(sym => removedSymbolIds.Contains(sym.Id));
-                diagram.ForeignKeySymbols.RemoveAll(sym =>
-                    removedFkIds.Contains(sym.ForeignKeyId)
-                    || removedSymbolIds.Contains(sym.SourceTableSymbolId)
-                    || removedSymbolIds.Contains(sym.TargetTableSymbolId));
+                var connections = diagram.ForeignKeySymbols.Where(sym => removedFkIds.Contains(sym.ForeignKeyId)
+                    || removedSymbolIds.Contains(sym.SourceTableSymbolId) || removedSymbolIds.Contains(sym.TargetTableSymbolId))
+                    .Select(sym => sym.Id).ToHashSet();
+                diagram.ForeignKeySymbols.RemoveAll(sym => connections.Contains(sym.Id));
+                RemoveConnectionNotes(diagram, connections, deleteSharedNotes);
+                diagram.NoteLinks.RemoveAll(l => removedSymbolIds.Contains(l.SourceId) || removedSymbolIds.Contains(l.TargetId));
             }
         });
     }
@@ -804,61 +806,43 @@ public sealed partial class DocumentSession
     /// 删除指定外键约束及其在全部图纸中的连线符号。
     /// </summary>
     /// <param name="foreignKeyId">待删除外键稳定标识。</param>
-    public void DeleteForeignKey(string foreignKeyId)
+    public void DeleteForeignKey(string foreignKeyId, bool deleteSharedNotes = false) =>
+        ExecuteEdit("删除外键", doc => RemoveForeignKey(doc, foreignKeyId, deleteSharedNotes));
+
+    private static void RemoveForeignKey(ModelDocument doc, string foreignKeyId, bool deleteSharedNotes)
     {
-        ExecuteEdit("删除外键", doc =>
+        doc.ForeignKeys.RemoveAll(f => f.Id == foreignKeyId);
+        foreach (var index in doc.Tables.SelectMany(t => t.Indexes).Where(i => i.GeneratedForForeignKeyId == foreignKeyId))
+            index.GeneratedForForeignKeyId = null;
+        foreach (var diagram in doc.Diagrams)
         {
-            doc.ForeignKeys.RemoveAll(f => string.Equals(f.Id, foreignKeyId, StringComparison.Ordinal));
-            foreach (Diagram diagram in doc.Diagrams)
-            {
-                var removed = diagram.ForeignKeySymbols.Where(s => s.ForeignKeyId == foreignKeyId).Select(s => s.Id).ToHashSet();
-                diagram.ForeignKeySymbols.RemoveAll(s => removed.Contains(s.Id));
-                RemoveConnectionNotes(diagram, removed);
-            }
-        });
+            var removed = diagram.ForeignKeySymbols.Where(s => s.ForeignKeyId == foreignKeyId).Select(s => s.Id).ToHashSet();
+            diagram.ForeignKeySymbols.RemoveAll(s => removed.Contains(s.Id));
+            RemoveConnectionNotes(diagram, removed, deleteSharedNotes);
+        }
     }
 
     /// <summary>按图符身份移除本图的一条连线。保留领域对象及其他图纸，所有改动共用一次撤销。</summary>
-    public void RemoveConnectionFromDiagram(string diagramId, string symbolId)
+    public void RemoveConnectionFromDiagram(string diagramId, string symbolId, bool deleteSharedNotes = false)
     {
         ExecuteEdit("仅从本图移除连线", document =>
         {
             var diagram = document.FindDiagram(diagramId) ?? throw new InvalidOperationException("图纸已关闭。");
             if (diagram.ForeignKeySymbols.RemoveAll(s => s.Id == symbolId) + diagram.EdgeSymbols.RemoveAll(s => s.Id == symbolId) == 0)
                 throw new InvalidOperationException("连线已不存在。");
-            RemoveConnectionNotes(diagram, [symbolId]);
+            RemoveConnectionNotes(diagram, [symbolId], deleteSharedNotes);
         });
     }
 
-    private static void RemoveConnectionNotes(Diagram diagram, HashSet<string> connections)
-    {
-        if (connections.Count == 0) return;
-
-        var candidates = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var link in diagram.NoteLinks)
-        {
-            if (connections.Contains(link.SourceId)) candidates.Add(link.TargetId);
-            if (connections.Contains(link.TargetId)) candidates.Add(link.SourceId);
-        }
-
-        diagram.NoteLinks.RemoveAll(link => connections.Contains(link.SourceId) || connections.Contains(link.TargetId));
-        foreach (var link in diagram.NoteLinks)
-        {
-            candidates.Remove(link.SourceId);
-            candidates.Remove(link.TargetId);
-        }
-        diagram.Annotations.RemoveAll(a => a.Kind == DiagramAnnotationKind.Note && candidates.Contains(a.Id));
-    }
-
     /// <summary>关系被删除时清理跨图投影。删除单个继承分支时仅匹配该子类。</summary>
-    private static void RemoveRelationSymbols(ModelDocument document, string relationId, string? child = null)
+    private static void RemoveRelationSymbols(ModelDocument document, string relationId, bool deleteSharedNotes, string? child = null)
     {
         foreach (var sheet in document.Diagrams)
         {
             var removed = sheet.EdgeSymbols.Where(e => e.ModelRelationId == relationId &&
                 (child is null || sheet.NodeSymbols.Any(n => n.Id == e.SourceNodeSymbolId && n.ModelObjectId == child)))
                 .Select(e => e.Id).ToHashSet();
-            RemoveConnectionNotes(sheet, removed);
+            RemoveConnectionNotes(sheet, removed, deleteSharedNotes);
             if (child is null)
             {
                 removed.UnionWith(sheet.NodeSymbols.Where(n => n.Kind == DiagramSymbolKind.InheritanceHub && n.ModelObjectId == relationId).Select(n => n.Id));
@@ -1030,7 +1014,7 @@ public sealed partial class DocumentSession
     /// </summary>
     /// <param name="diagramId">图纸稳定标识。</param>
     /// <param name="symbolId">待移除的图形符号稳定标识。</param>
-    public void RemoveSymbolFromDiagram(string diagramId, string symbolId)
+    public void RemoveSymbolFromDiagram(string diagramId, string symbolId, bool deleteSharedNotes = false)
     {
         ExecuteEdit("从图纸移除图形符号", doc =>
         {
@@ -1040,6 +1024,8 @@ public sealed partial class DocumentSession
                 return;
             }
 
+            RemoveConnectionNotes(diagram, AttachedConnections(diagram, symbolId), deleteSharedNotes);
+            diagram.NoteLinks.RemoveAll(l => l.SourceId == symbolId || l.TargetId == symbolId);
             diagram.TableSymbols.RemoveAll(s => string.Equals(s.Id, symbolId, StringComparison.Ordinal));
             diagram.ForeignKeySymbols.RemoveAll(s =>
                 string.Equals(s.SourceTableSymbolId, symbolId, StringComparison.Ordinal)
@@ -3135,7 +3121,7 @@ public sealed partial class DocumentSession
     /// </summary>
     /// <param name="diagramId">图纸稳定标识。</param>
     /// <param name="targetId">待删除的符号、批注或连线标识。</param>
-    public void DeleteSymbolOrElementByTool(string diagramId, string targetId)
+    public void DeleteSymbolOrElementByTool(string diagramId, string targetId, bool deleteSharedNotes = false)
     {
         if (string.IsNullOrWhiteSpace(targetId))
         {
@@ -3174,6 +3160,7 @@ public sealed partial class DocumentSession
                     return;
                 }
 
+                RemoveConnectionNotes(targetDiag, AttachedConnections(targetDiag, targetId), deleteSharedNotes);
                 targetDiag.TableSymbols.RemoveAll(s => string.Equals(s.Id, targetId, StringComparison.Ordinal));
                 targetDiag.ForeignKeySymbols.RemoveAll(e =>
                     string.Equals(e.SourceTableSymbolId, targetId, StringComparison.Ordinal)
@@ -3196,6 +3183,7 @@ public sealed partial class DocumentSession
                     return;
                 }
 
+                RemoveConnectionNotes(targetDiag, AttachedConnections(targetDiag, targetId), deleteSharedNotes);
                 if (targetDiag.Kind == DiagramKind.BusinessProcess)
                 {
                     RemoveBpmDiagramSymbols(targetDiag, targetId);
@@ -3241,7 +3229,7 @@ public sealed partial class DocumentSession
             || string.Equals(e.ForeignKeyId, targetId, StringComparison.Ordinal));
         if (fkSym is not null)
         {
-            DeleteForeignKey(fkSym.ForeignKeyId);
+            DeleteForeignKey(fkSym.ForeignKeyId, deleteSharedNotes);
             return;
         }
 
@@ -3256,7 +3244,7 @@ public sealed partial class DocumentSession
                 Diagram current = d.FindDiagram(diagramId)!;
                 if (current.Kind == DiagramKind.BusinessProcess)
                 {
-                    RemoveConnectionNotes(current, [edgeSym.Id]);
+                    RemoveConnectionNotes(current, [edgeSym.Id], deleteSharedNotes);
                     RemoveBpmDiagramSymbols(current, edgeSym.Id);
                     return;
                 }
@@ -3276,7 +3264,7 @@ public sealed partial class DocumentSession
                         if (conceptual is not null) d.ConceptualInheritances.Remove(conceptual);
                         if (logical is not null) d.LogicalInheritances.Remove(logical);
                     }
-                    RemoveRelationSymbols(d, relId, children?.Count == 0 ? null : childNode.ModelObjectId);
+                    RemoveRelationSymbols(d, relId, deleteSharedNotes, children?.Count == 0 ? null : childNode.ModelObjectId);
                     return;
                 }
 
@@ -3290,9 +3278,9 @@ public sealed partial class DocumentSession
                 if (string.IsNullOrEmpty(relId))
                 {
                     current.EdgeSymbols.RemoveAll(e => e.Id == edgeSym.Id);
-                    RemoveConnectionNotes(current, [edgeSym.Id]);
+                    RemoveConnectionNotes(current, [edgeSym.Id], deleteSharedNotes);
                 }
-                else RemoveRelationSymbols(d, relId);
+                else RemoveRelationSymbols(d, relId, deleteSharedNotes);
             });
         }
     }

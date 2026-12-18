@@ -1245,11 +1245,12 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         // 关系的属性使用模型 ID，删除继承分支则需要保留实际命中的图符 ID。
         ClearInspectorSelection();
         var edge = CanvasGenericEdges.FirstOrDefault(item => item.SymbolId == relationId);
-        _selectedEdgeSymbolId = edge?.SymbolId;
+        var reference = CanvasEdges.FirstOrDefault(item => item.SymbolId == relationId);
+        _selectedEdgeSymbolId = reference?.SymbolId ?? edge?.SymbolId;
         if (CanvasNoteLinks.Any(link => link.LinkId == relationId))
             _selectedNoteLinkId = relationId;
         else
-            SelectedForeignKeyId = edge?.ModelRelationId ?? relationId;
+            SelectedForeignKeyId = reference?.ForeignKeyId ?? edge?.ModelRelationId ?? relationId;
         RefreshCanvasProjection();
         if (string.IsNullOrWhiteSpace(relationId)) return;
         if (_selectedNoteLinkId is not null)
@@ -1257,9 +1258,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             StatusMessage = "已选中批注连线。";
             return;
         }
-        ForeignKey? fk = _session.Document.FindForeignKey(relationId);
+        ForeignKey? fk = _session.Document.FindForeignKey(reference?.ForeignKeyId ?? relationId);
         StatusMessage = fk is not null
-            ? $"已选中外键：{fk.ConstraintName}（ON DELETE {fk.DeleteAction}）"
+            ? $"已选中外键：{fk.ConstraintName}（ON DELETE {fk.DeleteAction}），拖动橙色端点可改接到其他表。"
             : $"已选中关系连线（{relationId}）。";
     }
 
@@ -1732,18 +1733,22 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             return;
         }
 
-        bool selected = SelectedSymbolId == targetId || SelectedAnnotationId == targetId || SelectedForeignKeyId == targetId
-            || _selectedNoteLinkId == targetId || _selectedEdgeSymbolId == targetId
-            || CanvasGenericEdges.Any(edge => edge.IsSelected && edge.SymbolId == targetId);
-        bool deletedKey = CurrentDocument.FindForeignKey(targetId) != null;
-        _session.DeleteSymbolOrElementByTool(ActiveDiagramId, targetId);
-        if (selected)
+        string diagramId = ActiveDiagramId;
+        WithNoteChoice("删除图元或关系", targetId, shared =>
         {
-            ClearInspectorSelection();
-            RefreshCanvasProjection();
-        }
+            bool selected = SelectedSymbolId == targetId || SelectedAnnotationId == targetId || SelectedForeignKeyId == targetId
+                || _selectedNoteLinkId == targetId || _selectedEdgeSymbolId == targetId
+                || CanvasGenericEdges.Any(edge => edge.IsSelected && edge.SymbolId == targetId);
+            bool deletedKey = CurrentDocument.FindForeignKey(targetId) != null || CanvasEdges.Any(e => e.SymbolId == targetId);
+            _session.DeleteSymbolOrElementByTool(diagramId, targetId, shared);
+            if (selected)
+            {
+                ClearInspectorSelection();
+                RefreshCanvasProjection();
+            }
 
-        StatusMessage = deletedKey ? "已删除外键关系（可按 Ctrl+Z 撤销）。" : "已删除所选图元或连线（可按 Ctrl+Z 撤销）。";
+            StatusMessage = deletedKey ? "已删除外键关系（可按 Ctrl+Z 撤销）。" : "已删除所选图元或连线（可按 Ctrl+Z 撤销）。";
+        });
     }
 
     /// <summary>双击物理表或使用属性探针时打开表属性，其他图元沿用其专属检查器。</summary>
@@ -1754,7 +1759,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         if (!string.IsNullOrWhiteSpace(symbolId))
         {
             if (CanvasNoteLinks.Any(link => link.LinkId == symbolId)) return;
-            string modelId = CanvasGenericEdges.FirstOrDefault(edge => edge.SymbolId == symbolId)?.ModelRelationId ?? symbolId;
+            string modelId = CanvasEdges.FirstOrDefault(edge => edge.SymbolId == symbolId)?.ForeignKeyId
+                ?? CanvasGenericEdges.FirstOrDefault(edge => edge.SymbolId == symbolId)?.ModelRelationId ?? symbolId;
             if (CanOpenObjectProperties && ExtendedObjectPropertiesViewModel.HasModelRelation(CurrentDocument, modelId))
             {
                 SelectForeignKey(symbolId);
@@ -2468,14 +2474,12 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
         // 侧栏与双击属性页共用提交逻辑，校验失败时将草稿显示在同一个可修正的窗口。
         if (_session.Document.FindTable(SelectedTableId) is not { } table) return;
-        var draft = new TablePropertiesViewModel(_session, table, null, () => TableProperties = null)
-        {
-            LinkNameAndCode = false,
-            Name = EditTableDisplayName,
-            Code = EditTableCode,
-            Owner = EditTableSchema,
-            Comment = EditTableComment
-        };
+        var draft = CreateTableDraft(table);
+        draft.LinkNameAndCode = false;
+        draft.Name = EditTableDisplayName;
+        draft.Code = EditTableCode;
+        draft.Owner = EditTableSchema;
+        draft.Comment = EditTableComment;
         draft.AcceptCommand.Execute(null);
         if (draft.HasError) TableProperties = draft;
         else StatusMessage = $"已更新表“{draft.Code}”属性。";
@@ -2510,9 +2514,12 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         string tableId = PendingDeletionImpact.TableId;
         PendingDeletionImpact = null;
         PendingDeletionSummary = string.Empty;
-        _session.DeleteTable(tableId);
-        SelectFirstAvailableTable();
-        StatusMessage = "已删除表及其关联引用与符号（可单步撤销）。";
+        WithNoteChoice("删除表及关联引用", tableId, shared =>
+        {
+            _session.DeleteTable(tableId, shared);
+            SelectFirstAvailableTable();
+            StatusMessage = "已删除表及其关联引用与符号（可单步撤销）。";
+        });
     }
 
     /// <summary>取消待确认表删除。</summary>
@@ -2550,10 +2557,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             return;
         }
 
-        _session.RemoveSymbolFromDiagram(ActiveDiagramId, SelectedSymbolId);
-        SelectedSymbolId = null;
-        RefreshCanvasProjection();
-        StatusMessage = "已仅从当前图纸移除该符号，底层模型对象保持完整。";
+        string diagramId = ActiveDiagramId, symbolId = SelectedSymbolId;
+        WithNoteChoice("从本图移除符号", symbolId, shared =>
+        {
+            _session.RemoveSymbolFromDiagram(diagramId, symbolId, shared);
+            SelectedSymbolId = null;
+            RefreshCanvasProjection();
+            StatusMessage = "已仅从当前图纸移除该符号，底层模型对象保持完整。";
+        }, onlyHere: true);
     }
 
     /// <summary>向选中物理表添加新列。</summary>
@@ -2833,7 +2844,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         if (!TryBeginModelEdit("删除外键")) return;
         if (!string.IsNullOrWhiteSpace(foreignKeyId))
         {
-            _session.DeleteForeignKey(foreignKeyId);
+            WithNoteChoice("删除外键", foreignKeyId, shared => _session.DeleteForeignKey(foreignKeyId, shared));
         }
     }
 
@@ -3830,7 +3841,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 TargetAnchor = DisplayAnchor(fkSym.TargetTableSymbolId, fkSym.TargetAnchor),
                 Label = fkSym.ShowLabel ? fk.ConstraintName : string.Empty,
                 IsComposite = fk.ColumnPairs.Count > 1,
-                IsSelected = string.Equals(fk.Id, SelectedForeignKeyId, StringComparison.Ordinal)
+                IsSelected = fk.Id == SelectedForeignKeyId && (_selectedEdgeSymbolId == null || fkSym.Id == _selectedEdgeSymbolId)
             });
         }
 

@@ -13,7 +13,7 @@ public sealed partial class WorkbenchViewModel
     /// <summary>模型对象属性窗口打开时禁止背景编辑和快捷键。</summary>
     public bool IsObjectPropertiesOpen => ObjectProperties is not null;
 
-    private bool CanOpenObjectProperties => !IsObjectPropertiesOpen && !IsTablePropertiesOpen && !IsDatabaseGenerationOpen
+    private bool CanOpenObjectProperties => !IsConnectionEditOpen && !IsObjectPropertiesOpen && !IsTablePropertiesOpen && !IsDatabaseGenerationOpen
         && !IsCheckModelOpen && !IsFileDialogOpen && !PrintPreview.IsOpen && !IsQuickPaletteOpen && !IsModelGenerationOrRenameOpen;
 
     private void CloseObjectProperties() => ObjectProperties = null;

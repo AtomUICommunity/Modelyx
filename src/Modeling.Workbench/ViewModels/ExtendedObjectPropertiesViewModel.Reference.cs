@@ -21,15 +21,17 @@ public sealed partial class ExtendedObjectPropertiesViewModel
         var parent = doc.FindTable(fk.ParentTableId);
         var child = doc.FindTable(fk.ChildTableId);
         var key = parent?.Keys.FirstOrDefault(k => k.Id == fk.TargetKeyId);
+        var index = parent?.Indexes.FirstOrDefault(i => i.Id == fk.TargetIndexId && i.IsUnique);
+        var targetColumns = key?.ColumnIds ?? index?.Columns.Select(c => c.ColumnId).ToList();
         Title = "引用属性 - " + fk.ConstraintName;
-        RelationEndpoints = $"父表　{parent?.GetQualifiedCode() ?? fk.ParentTableId}　　子表　{child?.GetQualifiedCode() ?? fk.ChildTableId}　　父键　{key?.Name ?? fk.TargetKeyId}";
+        RelationEndpoints = $"父表　{parent?.GetQualifiedCode() ?? fk.ParentTableId}　　子表　{child?.GetQualifiedCode() ?? fk.ChildTableId}　　父键　{key?.Name ?? index?.Name ?? fk.TargetKeyId}";
         Add("DisplayName", "名称", fk.DisplayName); Add("ConstraintName", "约束代码", fk.ConstraintName);
         Add("ChildCardinality", "子端基数（空值自动推导）", fk.ChildCardinality);
         Add("UpdateAction", "更新规则", fk.UpdateAction.ToString(), choices: Actions);
         Add("DeleteAction", "删除规则", fk.DeleteAction.ToString(), choices: Actions);
         Add("Comment", "注释", fk.Comment, true);
         _parentJoinColumns.Clear();
-        if (parent == null || child == null || key is not { ColumnIds.Count: > 0 } || key.ColumnIds.Any(id => parent.FindColumn(id) == null))
+        if (parent == null || child == null || targetColumns is not { Count: > 0 } || targetColumns.Any(id => parent.FindColumn(id) == null))
         {
             if (fk.ColumnPairs.Count > 0)
                 RelationEndpoints += "\n" + string.Join("，", fk.ColumnPairs.Select(p => $"{parent?.FindColumn(p.ParentColumnId)?.Code ?? p.ParentColumnId} → {child?.FindColumn(p.ChildColumnId)?.Code ?? p.ChildColumnId}"));
@@ -37,9 +39,9 @@ public sealed partial class ExtendedObjectPropertiesViewModel
         }
         // SQL Anywhere 支持复合父键列重排；没有修改映射时对任何方言都保留原连接清单。
         var existing = fk.ColumnPairs.Select(p => p.ParentColumnId).ToArray();
-        bool keepOrder = doc.TargetDialect == DatabaseDialectKind.SqlAnywhere && existing.Length == key.ColumnIds.Count
-            && existing.ToHashSet(StringComparer.Ordinal).SetEquals(key.ColumnIds);
-        _parentJoinColumns.AddRange(keepOrder ? existing : key.ColumnIds);
+        bool keepOrder = doc.TargetDialect == DatabaseDialectKind.SqlAnywhere && existing.Length == targetColumns.Count
+            && existing.ToHashSet(StringComparer.Ordinal).SetEquals(targetColumns);
+        _parentJoinColumns.AddRange(keepOrder ? existing : targetColumns);
         for (int i = 0; i < _parentJoinColumns.Count; i++)
         {
             var parentId = _parentJoinColumns[i];

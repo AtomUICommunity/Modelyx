@@ -6,6 +6,20 @@ namespace Modeling.Workbench.ViewModels;
 
 public sealed partial class WorkbenchViewModel
 {
+    [RelayCommand]
+    private void MoveCanvasColumn(CanvasColumnMove request)
+    {
+        if (ActiveDiagramId is null || !TryBeginModelEdit("调整列顺序") ||
+            CurrentDocument.FindDiagram(ActiveDiagramId)?.TableSymbols.Any(s => s.TableId == request.TableId) != true ||
+            CurrentDocument.FindTable(request.TableId) is not { } table) return;
+        int from = table.Columns.FindIndex(c => c.Id == request.ColumnId);
+        int to = table.Columns.FindIndex(c => c.Id == request.TargetColumnId);
+        if (from < 0 || to < 0 || from == to) return;
+        _session.MoveColumn(table.Id, request.ColumnId, to - from);
+        SelectedColumnItem = SelectedTableColumns.FirstOrDefault(c => c.Id == request.ColumnId);
+        StatusMessage = "已调整字段顺序，可撤销。";
+    }
+
     /// <summary>提交当前图纸内的外键折线修改，单击及取消不进入模型撤销栈。</summary>
     [RelayCommand]
     private void UpdateEdgeBendPoints(CanvasBendPointRequest? request)

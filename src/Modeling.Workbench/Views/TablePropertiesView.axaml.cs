@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -26,10 +28,52 @@ public sealed partial class TablePropertiesView : UserControl
         };
     }
 
-    private void RefreshPreviewOptions(object? sender, RoutedEventArgs e)
+    private TablePropertyColumnViewModel? _draggedColumn;
+
+    private void BeginColumnDrag(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is TablePropertiesViewModel vm)
-            Dispatcher.UIThread.Post(() => vm.RefreshSqlPreviewCommand.Execute(null));
+        if (!e.GetCurrentPoint(ColumnList).Properties.IsLeftButtonPressed ||
+            sender is not Border { DataContext: TablePropertyColumnViewModel row }) return;
+        ColumnList.Focus();
+        e.Pointer.Capture(ColumnList);
+        _draggedColumn = row;
+        ColumnList.SelectedItem = row;
+        e.Handled = true;
+    }
+
+    private TablePropertyColumnViewModel? ColumnAt(PointerEventArgs e)
+    {
+        var point = e.GetPosition(ColumnList);
+        if (!new Rect(ColumnList.Bounds.Size).Contains(point)) return null;
+        foreach (var item in ColumnList.GetVisualDescendants().OfType<ListBoxItem>())
+            if (item.DataContext is TablePropertyColumnViewModel row &&
+                new Rect(item.Bounds.Size).Contains(e.GetPosition(item))) return row;
+        return null;
+    }
+
+    private void PreviewColumnDrag(object? sender, PointerEventArgs e)
+    {
+        if (_draggedColumn is null) return;
+        ColumnList.SelectedItem = ColumnAt(e) ?? _draggedColumn;
+        e.Handled = true;
+    }
+
+    private void FinishColumnDrag(object? sender, PointerReleasedEventArgs e)
+    {
+        if (_draggedColumn is not { } row) return;
+        var target = ColumnAt(e);
+        _draggedColumn = null;
+        e.Pointer.Capture(null);
+        ColumnList.SelectedItem = row;
+        if (target != null && DataContext is TablePropertiesViewModel model)
+            model.MoveColumn(row, target);
+        e.Handled = true;
+    }
+
+    private void CancelColumnDrag(object? sender, PointerCaptureLostEventArgs e)
+    {
+        if (_draggedColumn is { } row) ColumnList.SelectedItem = row;
+        _draggedColumn = null;
     }
 
     /// <summary>鼠标或键盘进入内嵌编辑器时，使插入、删除操作始终针对其所在行。</summary>

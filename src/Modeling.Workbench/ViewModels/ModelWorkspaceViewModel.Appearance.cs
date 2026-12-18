@@ -2,6 +2,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modeling.Workbench.Themes;
+using Modeling.Database.Dialects;
 
 namespace Modeling.Workbench.ViewModels;
 
@@ -50,6 +51,7 @@ public sealed partial class ModelWorkspaceViewModel
         }
         if (Enum.TryParse<WorkbenchThemeKind>(preference?.Theme, out var kind) && Enum.IsDefined(kind))
             PreviewTheme = WorkbenchThemeCatalog.Get(kind);
+        SqlPreviewFormat = preference?.SqlPreviewFormat ?? new();
         IsFirstRun = IsAppearanceOpen = preference?.Completed != true;
     }
 
@@ -65,12 +67,37 @@ public sealed partial class ModelWorkspaceViewModel
     [RelayCommand]
     private void FinishAppearance()
     {
-        if (ActiveDocument is not { } doc) return;
-        try { _saveAppearance?.Invoke(JsonSerializer.Serialize(new AppearancePreference(doc.SelectedTheme.Kind.ToString(), true), PreferenceJsonContext.Default.AppearancePreference)); }
+        IsFirstRun = IsAppearanceOpen = false;
+        SavePreferences();
+    }
+
+    [ObservableProperty] private SqlServerScriptOptions _sqlPreviewFormat = new();
+
+    [RelayCommand]
+    private void ToggleSqlPreviewOption(string option)
+    {
+        var format = SqlPreviewFormat.Copy();
+        switch (option)
+        {
+            case nameof(format.AlignColumns): format.AlignColumns = !format.AlignColumns; break;
+            case nameof(format.LowerCase): format.LowerCase = !format.LowerCase; break;
+            case nameof(format.BatchSeparator): format.BatchSeparator = !format.BatchSeparator; break;
+            case nameof(format.TableComments): format.TableComments = !format.TableComments; break;
+            case nameof(format.ColumnComments): format.ColumnComments = !format.ColumnComments; break;
+            case nameof(format.IncludeIndexes): format.IncludeIndexes = !format.IncludeIndexes; break;
+            default: return;
+        }
+        SqlPreviewFormat = format;
+        SavePreferences();
+    }
+
+    private void SavePreferences()
+    {
+        var preference = new AppearancePreference(PreviewTheme?.Kind.ToString(), !IsFirstRun, SqlPreviewFormat);
+        try { _saveAppearance?.Invoke(JsonSerializer.Serialize(preference, PreferenceJsonContext.Default.AppearancePreference)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            doc.StatusMessage = "无法保存外观偏好，本次选择仍然有效。";
+            if (ActiveDocument is { } doc) doc.StatusMessage = "无法保存个人偏好，本次选择仍然有效。";
         }
-        IsFirstRun = IsAppearanceOpen = false;
     }
 }

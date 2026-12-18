@@ -64,11 +64,18 @@ public sealed partial class WorkbenchViewModel
             SelectedInspectorIndex = SelectedTableIndexes.FirstOrDefault(i => i.Id == columnId);
             TableInspectorTab = SelectedInspectorKey is not null || SelectedInspectorIndex is not null ? 1 : 0;
         }
-        var sheet = new TablePropertiesViewModel(_session, table, table.Columns.Any(c => c.Id == columnId) ? columnId : null,
-            () => TableProperties = null);
-        sheet.SetReuseSources(Workspace.Documents.Where(vm => vm != this && vm.SharedOrigin == SharedOrigin)
-            .Select(vm => vm.CurrentDocument));
+        var sheet = CreateTableDraft(table, table.Columns.Any(c => c.Id == columnId) ? columnId : null);
         sheet.SelectObject(columnId);
         TableProperties = sheet;
+    }
+
+    private TablePropertiesViewModel CreateTableDraft(Table table, string? columnId = null)
+    {
+        var sheet = new TablePropertiesViewModel(_session, table, columnId, () => TableProperties = null,
+            () => Workspace.SqlPreviewFormat,
+            async (name, sql) => (await _platformService.SaveTextFileAsync("导出单表 SQL", name, "sql", sql)) is not null);
+        sheet.SetReuseSources(Workspace.Documents.Where(vm => vm != this && vm.SharedOrigin == SharedOrigin)
+            .Select(vm => vm.CurrentDocument));
+        return sheet;
     }
 }

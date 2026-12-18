@@ -11,17 +11,20 @@ namespace Modeling.ModelXml.Parsing;
 /// <summary>读写概念及逻辑 ER 图纸、实体符号、继承枢纽和按符号实例绑定的连线。</summary>
 internal static class ErDiagramXml
 {
-    internal static void ReadNotes(IEnumerable<XElement> symbols, Diagram diagram)
+    internal static void ReadNotes(IEnumerable<XElement> symbols, Diagram diagram, Dictionary<string, string>? endpoints = null)
     {
         var origin = diagram.PageOrigin ?? new DiagramPoint();
         foreach (var symbol in symbols.Where(s => s.Name == O + "NoteSymbol"))
         {
             var (x, y, width, height) = PdmTwoPassImporter.ParsePdmRect(Text(symbol, "Rect"), 0, 0);
-            diagram.Annotations.Add(new DiagramAnnotation
+            var note = new DiagramAnnotation
             {
+                Id = Text(symbol, "ObjectID") ?? Guid.NewGuid().ToString("N"),
                 Text = Text(symbol, "Text") ?? string.Empty, X = origin.X + x, Y = origin.Y + y,
                 Width = width, Height = height
-            });
+            };
+            diagram.Annotations.Add(note);
+            if (endpoints != null && symbol.Attribute("Id") is { } id) endpoints[id.Value] = note.Id;
         }
     }
 

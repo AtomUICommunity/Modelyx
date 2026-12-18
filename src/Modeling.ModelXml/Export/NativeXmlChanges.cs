@@ -129,7 +129,16 @@ public sealed class NativeXmlChanges
         if (parent == null) return null;
         var matchesInScope = parent.Element(old.Parent!.Name)?.Elements(old.Name).Where(e => e.Attribute("Id") != null).ToArray() ?? [];
         if (old.Name.LocalName == "NoteSymbol")
-            return matchesInScope.ElementAtOrDefault(old.ElementsBeforeSelf(old.Name).Count());
+            return mapping == null && ObjectId(old) != "" ? null :
+                matchesInScope.ElementAtOrDefault(old.ElementsBeforeSelf(old.Name).Count());
+        if (old.Name.LocalName == "NoteLinkSymbol" && mapping != null)
+        {
+            var endpoints = old.Descendants().Attributes("Ref").Select(r => mapping.GetValueOrDefault(r.Value)).ToArray();
+            if (endpoints.Length != 2 || endpoints.Any(id => id == null)) return null;
+            var matches = matchesInScope.Where(e => e.Descendants().Attributes("Ref").Select(r => r.Value)
+                .SequenceEqual(endpoints)).ToArray();
+            return matches.Length == 1 ? matches[0] : null;
+        }
         if (old.Name.LocalName == "TargetModel" && old.Element(A + "TargetModelID") is { } targetId)
         {
             var match = matchesInScope.FirstOrDefault(e => string.Equals(e.Element(A + "TargetModelID")?.Value,
