@@ -1,7 +1,9 @@
 #:project ../src/Modeling.Workbench/Modeling.Workbench.csproj
 // .NET 10: dotnet run --file tests/Issue2.cs
 using Modeling.Application.Sessions;
+using Modeling.Domain.Conceptual;
 using Modeling.Domain.Diagrams;
+using System.Xml.Linq;
 using Modeling.Domain.Documents;
 using Modeling.Domain.Physical;
 using Modeling.Domain.Shared;
@@ -280,12 +282,202 @@ async Task<WorkbenchViewModel> OpenAnotherModel()
     return workspace.ActiveDocument!;
 }
 
-sealed class MemoryHost(string json) : IWorkbenchPlatformService
+await CheckConceptualInteractions();
+
+static async Task CheckConceptualInteractions()
+{
+    var doc = new ModelDocument
+    {
+        Kind = ModelKind.Conceptual, DisplayName = "概念模型",
+        DataItems = new[] { "Key", "Name", "City" }.Select(code =>
+            new DataItem { Id = code, Code = code, DisplayName = code, LogicalType = LogicalDataType.Integer }).ToList(),
+        ConceptualEntities = [
+            new() { Id = "A", Code = "A", DisplayName = "A", Attributes = [
+                new() { Id = "key", DataItemId = "Key", IsPrimaryIdentifier = true, IsMandatory = true },
+                new() { Id = "name", DataItemId = "Name" }, new() { Id = "city", DataItemId = "City" }] },
+            new() { Id = "B", Code = "B", DisplayName = "B", Attributes = [new() { Id = "other", DataItemId = "City" }] },
+            new() { Id = "C", Code = "C", DisplayName = "C" }
+        ],
+        ConceptualRelationships = [new() { Id = "rel", DisplayName = "旧关系", Code = "REL_2", Comment = "旧注释",
+            EntityOneId = "A", EntityTwoId = "B", IsDependent = true, DependentRole = "A",
+            OneToTwoRole = "角色一", TwoToOneRole = "角色二", OneToTwoCardinality = CardinalityKind.OneOrMany }]
+    };
+    foreach (string sheet in new[] { "first", "second" })
+    {
+        doc.Diagrams.Add(new Diagram
+        {
+            Id = sheet, Name = sheet, Kind = DiagramKind.ConceptualEr,
+            NodeSymbols = doc.ConceptualEntities.Select((entity, i) => new DiagramNodeSymbol
+            {
+                Id = sheet + entity.Id, ModelObjectId = entity.Id, Kind = DiagramSymbolKind.ConceptualEntity,
+                X = 360 * i, Y = 100, Width = 250, Height = 150
+            }).ToList(),
+            EdgeSymbols = [new() { Id = sheet + "edge", ModelRelationId = "rel", StyleKind = "CdmRelation",
+                SourceNodeSymbolId = sheet + "B", TargetNodeSymbolId = sheet + "A" }],
+            Annotations = [new() { Id = sheet + "only", Text = "独占" }, new() { Id = sheet + "shared", Text = "共享" }],
+            NoteLinks = [
+                new() { SourceId = sheet + "edge", TargetId = sheet + "only" },
+                new() { SourceId = sheet + "shared", TargetId = sheet + "edge" },
+                new() { SourceId = sheet + "shared", TargetId = sheet + "B", Label = "保留关联" }]
+        });
+    }
+
+    var many = doc.Clone();
+    many.ConceptualRelationships.Single().TwoToOneCardinality = CardinalityKind.ZeroOrMany;
+    var conceptualSession = new DocumentSession(many);
+    var stale = new ConceptualReconnect(conceptualSession.Document, "first", "firstedge", true, "firstC");
+    conceptualSession.MoveConceptualAttribute("A", "name", "key");
+    try
+    {
+        conceptualSession.ReconnectConceptualRelationship(stale, true);
+        throw new Exception("过期的概念改接不应提交");
+    }
+    catch (InvalidOperationException)
+    {
+        Check(conceptualSession.Document.ConceptualRelationships.Single().Id == "rel" && conceptualSession.Undo() && !conceptualSession.CanUndo,
+            "过期计划保留原关系且不入栈");
+    }
+    var manyPlan = new ConceptualReconnect(conceptualSession.Document, "second", "secondedge", false, "secondC");
+    conceptualSession.ReconnectConceptualRelationship(manyPlan, false);
+    Check(conceptualSession.Document.ConceptualRelationships.Single().IsManyToMany &&
+        conceptualSession.Document.Diagrams[0].EdgeSymbols.Count == 0 &&
+        conceptualSession.Document.Diagrams[1].EdgeSymbols.Single().StyleKind == "CdmManyToMany", "多对多关系仅在操作图纸重建");
+    many.CurrentUserRole = "Reviewer";
+    conceptualSession = new DocumentSession(many);
+    try
+    {
+        conceptualSession.ReconnectConceptualRelationship(new ConceptualReconnect(conceptualSession.Document, "first", "firstedge", true, "firstC"), true);
+        throw new Exception("只读会话不能改接概念关系");
+    }
+    catch (InvalidOperationException) { Check(!conceptualSession.IsDirty && !conceptualSession.CanUndo, "只读改接不写入"); }
+    try
+    {
+        conceptualSession.MoveConceptualAttribute("A", "name", "key");
+        throw new Exception("只读会话不能排序属性");
+    }
+    catch (InvalidOperationException) { Check(!conceptualSession.IsDirty && !conceptualSession.CanUndo, "只读排序不写入"); }
+
+    // 从缺少属性和批注 ObjectID 的旧文件打开，覆盖原生增量保存路径。
+    var xml = XDocument.Parse(new MultiFormatXmlExporter().ExportCdmXml(doc));
+    xml.Descendants().Where(e => e.Name.LocalName == "ObjectID" &&
+        e.Parent?.Name.LocalName is "EntityAttribute" or "NoteSymbol" or "NoteLinkSymbol").Remove();
+    var noDiagram = new XDocument(xml);
+    noDiagram.Descendants().Where(e => e.Name.LocalName is "DefaultDiagram" or "ConceptualDiagrams").Remove();
+    var reader = new MultiModelXmlImporter();
+    var writer = new MultiFormatXmlExporter();
+    var legacy = reader.ImportFromXml(noDiagram.ToString(), "old.cdm").Document!;
+    var generated = legacy.Diagrams.Single();
+    var legacySession = new DocumentSession(legacy);
+    legacySession.ReconnectConceptualRelationship(new ConceptualReconnect(legacySession.Document, generated.Id,
+        generated.EdgeSymbols.Single().Id, true, generated.NodeSymbols.Last().Id), false);
+    var updatedXml = new NativeXmlChanges(noDiagram.ToString()).Apply(writer.ExportCdmXml(legacy), writer.ExportCdmXml(legacySession.Document));
+    var restoredLegacy = reader.ImportFromXml(updatedXml, "old.cdm").Document!;
+    Check(restoredLegacy.FindConceptualEntity(restoredLegacy.ConceptualRelationships.Single().EntityOneId)!.Code == "C" &&
+        restoredLegacy.Diagrams.Single().EdgeSymbols.Count == 1, "无图纸定义的旧 CDM 改接后写回默认图");
+    var platform = new MemoryHost(xml.ToString(), "fixture.cdm");
+    var work = WorkbenchViewModel.CreateWorkspace(platform, null);
+    await work.ActiveDocument!.OpenJsonModelCommand.ExecuteAsync(null);
+    var model = work.ActiveDocument!;
+    CanvasShapeNode Node(string code) => model.CanvasShapeNodes.Single(n => n.Subtitle == code);
+    string Codes() => string.Join(",", Node("A").EntityAttributeRows!.Select(r => r.Code));
+    var a = Node("A");
+    var rows = a.EntityAttributeRows!;
+    Check(rows.Select(r => r.AttributeId).Distinct().Count() == 3 && rows[0].IsPrimaryIdentifier, "CDM 投影稳定属性标识");
+    model.MoveCanvasColumnCommand.Execute(new CanvasColumnMove(a.ModelObjectId, rows[0].AttributeId, rows[0].AttributeId));
+    model.MoveCanvasColumnCommand.Execute(new CanvasColumnMove(a.ModelObjectId, rows[0].AttributeId,
+        Node("B").EntityAttributeRows!.Single().AttributeId));
+    Check(!model.CanUndo, "CDM 原位、跨实体排序不修改历史");
+    model.MoveCanvasColumnCommand.Execute(new CanvasColumnMove(a.ModelObjectId, rows[2].AttributeId, rows[0].AttributeId));
+    Check(Codes() == "City,Key,Name" && Node("B").EntityAttributeRows!.Single().Code == "City", "画布排序保留共享数据项");
+    model.UndoCommand.Execute(null);
+    Check(Codes() == "Key,Name,City", "撤销概念属性排序");
+    model.RedoCommand.Execute(null);
+    model.HandleCanvasDoubleClickCommand.Execute(a.SymbolId);
+    var draft = (ConceptualEntityPropertiesViewModel)model.ObjectProperties!;
+    Check(draft.Attributes[0].Id == rows[2].AttributeId, "实体窗口读取画布顺序");
+    draft.MoveAttributeTo(draft.Attributes[0], draft.Attributes[2]);
+    Check(draft.ApplyCommand.CanExecute(null) && Codes() == "City,Key,Name", "拖动草稿未提前提交");
+    draft.CancelCommand.Execute(null);
+    model.HandleCanvasDoubleClickCommand.Execute(a.SymbolId);
+    draft = (ConceptualEntityPropertiesViewModel)model.ObjectProperties!;
+    draft.MoveAttributeTo(draft.Attributes[1], draft.Attributes[2]);
+    draft.ApplyCommand.Execute(null);
+    Check(!draft.HasError && Codes() == "City,Name,Key" && !draft.ApplyCommand.CanExecute(null), "应用属性行顺序");
+    draft.AcceptCommand.Execute(null);
+    model.UndoCommand.Execute(null);
+    Check(Codes() == "City,Key,Name", "撤销属性窗口应用");
+    model.RedoCommand.Execute(null);
+    var json = new JsonDocumentSerializer();
+    var before = json.SerializeToJson(model.CurrentDocument);
+    var old = model.CanvasGenericEdges.Single();
+    var c = Node("C").SymbolId;
+    model.SelectForeignKeyCommand.Execute(old.SymbolId);
+    Check(model.CanvasGenericEdges.Single().IsSelected && old.ErEndpoints?.Source == CardinalityKind.OneOrMany,
+        "选中反向概念连线并按实际起点投影基数");
+    model.ReconnectForeignKeyCommand.Execute(new CanvasReconnect(old.SymbolId, true, old.SourceSymbolId));
+    model.ReconnectForeignKeyCommand.Execute(new CanvasReconnect(old.SymbolId, false, old.SourceSymbolId));
+    model.ReconnectForeignKeyCommand.Execute(new CanvasReconnect(old.SymbolId, false, "missing"));
+    Check(!model.IsConnectionEditOpen && before == json.SerializeToJson(model.CurrentDocument), "无效落点保留原关系");
+    model.ReconnectForeignKeyCommand.Execute(new CanvasReconnect(old.SymbolId, true, c));
+    Check(model.ConnectionEdit is { HasSharedNotes: true, RequiresMapping: false }, "概念改接确认不要求物理列");
+    model.ConnectionEdit!.CancelCommand.Execute(null);
+    Check(before == json.SerializeToJson(model.CurrentDocument), "取消改接保留原关系和批注");
+    model.ReconnectForeignKeyCommand.Execute(new CanvasReconnect(old.SymbolId, true, c));
+    model.ConnectionEdit!.DeleteSharedNotes = true;
+    model.ConnectionEdit.ConfirmCommand.Execute(null);
+    var changed = model.CurrentDocument.ConceptualRelationships.Single();
+    Check(changed.EntityOneId == a.ModelObjectId && changed.EntityTwoId == Node("C").ModelObjectId &&
+        model.CurrentDocument.Diagrams.All(d => d.Annotations.Count == 0 && d.NoteLinks.Count == 0), "改接起端并删除共享批注");
+    model.UndoCommand.Execute(null);
+    Check(before == json.SerializeToJson(model.CurrentDocument), "一次撤销恢复两图关系、批注及关联");
+
+    model.HandleCanvasDeleteCommand.Execute(old.SymbolId);
+    model.ConnectionEdit!.ConfirmCommand.Execute(null);
+    Check(model.CurrentDocument.ConceptualRelationships.Count == 0 &&
+        model.CurrentDocument.Diagrams.All(d => d.EdgeSymbols.Count == 0 && d.Annotations.Single().Text == "共享" &&
+            d.NoteLinks.Single().Label == "保留关联"), "删除概念关系时清理两图独占批注，保留共享批注");
+    model.UndoCommand.Execute(null);
+    model.HideConnectionCommand.Execute(old.SymbolId);
+    model.ConnectionEdit!.ConfirmCommand.Execute(null);
+    Check(model.CurrentDocument.ConceptualRelationships.Count == 1 && model.CanvasGenericEdges.Count == 0 &&
+        model.CanvasNoteLinks.Count == 1 && model.CurrentDocument.Diagrams[1].NoteLinks.Count == 3, "仅移除本图概念连线");
+    model.UndoCommand.Execute(null);
+    model.ReconnectForeignKeyCommand.Execute(new CanvasReconnect(old.SymbolId, false, c));
+    model.ConnectionEdit!.ConfirmCommand.Execute(null);
+    var fresh = model.CurrentDocument.ConceptualRelationships.Single();
+    Check(fresh.Id != old.ModelRelationId && fresh.Code != "REL_2" && fresh.SourceObjectId == null && fresh.Comment == "" &&
+        fresh.EntityOneId == Node("C").ModelObjectId && fresh.EntityTwoId == Node("B").ModelObjectId &&
+        fresh.IsDependent && fresh.DependentRole == "A" && fresh.OneToTwoRole == "角色一" && fresh.TwoToOneRole == "角色二" &&
+        model.CanvasGenericEdges.Single().IsSelected && model.CanvasGenericEdges.Single().SymbolId != old.SymbolId,
+        "改接终端生成新关系，保留角色、方向和依赖");
+    model.UndoCommand.Execute(null);
+    model.RedoCommand.Execute(null);
+    Check(model.CurrentDocument.ConceptualRelationships.Single().Id == fresh.Id, "重做恢复新关系标识");
+    await model.ExportCdmXmlCommand.ExecuteAsync(null);
+    var native = new MultiModelXmlImporter().ImportFromXml(platform.Content!, "saved.cdm").Document!;
+    var copy = json.DeserializeFromJson(json.SerializeToJson(model.CurrentDocument)).Document!;
+    foreach (var savedModel in new[] { native, copy })
+    {
+        var entity = savedModel.ConceptualEntities.Single(e => e.Code == "A");
+        Check(entity.Attributes.Select(r => savedModel.FindDataItem(r.DataItemId)!.Code).SequenceEqual(["City", "Name", "Key"]) &&
+            entity.Attributes.Last().IsPrimaryIdentifier && savedModel.DataItems.Count == 3, "CDM 和 JSON 重开保留顺序和主标识");
+        var relation = savedModel.ConceptualRelationships.Single();
+        Check(savedModel.FindConceptualEntity(relation.EntityOneId)!.Code == "C" &&
+            savedModel.FindConceptualEntity(relation.EntityTwoId)!.Code == "B" &&
+            savedModel.Diagrams[0].EdgeSymbols.Single().ModelRelationId == relation.Id && savedModel.Diagrams[1].EdgeSymbols.Count == 0 &&
+            savedModel.Diagrams.All(d => d.Annotations.Single().Text == "共享" && d.NoteLinks.Single().Label == "保留关联" &&
+                d.NoteLinks.Single().SourceId == d.Annotations.Single().Id &&
+                d.NodeSymbols.Single(n => n.Id == d.NoteLinks.Single().TargetId).ModelObjectId == relation.EntityTwoId),
+            "重开后新连线仅在当前图纸，跨图保留共享批注及其其他关联");
+    }
+}
+
+sealed class MemoryHost(string json, string fileName = "fixture.json") : IWorkbenchPlatformService
 {
     public bool Cancel, Fail;
     public string? Name, Content;
     public Task<(string FileName, string? LocalPath, string Content)?> OpenTextFileAsync(string title, IReadOnlyList<string> patterns)
-        => Task.FromResult<(string, string?, string)?>(("fixture.json", null, json));
+        => Task.FromResult<(string, string?, string)?>((fileName, null, json));
     public Task<(string FileName, string? LocalPath)?> SaveTextFileAsync(string title, string suggestedFileName, string defaultExtension, string content)
     {
         if (Fail) throw new IOException();

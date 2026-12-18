@@ -92,8 +92,7 @@
                                 CornerRadius="0,0,4,4"
                                 BorderThickness="1,0,1,1"
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
-                            <ListBox x:Name="ColumnList" PointerMoved="PreviewColumnDrag" PointerReleased="FinishColumnDrag"
-                                     PointerCaptureLost="CancelColumnDrag" ItemsSource="{Binding Columns}"
+                            <ListBox x:Name="ColumnList" ItemsSource="{Binding Columns}"
                                      SelectedItem="{Binding SelectedColumn, Mode=TwoWay}"
                                      Background="Transparent" BorderThickness="0"
                                      AutoScrollToSelectedItem="True">

@@ -1192,6 +1192,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             {
                 case DiagramSymbolKind.ConceptualEntity:
                     FocusCdmEntity(nodeSym.ModelObjectId);
+                    StatusMessage = "拖动属性行调整顺序，拖动标题移动实体。";
                     break;
                 case DiagramSymbolKind.BpmStart:
                 case DiagramSymbolKind.BpmEnd:
@@ -1261,7 +1262,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         ForeignKey? fk = _session.Document.FindForeignKey(reference?.ForeignKeyId ?? relationId);
         StatusMessage = fk is not null
             ? $"已选中外键：{fk.ConstraintName}（ON DELETE {fk.DeleteAction}），拖动橙色端点可改接到其他表。"
-            : $"已选中关系连线（{relationId}）。";
+            : CurrentDocument.ConceptualRelationships.Any(r => r.Id == SelectedForeignKeyId)
+                ? "已选中概念关系，拖动橙色端点可改接到其他实体。"
+                : $"已选中关系连线（{relationId}）。";
     }
 
     /// <summary>响应画布拖拽释放事件，提交单步可撤销的坐标移动命令。</summary>
@@ -3950,10 +3953,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                     EntityAttributeRows = cdm.Attributes.Select(a =>
                     {
                         DataItem? di = doc.FindDataItem(a.DataItemId);
-                        return di is null
-                            ? new CanvasEntityAttributeRow("(缺失数据项)", "", "", a.IsPrimaryIdentifier, a.IsMandatory)
-                            : new CanvasEntityAttributeRow(di.DisplayName, di.Code, FormatEntityAttributeType(di.LogicalType,
-                                di.RawDataType, di.Length, di.Precision, di.Scale), a.IsPrimaryIdentifier, a.IsMandatory);
+                        string type = di == null ? "" : FormatEntityAttributeType(di.LogicalType,
+                            di.RawDataType, di.Length, di.Precision, di.Scale);
+                        return new CanvasEntityAttributeRow(di?.DisplayName ?? "(缺失数据项)", di?.Code ?? "",
+                            type, a.IsPrimaryIdentifier, a.IsMandatory) { AttributeId = a.Id };
                     }).ToArray(),
                     X = sym.X, Y = sym.Y, Width = sym.Width, Height = sym.Height, AccentColor = sym.AccentColor ?? "#08979C"
                 };

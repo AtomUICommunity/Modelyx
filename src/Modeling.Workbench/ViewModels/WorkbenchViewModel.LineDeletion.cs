@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Modeling.Application.Sessions;
 using Modeling.Workbench.Canvas;
+using Modeling.Domain.Diagrams;
 
 namespace Modeling.Workbench.ViewModels;
 
@@ -46,7 +47,7 @@ public sealed partial class WorkbenchViewModel
     }
 
     private void ShowConnectionEdit(string title, ConnectionImpact impact, ForeignKeyReconnect? plan,
-        Action<ConnectionEditViewModel> commit)
+        Action<ConnectionEditViewModel> commit, ConceptualReconnect? conceptual = null)
     {
         var snapshot = CurrentDocument;
         var diagramId = ActiveDiagramId;
@@ -55,15 +56,27 @@ public sealed partial class WorkbenchViewModel
             if (ConnectionEdit != edit || !ReferenceEquals(snapshot, CurrentDocument) || diagramId != ActiveDiagramId)
                 throw new InvalidOperationException("模型已变更，请取消并重新操作。");
             commit(edit);
-        }, () => ConnectionEdit = null);
+        }, () => ConnectionEdit = null, conceptual);
     }
 
     [RelayCommand]
     private void ReconnectForeignKey(CanvasReconnect request)
     {
-        if (ActiveDiagramId == null || IsConnectionEditOpen || !TryBeginModelEdit("改接外键")) return;
+        if (ActiveDiagramId == null || IsConnectionEditOpen || !TryBeginModelEdit("改接关系")) return;
         try
         {
+            if (CurrentDocument.FindDiagram(ActiveDiagramId)?.Kind == DiagramKind.ConceptualEr)
+            {
+                var conceptual = new ConceptualReconnect(CurrentDocument, ActiveDiagramId, request.EdgeSymbolId,
+                    request.MoveSource, request.DestinationSymbolId);
+                ShowConnectionEdit("改接概念关系", _session.AnalyzeConnectionRemoval(ActiveDiagramId, request.EdgeSymbolId),
+                    null, edit =>
+                    {
+                        SelectForeignKey(_session.ReconnectConceptualRelationship(conceptual, edit.DeleteSharedNotes));
+                        StatusMessage = "已改接概念关系，可一次撤销。";
+                    }, conceptual);
+                return;
+            }
             var plan = new ForeignKeyReconnect(CurrentDocument, ActiveDiagramId, request.EdgeSymbolId,
                 request.MoveSource, request.DestinationSymbolId);
             var impact = _session.AnalyzeConnectionRemoval(ActiveDiagramId, request.EdgeSymbolId);

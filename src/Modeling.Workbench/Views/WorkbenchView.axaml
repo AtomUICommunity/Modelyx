@@ -1937,7 +1937,7 @@
                                         <TextBlock TextWrapping="Wrap" Text="{Binding ImpactText}"/>
                                         <CheckBox IsVisible="{Binding HasSharedNotes}" IsChecked="{Binding DeleteSharedNotes, Mode=TwoWay}"
                                                   Content="一并删除共享批注及其所有其他关联"/>
-                                        <StackPanel IsVisible="{Binding IsReconnect}" Spacing="8">
+                                        <StackPanel IsVisible="{Binding RequiresMapping}" Spacing="8">
                                             <TextBlock TextWrapping="Wrap" Text="{Binding MappingHint}"/>
                                             <ComboBox HorizontalAlignment="Stretch" PlaceholderText="选择父表目标键"
                                                       ItemsSource="{Binding Targets}" SelectedItem="{Binding Target, Mode=TwoWay}"/>

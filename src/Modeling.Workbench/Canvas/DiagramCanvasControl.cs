@@ -2823,7 +2823,7 @@ public sealed partial class DiagramCanvasControl : Control
 
         double minHeight = node.Kind == DiagramSymbolKind.UmlClassifier
             ? 74 + (node.SectionOneLines.Count + node.SectionTwoLines.Count) * 20
-            : HeaderHeight + 14 + Math.Max(1, node.EntityAttributeRows?.Count ?? node.SectionOneLines.Count) * 21;
+            : HeaderHeight + 14 + Math.Max(1, node.EntityAttributeRows?.Count ?? node.SectionOneLines.Count) * EntityRowHeight;
         return new Rect(node.X, node.Y, Math.Max(180, node.Width), Math.Max(node.Height, minHeight));
     }
 
@@ -3926,6 +3926,7 @@ public sealed partial class DiagramCanvasControl : Control
     private void DrawSelectedEdgeBendHandles(DrawingContext context, Dictionary<string, Rect> symbolRects)
     {
         if (ActiveTool != CanvasToolMode.Pointer) return;
+        foreach (var (_, path) in SelectedConceptualPaths()) DrawEndpointHandles(context, path);
         foreach (CanvasForeignKeyEdge fk in Edges ?? [])
         {
             if (!fk.IsSelected) continue;
@@ -3934,10 +3935,7 @@ public sealed partial class DiagramCanvasControl : Control
             var bends = PreviewPoints(fk);
             List<Point> pts = GetEdgePath(fk, sr, tr, bends, DisplayPreferences);
             if (pts.Count < 2) continue;
-            double radius = 6 / DiagramViewport.NormalizeZoom(ZoomLevel);
-            var endpointPen = new Pen(Brushes.White, radius / 3);
-            context.DrawEllipse(Brushes.DarkOrange, endpointPen, pts[0], radius, radius);
-            context.DrawEllipse(Brushes.DarkOrange, endpointPen, pts[^1], radius, radius);
+            DrawEndpointHandles(context, pts);
             if (DisplayPreferences?.LineRoutingStyle == "Direct") continue;
 
             IBrush bendFill = new SolidColorBrush(Color.Parse("#1677FF"));

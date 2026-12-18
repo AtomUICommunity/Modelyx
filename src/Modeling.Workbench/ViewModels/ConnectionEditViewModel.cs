@@ -21,7 +21,8 @@ public sealed partial class ConnectionEditViewModel : ObservableObject
     public string Title { get; }
     public string ImpactText { get; }
     public bool HasSharedNotes { get; }
-    public bool IsReconnect => _plan != null;
+    public bool IsReconnect { get; }
+    public bool RequiresMapping => _plan != null;
     public string MappingHint { get; } = "";
     public IReadOnlyList<ReferenceTarget> Targets => _plan?.Targets ?? [];
     [ObservableProperty] private ReferenceTarget? _target;
@@ -30,15 +31,22 @@ public sealed partial class ConnectionEditViewModel : ObservableObject
     [ObservableProperty] private string _error = "";
 
     public ConnectionEditViewModel(string title, ConnectionImpact impact, ForeignKeyReconnect? plan,
-        Action<ConnectionEditViewModel> commit, Action close)
+        Action<ConnectionEditViewModel> commit, Action close, ConceptualReconnect? conceptual = null)
     {
         Title = title;
         _plan = plan;
+        IsReconnect = plan != null || conceptual != null;
         _commit = commit;
         _close = close;
         HasSharedNotes = impact.Shared > 0;
         ImpactText = $"将清除 {impact.Diagrams} 张图纸上的相关连线和 {impact.Exclusive} 条独占批注。"
             + (HasSharedNotes ? $"另有 {impact.Shared} 条共享批注，默认保留其余关联。" : "");
+        if (conceptual != null)
+        {
+            ImpactText = $"将删除原概念关系“{conceptual.Original.DisplayName}”及其注释，仅在当前图纸建立新关系" +
+                $"“{conceptual.One.DisplayName} → {conceptual.Two.DisplayName}”。保留角色、基数、依赖设置和全部属性。\n" + ImpactText;
+            return;
+        }
         if (plan == null) return;
         ImpactText = $"将删除原外键 {plan.Original.ConstraintName} 及其注释，仅在当前图纸创建新关系，保留所有字段。\n" + ImpactText;
         MappingHint = $"父表 {plan.Parent.GetQualifiedCode()} → 子表 {plan.Child.GetQualifiedCode()}\n" +
@@ -68,7 +76,7 @@ public sealed partial class ConnectionEditViewModel : ObservableObject
     [RelayCommand]
     private void Confirm()
     {
-        if (IsReconnect && (Target == null || Rows.Count == 0 || Rows.Any(r => r.Selected?.Id == null)))
+        if (RequiresMapping && (Target == null || Rows.Count == 0 || Rows.Any(r => r.Selected?.Id == null)))
         {
             Error = "请先选择目标键，并为每个父列选择兼容子列。";
             return;

@@ -70,7 +70,7 @@
 
                         <!-- 精细表头 -->
                         <Border Grid.Row="1"
-                                Padding="10,6"
+                                Padding="38,6,10,6"
                                 CornerRadius="4,4,0,0"
                                 BorderThickness="1"
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
@@ -107,15 +107,19 @@
                                 </ListBox.Styles>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ConceptualAttributeDraftViewModel">
-                                        <Grid ColumnDefinitions="*,*,234,48,88" ColumnSpacing="6" GotFocus="SelectRowOnFocus">
-                                            <TextBox Text="{Binding Name, Mode=TwoWay}" PlaceholderText="属性名称" />
-                                            <TextBox Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" PlaceholderText="属性代码" />
-                                            <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                        <Grid ColumnDefinitions="22,*,*,234,48,88" ColumnSpacing="6" GotFocus="SelectRowOnFocus">
+                                            <Border Background="Transparent" Cursor="SizeNorthSouth" ToolTip.Tip="拖动调整属性顺序"
+                                                    PointerPressed="BeginAttributeDrag">
+                                                <TextBlock Text="≡" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="属性名称" />
+                                            <TextBox Grid.Column="2" Text="{Binding Code, Mode=TwoWay}" PlaceholderText="属性代码" />
+                                            <Grid Grid.Column="3" ColumnDefinitions="*,Auto" ColumnSpacing="4">
                                                 <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:ConceptualAttributeDraftViewModel.Types}" SelectedItem="{Binding SelectedType, Mode=TwoWay}" />
                                                 <views:StandardTypeButton Grid.Column="1" />
                                             </Grid>
-                                            <CheckBox Grid.Column="3" HorizontalAlignment="Center" IsChecked="{Binding IsMandatory, Mode=TwoWay}" IsEnabled="{Binding !IsPrimaryIdentifier}" />
-                                            <CheckBox Grid.Column="4" HorizontalAlignment="Center" IsChecked="{Binding IsPrimaryIdentifier, Mode=TwoWay}" />
+                                            <CheckBox Grid.Column="4" HorizontalAlignment="Center" IsChecked="{Binding IsMandatory, Mode=TwoWay}" IsEnabled="{Binding !IsPrimaryIdentifier}" />
+                                            <CheckBox Grid.Column="5" HorizontalAlignment="Center" IsChecked="{Binding IsPrimaryIdentifier, Mode=TwoWay}" />
                                         </Grid>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>

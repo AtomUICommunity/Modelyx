@@ -7,6 +7,8 @@ namespace Modeling.Workbench.Canvas;
 
 public sealed partial class DiagramCanvasControl
 {
+    private const double EntityRowHeight = 21;
+
     /// <summary>在实体卡片中按列绘制属性，窄图元优先保留标记并在各文本列单独截断。</summary>
     /// <param name="context">绘制画布或打印页的上下文。</param>
     /// <param name="card">实体卡片的实际边界。</param>
@@ -18,7 +20,7 @@ public sealed partial class DiagramCanvasControl
     {
         if (rows.Count == 0) return;
         const double fontSize = 12;
-        const double rowHeight = 21;
+        const double rowHeight = EntityRowHeight;
         const double gutter = 8;
         var textBrush = new SolidColorBrush(palette.TableTextColor);
         var alternateBrush = new SolidColorBrush(palette.TableRowAltColor);
