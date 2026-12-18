@@ -132,7 +132,8 @@ public sealed partial class App : global::Avalonia.Application
             // 只订阅独立桌面发行，避免把其他宿主的入口版本当作 Modelyx 桌面版本。
             if (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Name == "Modelyx")
             {
-                workspace.Updates.Initialize(settings, uri => mainWindow.Launcher.LaunchUriAsync(uri),
+                workspace.Updates.Initialize(settings, () => workspace.Documents.All(d => !d.HasUnsavedChanges)
+                    && workspace.CanPromptUpdate(), mainWindow.Close, uri => mainWindow.Launcher.LaunchUriAsync(uri),
                     path => mainWindow.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path)));
                 mainWindow.Opened += (_, _) => _ = workspace.Updates.WatchAsync(workspace.CanPromptUpdate);
                 mainWindow.Closed += (_, _) => workspace.Updates.Stop();

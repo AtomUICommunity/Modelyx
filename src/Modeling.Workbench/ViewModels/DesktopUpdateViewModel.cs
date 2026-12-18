@@ -15,6 +15,11 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _operation;
     private string? _download;
+    private Func<bool>? _canExit;
+    private Action? _exit;
+
+    /// <summary>Windows 更新由用户明确授权退出和安装。</summary>
+    public string DownloadLabel => OperatingSystem.IsWindows() ? "更新并重启" : "下载更新";
 
     /// <summary>只有独立桌面宿主提供更新入口。</summary>
     [ObservableProperty] private bool _enabled;
@@ -36,12 +41,14 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
     [ObservableProperty] private int _percent;
     /// <summary>面板底部明确标识当前进程版本和推送配置状态。</summary>
     public string Summary => $"当前版本  {_client?.Current}{(_client?.IsPreview == true ? " 预览版" : "")}   ·   "
-        + (_client?.InvalidServer == true ? "推送地址无效" : _client?.Subscribed == true ? "已启用更新推送" : "仅手动检查");
+        + (_client?.InvalidServer == true ? "推送地址无效" : _client?.Subscribed == true ? "已启用更新推送" : Environment.GetEnvironmentVariable("MODELYX_UPDATE_SERVER") == "off" ? "仅手动检查" : "启动时检查");
 
     /// <summary>由独立桌面入口注入个人路径与系统浏览器、目录打开委托。</summary>
-    internal void Initialize(string settings, Func<Uri, Task<bool>> openPage, Func<string, Task<bool>> openFolder)
+    internal void Initialize(string settings, Func<bool> canExit, Action exit, Func<Uri, Task<bool>> openPage, Func<string, Task<bool>> openFolder)
     {
         _client = new(ReleaseChannel.Desktop, settings);
+        _canExit = canExit;
+        _exit = exit;
         _openPage = openPage;
         _openFolder = openFolder;
         Enabled = true;
@@ -112,7 +119,10 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
             return;
         }
         CanDownload = true;
-        Message = $"{package.Name}   ·   {package.Size / 1048576d:0.##} MB\n下载后将校验 SHA-256。请手动解压到新目录，当前程序会继续运行。";
+        Message = $"{package.Name}   ·   {package.Size / 1048576d:0.##} MB\n下载后将校验 SHA-256。" +
+            (!OperatingSystem.IsWindows() ? "请手动解压到新目录。" : _client.IsInstalled
+                ? "保存工作后点击更新，程序将退出、安装并重启。"
+                : "保存工作后点击更新，程序将自动解压到新目录并启动新版，旧目录保留。");
     }
 
     /// <summary>用户主动下载，失败可重试。仅在校验通过后给出实际保存位置。</summary>
@@ -122,6 +132,12 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
         if (Busy || !CanDownload || _release is null) return;
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _operation = operation;
+        if (OperatingSystem.IsWindows() && !_canExit!())
+        {
+            Message = "请先关闭更新面板，保存全部模型并结束编辑，再检查更新。";
+            _operation = null;
+            return;
+        }
         Busy = Downloading = true;
         Percent = 0;
         CanDownload = false;
@@ -129,6 +145,30 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
         try
         {
             _download = await _client!.DownloadAsync(_release, new Progress<int>(value => Percent = value), operation.Token);
+            if (operation.IsCancellationRequested) return;
+            if (OperatingSystem.IsWindows())
+            {
+                if (!_canExit!())
+                {
+                    Message = "已暂停更新，请先保存模型并结束编辑。";
+                    Title = "等待保存";
+                    CanDownload = true;
+                    return;
+                }
+                try
+                {
+                    WindowsUpdate.Start(_download, _release.Package!.Sha256);
+                    IsOpen = false;
+                    _exit!();
+                }
+                catch (Exception ex)
+                {
+                    Title = "无法启动升级程序";
+                    Message = $"请保存模型后手动安装。{ex.Message}\n{_download}";
+                    Saved = true;
+                }
+                return;
+            }
             Title = "下载完成，SHA-256 校验通过";
             Message = $"请解压到新目录，保存工作并退出旧版后启动新版。\n{_download}";
             Saved = true;

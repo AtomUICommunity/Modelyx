@@ -19,7 +19,7 @@
                         <atom:Button Content="GitHub 发布页" Command="{Binding OpenReleaseCommand}" HorizontalAlignment="Left"/>
                         <atom:Button Grid.Column="1" Content="关闭" IsVisible="{Binding !Busy}" Command="{Binding CloseCommand}"/>
                         <atom:Button Grid.Column="1" Content="取消" IsVisible="{Binding Busy}" Command="{Binding CloseCommand}"/>
-                        <atom:Button Grid.Column="2" Content="下载更新" IsVisible="{Binding CanDownload}" Command="{Binding DownloadCommand}" ButtonType="Primary"/>
+                        <atom:Button Grid.Column="2" Content="{Binding DownloadLabel}" IsVisible="{Binding CanDownload}" Command="{Binding DownloadCommand}" ButtonType="Primary"/>
                         <atom:Button Grid.Column="2" Content="打开目录" IsVisible="{Binding Saved}" Command="{Binding LocateCommand}" ButtonType="Primary"/>
                     </Grid>
                 </StackPanel>

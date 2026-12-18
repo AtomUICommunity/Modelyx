@@ -28,6 +28,21 @@ public sealed partial class ReleaseClient
     /// <summary>长期监听版本提示，断网自动退避重连，退出随宿主取消。仅在 GitHub 已发布对应稳定版后回调。</summary>
     public async Task WatchAsync(Func<ReleaseInfo, Task> notify, CancellationToken token)
     {
+        if (_channel == ReleaseChannel.Desktop && !InvalidServer &&
+            Environment.GetEnvironmentVariable("MODELYX_UPDATE_SERVER") != "off")
+        {
+            try
+            {
+                var latest = await CheckAsync(token).ConfigureAwait(false);
+                if (latest != null && IsNewer(latest.Version)) await notify(latest).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or HttpRequestException
+                or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException
+                or KeyNotFoundException or FormatException)
+            {
+                // 启动检查失败时仍可手动重试或等待推送。
+            }
+        }
         if (_events is null) return;
         try
         {

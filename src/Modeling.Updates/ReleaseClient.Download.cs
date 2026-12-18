@@ -68,7 +68,7 @@ public sealed partial class ReleaseClient
                     throw new InvalidDataException();
             }
             token.ThrowIfCancellationRequested();
-            if (File.Exists(target)) target = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(package.Name)}-{Guid.NewGuid():N}.zip");
+            if (File.Exists(target)) target = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(package.Name)}-{Guid.NewGuid():N}{Path.GetExtension(package.Name)}");
             File.Move(temp, target);
             return target;
         }

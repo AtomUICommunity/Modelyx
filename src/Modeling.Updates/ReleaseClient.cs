@@ -29,6 +29,10 @@ public sealed partial class ReleaseClient
     public ReleaseClient(ReleaseChannel channel, string settings, Assembly? product = null)
     {
         _channel = channel;
+        IsInstalled = channel == ReleaseChannel.Desktop && OperatingSystem.IsWindows()
+            && string.Equals(Environment.ProcessPath, Path.Combine(Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData), "Programs", "Modelyx", "Modelyx.exe"),
+                StringComparison.OrdinalIgnoreCase);
         _marker = Path.Combine(settings, $"update-{channel}.txt");
         var assembly = product ?? Assembly.GetEntryAssembly()!;
         Current = assembly.GetName().Version!.ToString(3);
@@ -58,8 +62,11 @@ public sealed partial class ReleaseClient
             ? new Uri(origin, $"/api/updates/{channel.ToString().ToLowerInvariant()}")
             : null;
 
+    /// <summary>官方 Windows 每用户安装路径使用 MSI，其余目录继续使用便携包。</summary>
+    public bool IsInstalled { get; }
+
     /// <summary>清单匹配与实际保存共用相同的资产命名规则，禁止采用远程提供的路径。</summary>
-    private string AssetName(Version version) => $"Modelyx-{_channel}-{version}-{RuntimeInformation.RuntimeIdentifier}.zip";
+    private string AssetName(Version version) => $"Modelyx-{_channel}-{version}-{RuntimeInformation.RuntimeIdentifier}.{(IsInstalled ? "msi" : "zip")}";
 
     /// <summary>宿主程序集的三段数字版本，忽略源代码提交哈希。</summary>
     public string Current { get; }
@@ -70,7 +77,7 @@ public sealed partial class ReleaseClient
     /// <summary>配置错误只关闭推送，手动检查仍可使用。</summary>
     public bool InvalidServer { get; }
 
-    /// <summary>没有指定服务时不在启动时自动联网。</summary>
+    /// <summary>是否配置了长期推送服务，独立于桌面启动检查。</summary>
     public bool Subscribed => _events is not null;
 
     /// <summary>当前仓库在 GitHub 上的全部发行列表，供没有可用包时人工查看。</summary>

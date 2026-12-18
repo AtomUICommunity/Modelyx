@@ -86,6 +86,14 @@ dotnet run --project src/Modeling.Browser
 
 </details>
 
+## 桌面更新
+
+从 1.0.2 起，桌面版启动时查询 GitHub 稳定版本。设置环境变量 `MODELYX_UPDATE_SERVER=off` 可仅保留手动检查。
+
+Windows 用户请先保存所有模型，再点击“更新并重启”。默认安装目录 `%LOCALAPPDATA%\Programs\Modelyx` 中的程序使用 MSI 升级。其他目录的便携版会在下载目录下解压并启动新版，保留旧目录。升级需要 Windows PowerShell，企业策略阻止运行时可从发布页手动安装。macOS 和 Linux 下载后仍需手动安装。
+
+从 1.0.0 或 1.0.1 升级时，请先退出程序并手动运行一次新版 MSI。
+
 ## 参与贡献
 
 欢迎提交问题、改进文档或贡献代码。报告兼容性问题时，请附上操作系统、Modelyx 版本、复现步骤、预期结果和脱敏后的最小示例。请勿上传生产数据、连接凭据或未获授权的工程文件。
