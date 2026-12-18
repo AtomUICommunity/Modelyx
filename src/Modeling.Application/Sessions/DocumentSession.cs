@@ -813,7 +813,7 @@ public sealed partial class DocumentSession
             {
                 var removed = diagram.ForeignKeySymbols.Where(s => s.ForeignKeyId == foreignKeyId).Select(s => s.Id).ToHashSet();
                 diagram.ForeignKeySymbols.RemoveAll(s => removed.Contains(s.Id));
-                diagram.NoteLinks.RemoveAll(l => removed.Contains(l.SourceId) || removed.Contains(l.TargetId));
+                RemoveConnectionNotes(diagram, removed);
             }
         });
     }
@@ -826,8 +826,28 @@ public sealed partial class DocumentSession
             var diagram = document.FindDiagram(diagramId) ?? throw new InvalidOperationException("图纸已关闭。");
             if (diagram.ForeignKeySymbols.RemoveAll(s => s.Id == symbolId) + diagram.EdgeSymbols.RemoveAll(s => s.Id == symbolId) == 0)
                 throw new InvalidOperationException("连线已不存在。");
-            diagram.NoteLinks.RemoveAll(link => link.SourceId == symbolId || link.TargetId == symbolId);
+            RemoveConnectionNotes(diagram, [symbolId]);
         });
+    }
+
+    private static void RemoveConnectionNotes(Diagram diagram, HashSet<string> connections)
+    {
+        if (connections.Count == 0) return;
+
+        var candidates = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var link in diagram.NoteLinks)
+        {
+            if (connections.Contains(link.SourceId)) candidates.Add(link.TargetId);
+            if (connections.Contains(link.TargetId)) candidates.Add(link.SourceId);
+        }
+
+        diagram.NoteLinks.RemoveAll(link => connections.Contains(link.SourceId) || connections.Contains(link.TargetId));
+        foreach (var link in diagram.NoteLinks)
+        {
+            candidates.Remove(link.SourceId);
+            candidates.Remove(link.TargetId);
+        }
+        diagram.Annotations.RemoveAll(a => a.Kind == DiagramAnnotationKind.Note && candidates.Contains(a.Id));
     }
 
     /// <summary>关系被删除时清理跨图投影。删除单个继承分支时仅匹配该子类。</summary>
@@ -838,6 +858,7 @@ public sealed partial class DocumentSession
             var removed = sheet.EdgeSymbols.Where(e => e.ModelRelationId == relationId &&
                 (child is null || sheet.NodeSymbols.Any(n => n.Id == e.SourceNodeSymbolId && n.ModelObjectId == child)))
                 .Select(e => e.Id).ToHashSet();
+            RemoveConnectionNotes(sheet, removed);
             if (child is null)
             {
                 removed.UnionWith(sheet.NodeSymbols.Where(n => n.Kind == DiagramSymbolKind.InheritanceHub && n.ModelObjectId == relationId).Select(n => n.Id));
@@ -3235,6 +3256,7 @@ public sealed partial class DocumentSession
                 Diagram current = d.FindDiagram(diagramId)!;
                 if (current.Kind == DiagramKind.BusinessProcess)
                 {
+                    RemoveConnectionNotes(current, [edgeSym.Id]);
                     RemoveBpmDiagramSymbols(current, edgeSym.Id);
                     return;
                 }
@@ -3265,7 +3287,11 @@ public sealed partial class DocumentSession
                 d.BpmFlows.RemoveAll(r => string.Equals(r.Id, relId, StringComparison.Ordinal));
                 d.ConceptualInheritances.RemoveAll(i => i.Id == relId);
                 d.LogicalInheritances.RemoveAll(i => i.Id == relId);
-                if (string.IsNullOrEmpty(relId)) current.EdgeSymbols.RemoveAll(e => e.Id == edgeSym.Id);
+                if (string.IsNullOrEmpty(relId))
+                {
+                    current.EdgeSymbols.RemoveAll(e => e.Id == edgeSym.Id);
+                    RemoveConnectionNotes(current, [edgeSym.Id]);
+                }
                 else RemoveRelationSymbols(d, relId);
             });
         }
