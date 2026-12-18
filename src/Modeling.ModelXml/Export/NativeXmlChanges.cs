@@ -64,6 +64,15 @@ public sealed class NativeXmlChanges
 
         RewriteIds(oldRoot, _oldIds);
         RewriteIds(newRoot, _newIds);
+        // 缺少图纸定义的旧 CDM 在打开时生成默认图。首次改接时将该图作为新增图纸写回。
+        XNamespace collections = PdmXmlNamespaces.CollectionNs;
+        if (oldRoot.Descendants(collections + "ConceptualDiagrams").FirstOrDefault() is { } diagrams &&
+            !nativeDefinitions.Any(e => e.Name == O + "ConceptualDiagram") &&
+            !XNode.DeepEquals(diagrams, newRoot.Descendants(diagrams.Name).FirstOrDefault()))
+        {
+            diagrams.Parent?.Element(collections + "DefaultDiagram")?.Remove();
+            diagrams.Remove();
+        }
         _nativeById = Index(nativeDefinitions, e => e.Attribute("Id")!.Value);
         _beforeById = Index(oldDefinitions, e => e.Attribute("Id")!.Value);
         var originallyResolved = originalRoot.Descendants().Attributes("Ref").Where(r => _nativeById.ContainsKey(r.Value))
@@ -129,7 +138,16 @@ public sealed class NativeXmlChanges
         if (parent == null) return null;
         var matchesInScope = parent.Element(old.Parent!.Name)?.Elements(old.Name).Where(e => e.Attribute("Id") != null).ToArray() ?? [];
         if (old.Name.LocalName == "NoteSymbol")
-            return matchesInScope.ElementAtOrDefault(old.ElementsBeforeSelf(old.Name).Count());
+            return mapping == null && ObjectId(old) != "" ? null :
+                matchesInScope.ElementAtOrDefault(old.ElementsBeforeSelf(old.Name).Count());
+        if (old.Name.LocalName == "NoteLinkSymbol" && mapping != null)
+        {
+            var endpoints = old.Descendants().Attributes("Ref").Select(r => mapping.GetValueOrDefault(r.Value)).ToArray();
+            if (endpoints.Length != 2 || endpoints.Any(id => id == null)) return null;
+            var matches = matchesInScope.Where(e => e.Descendants().Attributes("Ref").Select(r => r.Value)
+                .SequenceEqual(endpoints)).ToArray();
+            return matches.Length == 1 ? matches[0] : null;
+        }
         if (old.Name.LocalName == "TargetModel" && old.Element(A + "TargetModelID") is { } targetId)
         {
             var match = matchesInScope.FirstOrDefault(e => string.Equals(e.Element(A + "TargetModelID")?.Value,
@@ -151,6 +169,15 @@ public sealed class NativeXmlChanges
             string? name = old.Element(A + "Name")?.Value;
             var alternatives = matchesInScope.Where(e => e.Element(A + "Name")?.Value == name).ToArray();
             return alternatives.Length == 1 ? alternatives[0] : null;
+        }
+        // 旧 CDM 的属性可能没有 ObjectID，按同一实体内唯一的数据项引用定位。
+        if (old.Name.LocalName == "EntityAttribute" && mapping != null &&
+            old.Element(PdmXmlNamespaces.CollectionNs + "DataItem")?.Elements().FirstOrDefault()?.Attribute("Ref") is { } item &&
+            mapping.TryGetValue(item.Value, out var dataItemId))
+        {
+            var matches = matchesInScope.Where(e => e.Element(PdmXmlNamespaces.CollectionNs + "DataItem")?
+                .Elements().FirstOrDefault()?.Attribute("Ref")?.Value == dataItemId).ToArray();
+            return matches.Length == 1 ? matches[0] : null;
         }
         if (old.Name.LocalName is "IndexColumn" or "ReferenceJoin" or "InheritanceLink")
         {

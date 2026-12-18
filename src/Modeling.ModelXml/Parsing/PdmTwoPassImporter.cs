@@ -180,8 +180,9 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
         shortcuts.AddAliases(keyByXmlId, "Key");
         shortcuts.AddAliases(fkByXmlId, "Reference");
         BindColumnDomainsPassTwo(deferredColumnDomainRefs, domainByXmlId, safeSource, result.Diagnostics);
-        BindTableKeysAndIndexesPassTwo(deferredTableKeyRefs, columnByXmlId, keyByXmlId, safeSource, result.Diagnostics);
-        BindReferencesPassTwo(deferredReferenceElements, tableByXmlId, columnByXmlId, keyByXmlId, dialect, safeSource, result.Diagnostics);
+        Dictionary<string, TableIndex> indexByXmlId = new(StringComparer.Ordinal);
+        BindTableKeysAndIndexesPassTwo(deferredTableKeyRefs, columnByXmlId, keyByXmlId, indexByXmlId, safeSource, result.Diagnostics);
+        BindReferencesPassTwo(deferredReferenceElements, tableByXmlId, columnByXmlId, keyByXmlId, indexByXmlId, dialect, safeSource, result.Diagnostics);
         BindDiagramSymbolsPassTwo(
             deferredDiagramElements,
             tableByXmlId,
@@ -806,12 +807,14 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
     /// <param name="deferredTables">待绑定键与索引的表元素列表。</param>
     /// <param name="columnByXmlId">列 XML Id 索引。</param>
     /// <param name="keyByXmlId">键 XML Id 索引。</param>
+    /// <param name="indexByXmlId">登记可供外键绑定的物理索引。</param>
     /// <param name="sourceName">源文件名。</param>
     /// <param name="diagnostics">诊断集合。</param>
     private static void BindTableKeysAndIndexesPassTwo(
         List<(XElement Element, Table Table)> deferredTables,
         Dictionary<string, Column> columnByXmlId,
         Dictionary<string, TableKey> keyByXmlId,
+        Dictionary<string, TableIndex> indexByXmlId,
         string sourceName,
         List<ModelDiagnostic> diagnostics)
     {
@@ -934,6 +937,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     if (linked != null && keyByXmlId.TryGetValue(linked, out var linkedKey) && table.Keys.Contains(linkedKey))
                         idx.LinkedKeyId = linkedKey.Id;
                     table.Indexes.Add(idx);
+                    if (idxElem.Attribute("Id")?.Value is { } indexId) indexByXmlId[indexId] = idx;
                 }
             }
         }
@@ -946,6 +950,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
     /// <param name="tableByXmlId">表索引。</param>
     /// <param name="columnByXmlId">列索引。</param>
     /// <param name="keyByXmlId">键索引。</param>
+    /// <param name="indexByXmlId">物理索引 XML Id 映射。</param>
     /// <param name="dialect">用于解释实际数据库约束命名规则的源方言。</param>
     /// <param name="sourceName">源文件名。</param>
     /// <param name="diagnostics">诊断集合。</param>
@@ -954,6 +959,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
         Dictionary<string, Table> tableByXmlId,
         Dictionary<string, Column> columnByXmlId,
         Dictionary<string, TableKey> keyByXmlId,
+        Dictionary<string, TableIndex> indexByXmlId,
         DatabaseDialectKind dialect,
         string sourceName,
         List<ModelDiagnostic> diagnostics)
@@ -1020,10 +1026,16 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                     fk.Id,
                     PdmXmlNamespaces.FormatLineLocation(parentKeyRefElem ?? refElem, sourceName)));
             }
+            else if (PdmXmlNamespaces.GetReferenceId(PdmXmlNamespaces.GetObjectReference(refElem, "ParentIndex", "Index"))
+                     is { } indexRef && indexByXmlId.TryGetValue(indexRef, out var index) && index.IsUnique &&
+                     parentTable?.Indexes.Contains(index) == true)
+            {
+                fk.TargetIndexId = index.Id;
+            }
 
             // 解析 Joins/ReferenceJoin 中的父列（Object1）与子列（Object2）配对
             XElement? joinsCol = PdmXmlNamespaces.GetCollection(refElem, "Joins");
-            fk.UnmappedReference = joinsCol is null && string.IsNullOrEmpty(parentKeyRef);
+            fk.UnmappedReference = joinsCol is null && string.IsNullOrEmpty(parentKeyRef) && fk.TargetIndexId == null;
             if (joinsCol is not null)
             {
                 foreach (XElement joinElem in joinsCol.Elements(PdmXmlNamespaces.ObjectNs + "ReferenceJoin"))
@@ -1089,6 +1101,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                 continue;
             }
 
+            Dictionary<string, string> endpoints = new(StringComparer.Ordinal);
             // 先解析 TableSymbol
             List<(TableSymbol Symbol, double RawX, double RawY)> rawSymbols = [];
             int fallbackIndex = 0;
@@ -1128,6 +1141,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                 if (!string.IsNullOrWhiteSpace(symXmlId))
                 {
                     tableSymbolByXmlId[symXmlId] = tableSymbol;
+                    endpoints[symXmlId] = tableSymbol.Id;
                 }
             }
 
@@ -1173,6 +1187,7 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                         TargetAnchor = targetAnchor,
                         ShowLabel = true
                     });
+                    if (refSymElem.Attribute("Id") is { } edgeId) endpoints[edgeId.Value] = diagram.ForeignKeySymbols[^1].Id;
                 }
                 else
                 {
@@ -1185,9 +1200,24 @@ public sealed partial class PdmTwoPassImporter : IModelXmlImporter
                 }
             }
 
-            ErDiagramXml.ReadNotes(symbolsCol.Elements(), diagram);
+            ErDiagramXml.ReadNotes(symbolsCol.Elements(), diagram, endpoints);
             foreach (XElement otherSym in symbolsCol.Elements())
             {
+                if (otherSym.Name == PdmXmlNamespaces.ObjectNs + "NoteLinkSymbol")
+                {
+                    string Endpoint(string name) => PdmXmlNamespaces.GetCollection(otherSym, name)?
+                        .Elements().FirstOrDefault()?.Attribute("Ref")?.Value ?? "";
+                    if (endpoints.TryGetValue(Endpoint("SourceSymbol"), out var from) &&
+                        endpoints.TryGetValue(Endpoint("DestinationSymbol"), out var to))
+                    {
+                        diagram.NoteLinks.Add(new NoteLinkSymbol
+                        {
+                            Id = PdmXmlNamespaces.GetAttributeText(otherSym, "ObjectID") ?? Guid.NewGuid().ToString("N"),
+                            SourceId = from, TargetId = to, Label = PdmXmlNamespaces.GetAttributeText(otherSym, "Text") ?? ""
+                        });
+                        continue;
+                    }
+                }
                 if (otherSym.Name.LocalName != "NoteSymbol" && otherSym.Name.Namespace == PdmXmlNamespaces.ObjectNs
                     && !string.Equals(otherSym.Name.LocalName, "TableSymbol", StringComparison.Ordinal)
                     && !string.Equals(otherSym.Name.LocalName, "ReferenceSymbol", StringComparison.Ordinal))

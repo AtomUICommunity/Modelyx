@@ -140,7 +140,7 @@
       <Grid x:Name="WorkspaceContents" Focusable="True" RowDefinitions="Auto,*,Auto">
         <Grid.IsEnabled>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="!IsFileDialogOpen"/><Binding Path="!IsTablePropertiesOpen"/>
+                <Binding Path="!IsFileDialogOpen"/><Binding Path="!IsTablePropertiesOpen"/><Binding Path="!IsConnectionEditOpen"/>
                 <Binding Path="!IsCheckModelOpen"/><Binding Path="!PrintPreview.IsOpen"/>
                 <Binding Path="!IsDatabaseGenerationOpen"/>
                 <Binding Path="!IsObjectPropertiesOpen"/>
@@ -264,6 +264,20 @@
                   <MenuItem Header="SQLite 3" Command="{Binding ChangeDbmsCommand}" CommandParameter="Sqlite"/>
                   <MenuItem Header="IBM DB2 LUW" Command="{Binding ChangeDbmsCommand}" CommandParameter="Db2"/>
                   <MenuItem Header="SAP HANA" Command="{Binding ChangeDbmsCommand}" CommandParameter="SapHana"/>
+                </MenuItem>
+                <MenuItem Header="单表 SQL 预览格式（SQL Server）">
+                  <MenuItem Header="对齐" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.AlignColumns, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="AlignColumns"/>
+                  <MenuItem Header="小写" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.LowerCase, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="LowerCase"/>
+                  <MenuItem Header="GO" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.BatchSeparator, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="BatchSeparator"/>
+                  <MenuItem Header="表描述" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.TableComments, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="TableComments"/>
+                  <MenuItem Header="列描述" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.ColumnComments, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="ColumnComments"/>
+                  <MenuItem Header="索引" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.IncludeIndexes, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="IncludeIndexes"/>
                 </MenuItem>
                 <MenuItem Header="生成数据库…" InputGesture="Ctrl+G" Command="{Binding ExportDdlFileCommand}" IsEnabled="{Binding CanOpenDatabaseGeneration}"/>
                 <MenuItem Header="从数据库或 SQL 导入…" Command="{Binding ShowOutputPageCommand}" CommandParameter="4"/>
@@ -657,6 +671,8 @@
                                                  MultiMoveSymbolsCommand="{Binding HandleCanvasMultiMoveCommand}"
                                                  DeleteSymbolCommand="{Binding HandleCanvasDeleteCommand}"
                                                  DoubleClickSymbolCommand="{Binding HandleCanvasDoubleClickCommand}"
+                                                 MoveColumnCommand="{Binding MoveCanvasColumnCommand}"
+                                                 ReconnectCommand="{Binding ReconnectForeignKeyCommand}"
                                                  UpdateEdgeBendPointsCommand="{Binding HandleEdgeBendPointsCommand}"
                                                  ResetToPointerCommand="{Binding ResetToPointerCommand}"
                                                  MultiSelectChangedCommand="{Binding UpdateMultiSelectionCommand}">
@@ -1903,6 +1919,51 @@
                     <DataTemplate DataType="vm:LogicalEntityPropertiesViewModel"><views:LogicalEntityPropertiesView/></DataTemplate>
                     <DataTemplate DataType="vm:ExtendedObjectPropertiesViewModel"><views:ExtendedObjectPropertiesView/></DataTemplate>
                 </ContentControl.DataTemplates>
+            </ContentControl>
+        </Border>
+        <Border IsVisible="{Binding IsConnectionEditOpen}" Background="#740C1421" Padding="18">
+            <ContentControl Content="{Binding ConnectionEdit}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center">
+                <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:ConnectionEditViewModel">
+                        <Border MaxWidth="590" Padding="18" CornerRadius="6" KeyboardNavigation.TabNavigation="Cycle"
+                                Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+                            <Border.KeyBindings>
+                                <KeyBinding Gesture="Escape" Command="{Binding CancelCommand}"/>
+                            </Border.KeyBindings>
+                            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" MaxHeight="540">
+                                <TextBlock FontWeight="SemiBold" FontSize="15" Text="{Binding Title}"/>
+                                <ScrollViewer Grid.Row="1">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding ImpactText}"/>
+                                        <CheckBox IsVisible="{Binding HasSharedNotes}" IsChecked="{Binding DeleteSharedNotes, Mode=TwoWay}"
+                                                  Content="一并删除共享批注及其所有其他关联"/>
+                                        <StackPanel IsVisible="{Binding RequiresMapping}" Spacing="8">
+                                            <TextBlock TextWrapping="Wrap" Text="{Binding MappingHint}"/>
+                                            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="选择父表目标键"
+                                                      ItemsSource="{Binding Targets}" SelectedItem="{Binding Target, Mode=TwoWay}"/>
+                                            <ItemsControl ItemsSource="{Binding Rows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ConnectionMappingRow">
+                                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,3">
+                                                            <TextBlock Text="{Binding ParentColumn}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="选择子列"
+                                                                      ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                        <TextBlock TextWrapping="Wrap" Foreground="#DC2626" Text="{Binding Error}"/>
+                                    </StackPanel>
+                                </ScrollViewer>
+                                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                    <atom:Button Content="取消" Command="{Binding CancelCommand}" Loaded="FocusConnectionCancel"/>
+                                    <atom:Button ButtonType="Primary" Content="确认" Command="{Binding ConfirmCommand}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ContentControl.ContentTemplate>
             </ContentControl>
         </Border>
     </Grid>

@@ -25,6 +25,12 @@ public sealed partial class ConceptualEntityPropertiesView : UserControl
         };
     }
 
+    private void BeginAttributeDrag(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Border { DataContext: ConceptualAttributeDraftViewModel row } && DataContext is ConceptualEntityPropertiesViewModel model)
+            PropertyRowDrag.Begin(AttributeList, e, row, model.MoveAttributeTo);
+    }
+
     /// <summary>点击行内输入框时同步当前行，确保删除和移动命令作用于实际编辑行。</summary>
     private void SelectRowOnFocus(object? sender, FocusChangedEventArgs e)
     {

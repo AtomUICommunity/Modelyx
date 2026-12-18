@@ -52,6 +52,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
         Dictionary<string, string> domainXmlIds = new(StringComparer.Ordinal);
         Dictionary<string, string> tableXmlIds = new(StringComparer.Ordinal);
         Dictionary<string, string> columnXmlIds = new(StringComparer.Ordinal);
+        Dictionary<string, string> indexXmlIds = new(StringComparer.Ordinal);
         Dictionary<string, string> keyXmlIds = new(StringComparer.Ordinal);
         Dictionary<string, string> fkXmlIds = new(StringComparer.Ordinal);
         Dictionary<string, XElement> packageElements = new(StringComparer.Ordinal);
@@ -278,7 +279,8 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                                     new XElement(c + "Elements", new XElement(o + "Column", new XAttribute("Ref", columnRef)))));
                             }
                         }
-                        indexes.Add(new XElement(o + "Index", new XAttribute("Id", NextId()),
+                        indexXmlIds[index.Id] = NextId();
+                        indexes.Add(new XElement(o + "Index", new XAttribute("Id", indexXmlIds[index.Id]),
                             new XElement(a + "ObjectID", FormatObjectId(index.Id)),
                             new XElement(a + "Name", index.Name), new XElement(a + "Code", index.Name),
                             new XElement(a + "Unique", index.IsUnique ? 1 : 0),
@@ -335,6 +337,11 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                     refEl.Add(new XElement(c + "ParentKey", new XElement(o + "Key", new XAttribute("Ref", keyRef))));
                 }
 
+                else if (fk.TargetIndexId is { } indexId && indexXmlIds.TryGetValue(indexId, out var indexRef))
+                {
+                    refEl.Add(new XElement(c + "ParentIndex", new XElement(o + "Index", new XAttribute("Ref", indexRef))));
+                }
+
                 XElement joinsCol = new(c + "Joins");
                 foreach (ForeignKeyColumnPair pair in fk.ColumnPairs)
                 {
@@ -364,6 +371,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
             {
                 XElement symbolsCol = new(c + "Symbols");
                 Dictionary<string, string> symXmlIds = new(StringComparer.Ordinal);
+                Dictionary<string, string> symbolTypes = new(StringComparer.Ordinal);
                 Dictionary<string, TableSymbol> diagramSymbols = new(StringComparer.Ordinal);
                 DiagramPoint origin = diagram.PageOrigin ?? new DiagramPoint();
 
@@ -373,7 +381,10 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                     double y = Math.Round((origin.Y - note.Y) / PdmCoordinateScale);
                     double right = Math.Round((note.X + note.Width - origin.X) / PdmCoordinateScale);
                     double bottom = Math.Round((origin.Y - note.Y - note.Height) / PdmCoordinateScale);
-                    symbolsCol.Add(new XElement(o + "NoteSymbol", new XAttribute("Id", NextId()),
+                    symXmlIds[note.Id] = NextId();
+                    symbolTypes[note.Id] = "NoteSymbol";
+                    symbolsCol.Add(new XElement(o + "NoteSymbol", new XAttribute("Id", symXmlIds[note.Id]),
+                        new XElement(a + "ObjectID", FormatObjectId(note.Id)),
                         new XElement(a + "Text", note.Text),
                         new XElement(a + "Rect", FormattableString.Invariant($"(({x},{bottom}),({right},{y}))"))));
                 }
@@ -387,6 +398,7 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
 
                     string tsId = NextId();
                     symXmlIds[sym.Id] = tsId;
+                    symbolTypes[sym.Id] = "TableSymbol";
                     diagramSymbols[sym.Id] = sym;
 
                     // 将画布逻辑坐标逆向换算回 坐标系（Y 轴向上）
@@ -412,9 +424,11 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                         continue;
                     }
 
+                    symXmlIds[fkSym.Id] = NextId();
+                    symbolTypes[fkSym.Id] = "ReferenceSymbol";
                     XElement referenceSymbol = new(
                         o + "ReferenceSymbol",
-                        new XAttribute("Id", NextId()),
+                        new XAttribute("Id", symXmlIds[fkSym.Id]),
                         new XElement(c + "SourceSymbol", new XElement(o + "TableSymbol", new XAttribute("Ref", srcRef))),
                         new XElement(c + "DestinationSymbol", new XElement(o + "TableSymbol", new XAttribute("Ref", dstRef))),
                         new XElement(c + "Object", new XElement(o + "Reference", new XAttribute("Ref", rRef))));
@@ -437,6 +451,15 @@ public sealed class PdmXmlExporter : IPdmXmlExporter
                         $"(({rawPoints.Min(p => p.X)},{rawPoints.Min(p => p.Y)}),({rawPoints.Max(p => p.X)},{rawPoints.Max(p => p.Y)}))")),
                         new XElement(a + "ListOfPoints", "(" + string.Join(",", rawPoints.Select(p => FormattableString.Invariant($"({p.X},{p.Y})"))) + ")"));
                     symbolsCol.Add(referenceSymbol);
+                }
+
+                foreach (var link in diagram.NoteLinks)
+                {
+                    if (!symXmlIds.TryGetValue(link.SourceId, out var from) || !symXmlIds.TryGetValue(link.TargetId, out var to)) continue;
+                    symbolsCol.Add(new XElement(o + "NoteLinkSymbol", new XAttribute("Id", NextId()),
+                        new XElement(a + "ObjectID", FormatObjectId(link.Id)), new XElement(a + "Text", link.Label),
+                        new XElement(c + "SourceSymbol", new XElement(o + symbolTypes[link.SourceId], new XAttribute("Ref", from))),
+                        new XElement(c + "DestinationSymbol", new XElement(o + symbolTypes[link.TargetId], new XAttribute("Ref", to)))));
                 }
 
                 string diagramXmlId = NextId();

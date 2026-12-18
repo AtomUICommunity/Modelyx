@@ -15,6 +15,11 @@ public sealed partial class WorkbenchView : UserControl
 {
     private Control? _lastWorkspaceFocus;
 
+    private void FocusConnectionCancel(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control button) Dispatcher.UIThread.Post(() => button.Focus(), DispatcherPriority.Loaded);
+    }
+
     /// <summary>
     /// 初始化工作台主视图并加载声明式 AXAML 界面树。
     /// </summary>

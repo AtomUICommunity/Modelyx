@@ -26,7 +26,7 @@ public sealed partial class MainWindow : Window
     {
         if (_closingConfirmed || DataContext is not ModelWorkspaceViewModel workspace) return;
         if (workspace.ActiveDocument is { } active
-            && (active.IsFileDialogOpen || active.IsCheckModelOpen || active.IsTablePropertiesOpen || active.IsObjectPropertiesOpen || active.IsDatabaseGenerationOpen || active.PrintPreview.IsOpen))
+            && (active.IsFileDialogOpen || active.IsCheckModelOpen || active.IsTablePropertiesOpen || active.IsConnectionEditOpen || active.IsObjectPropertiesOpen || active.IsDatabaseGenerationOpen || active.PrintPreview.IsOpen))
         {
             e.Cancel = true;
             return;

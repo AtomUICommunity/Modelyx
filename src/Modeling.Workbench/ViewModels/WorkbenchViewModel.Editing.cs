@@ -1,11 +1,35 @@
 using Modeling.Application.Sessions;
 using CommunityToolkit.Mvvm.Input;
 using Modeling.Workbench.Canvas;
+using Modeling.Domain.Diagrams;
 
 namespace Modeling.Workbench.ViewModels;
 
 public sealed partial class WorkbenchViewModel
 {
+    [RelayCommand]
+    private void MoveCanvasColumn(CanvasColumnMove request)
+    {
+        if (ActiveDiagramId is null || !TryBeginModelEdit("调整字段顺序") ||
+            CurrentDocument.FindDiagram(ActiveDiagramId) is not { } diagram) return;
+        if (diagram.Kind == DiagramKind.ConceptualEr)
+        {
+            if (!diagram.NodeSymbols.Any(s => s.Kind == DiagramSymbolKind.ConceptualEntity &&
+                s.ModelObjectId == request.TableId)) return;
+            if (_session.MoveConceptualAttribute(request.TableId, request.ColumnId, request.TargetColumnId))
+                StatusMessage = "已调整属性顺序，可撤销。";
+            return;
+        }
+        if (!diagram.TableSymbols.Any(s => s.TableId == request.TableId) ||
+            CurrentDocument.FindTable(request.TableId) is not { } table) return;
+        int from = table.Columns.FindIndex(c => c.Id == request.ColumnId);
+        int to = table.Columns.FindIndex(c => c.Id == request.TargetColumnId);
+        if (from < 0 || to < 0 || from == to) return;
+        _session.MoveColumn(table.Id, request.ColumnId, to - from);
+        SelectedColumnItem = SelectedTableColumns.FirstOrDefault(c => c.Id == request.ColumnId);
+        StatusMessage = "已调整字段顺序，可撤销。";
+    }
+
     /// <summary>提交当前图纸内的外键折线修改，单击及取消不进入模型撤销栈。</summary>
     [RelayCommand]
     private void UpdateEdgeBendPoints(CanvasBendPointRequest? request)

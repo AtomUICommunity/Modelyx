@@ -11,17 +11,20 @@ namespace Modeling.ModelXml.Parsing;
 /// <summary>读写概念及逻辑 ER 图纸、实体符号、继承枢纽和按符号实例绑定的连线。</summary>
 internal static class ErDiagramXml
 {
-    internal static void ReadNotes(IEnumerable<XElement> symbols, Diagram diagram)
+    internal static void ReadNotes(IEnumerable<XElement> symbols, Diagram diagram, Dictionary<string, string>? endpoints = null)
     {
         var origin = diagram.PageOrigin ?? new DiagramPoint();
         foreach (var symbol in symbols.Where(s => s.Name == O + "NoteSymbol"))
         {
             var (x, y, width, height) = PdmTwoPassImporter.ParsePdmRect(Text(symbol, "Rect"), 0, 0);
-            diagram.Annotations.Add(new DiagramAnnotation
+            var note = new DiagramAnnotation
             {
+                Id = Text(symbol, "ObjectID") ?? Guid.NewGuid().ToString("N"),
                 Text = Text(symbol, "Text") ?? string.Empty, X = origin.X + x, Y = origin.Y + y,
                 Width = width, Height = height
-            });
+            };
+            diagram.Annotations.Add(note);
+            if (endpoints != null && symbol.Attribute("Id") is { } id) endpoints[id.Value] = note.Id;
         }
     }
 
@@ -83,7 +86,8 @@ internal static class ErDiagramXml
             double minX = nodes.Count == 0 ? 0 : nodes.Values.Min(n => n.X);
             double minY = nodes.Count == 0 ? 0 : nodes.Values.Min(n => n.Y);
             diagram.PageOrigin = new DiagramPoint(60 - minX, 60 - minY);
-            ReadNotes(symbols, diagram);
+            var endpoints = nodes.ToDictionary(pair => pair.Key, pair => pair.Value.Id, StringComparer.Ordinal);
+            ReadNotes(symbols, diagram, endpoints);
             foreach (DiagramNodeSymbol node in nodes.Values)
             {
                 node.X += diagram.PageOrigin.X;
@@ -116,6 +120,25 @@ internal static class ErDiagramXml
                 if (relationship && !conceptual && source.ModelObjectId == target.ModelObjectId)
                     edge.LogicalSourceIsParent = document.LogicalRelationships.First(r => r.Id == relationId).ParentIsEntityOne;
                 diagram.EdgeSymbols.Add(edge);
+                if (symbol.Attribute("Id") is { } edgeId) endpoints[edgeId.Value] = edge.Id;
+            }
+            // 批注可以指向实体或关系连线，须等所有图符解析完再绑定。
+            if (conceptual)
+            {
+                foreach (var link in symbols.Where(s => s.Name == O + "NoteLinkSymbol"))
+                {
+                    if (!endpoints.TryGetValue(Reference(link, "SourceSymbol"), out var from) ||
+                        !endpoints.TryGetValue(Reference(link, "DestinationSymbol"), out var to))
+                    {
+                        ReportUnresolved(link);
+                        continue;
+                    }
+                    diagram.NoteLinks.Add(new NoteLinkSymbol
+                    {
+                        Id = Text(link, "ObjectID") ?? Guid.NewGuid().ToString("N"),
+                        SourceId = from, TargetId = to, Label = Text(link, "Text") ?? ""
+                    });
+                }
             }
 
             void ReportUnresolved(XElement symbol) => diagnostics.Add(new ModelDiagnostic(conceptual ? "CDM202" : "LDM202",
@@ -195,10 +218,16 @@ internal static class ErDiagramXml
             if (!diagrams.HasElements) yield return Ref("DefaultDiagram", diagramType, diagramId);
             var origin = diagram.PageOrigin ?? new DiagramPoint();
             var symbols = new XElement(C + "Symbols");
+            Dictionary<string, (string Type, string Id)> endpoints = new(StringComparer.Ordinal);
             foreach (var note in diagram.Annotations.Where(n => n.Kind == DiagramAnnotationKind.Note))
-                symbols.Add(new XElement(O + "NoteSymbol", new XAttribute("Id", Next()),
+            {
+                var noteId = Next();
+                endpoints[note.Id] = ("NoteSymbol", noteId);
+                symbols.Add(new XElement(O + "NoteSymbol", new XAttribute("Id", noteId),
+                    conceptual ? new XElement(A + "ObjectID", PdmXmlExporter.FormatObjectId(note.Id)) : null,
                     new XElement(A + "Text", note.Text),
                     new XElement(A + "Rect", $"({Point(note.X,note.Y + note.Height)},{Point(note.X + note.Width,note.Y)})")));
+            }
             List<XElement> nodeDefinitions = [];
             Dictionary<string,(DiagramNodeSymbol Node,string Id,string Type)> nodes = new(StringComparer.Ordinal);
             foreach (DiagramNodeSymbol node in diagram.NodeSymbols)
@@ -207,6 +236,7 @@ internal static class ErDiagramXml
                 if (!(hub ? hubs : entityIds).TryGetValue(node.ModelObjectId, out string? objectRef)) continue;
                 string nodeType = hub ? "Inheritance" : "Entity", symbolId = Next();
                 nodes[node.Id] = (node,symbolId,nodeType + "Symbol");
+                endpoints[node.Id] = (nodeType + "Symbol", symbolId);
                 nodeDefinitions.Add(new XElement(O + (nodeType + "Symbol"), new XAttribute("Id", symbolId),
                     new XElement(A + "Rect", $"({Point(node.X,node.Y + node.Height)},{Point(node.X + node.Width,node.Y)})"), Ref("Object",nodeType,objectRef)));
             }
@@ -242,7 +272,9 @@ internal static class ErDiagramXml
                     path.Reverse();
                     (src, dst) = (dst, src);
                 }
-                symbols.Add(new XElement(O + type, new XAttribute("Id",Next()),
+                string edgeId = Next();
+                endpoints[edge.Id] = (type, edgeId);
+                symbols.Add(new XElement(O + type, new XAttribute("Id", edgeId),
                     new XElement(A + "Rect",$"({Point(path.Min(p=>p.X),path.Max(p=>p.Y))},{Point(path.Max(p=>p.X),path.Min(p=>p.Y))})"),
                     new XElement(A + "ListOfPoints", "(" + string.Join(",",path.Select(p => Point(p.X,p.Y))) + ")"),
                     Ref("SourceSymbol",src.Type,src.Id),Ref("DestinationSymbol",dst.Type,dst.Id),Ref("Object",objectType,objectRef)));
@@ -255,6 +287,17 @@ internal static class ErDiagramXml
                 ErEntityAttributeDisplayXml.Write(diagramXml, preferences);
             // 源文件在读入枢纽时自动生成缺失的父连接，已存在的连线必须先于枢纽写入。
             symbols.Add(nodeDefinitions);
+            if (conceptual)
+            {
+                foreach (var link in diagram.NoteLinks)
+                {
+                    if (!endpoints.TryGetValue(link.SourceId, out var from) || !endpoints.TryGetValue(link.TargetId, out var to)) continue;
+                    symbols.Add(new XElement(O + "NoteLinkSymbol", new XAttribute("Id", Next()),
+                        new XElement(A + "ObjectID", PdmXmlExporter.FormatObjectId(link.Id)),
+                        new XElement(A + "Text", link.Label),
+                        Ref("SourceSymbol", from.Type, from.Id), Ref("DestinationSymbol", to.Type, to.Id)));
+                }
+            }
             diagramXml.Add(symbols);
             diagrams.Add(diagramXml);
 

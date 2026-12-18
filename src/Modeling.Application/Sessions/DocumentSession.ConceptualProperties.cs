@@ -4,6 +4,24 @@ namespace Modeling.Application.Sessions;
 
 public sealed partial class DocumentSession
 {
+    /// <summary>画布排序只移动实体内的绑定，保留共享数据项和标识符。</summary>
+    public bool MoveConceptualAttribute(string entityId, string attributeId, string targetId)
+    {
+        var attributes = Document.FindConceptualEntity(entityId)?.Attributes;
+        if (attributes == null) return false;
+        int from = attributes.FindIndex(a => a.Id == attributeId);
+        int to = attributes.FindIndex(a => a.Id == targetId);
+        if (from < 0 || to < 0 || from == to) return false;
+        ExecuteEdit("调整概念属性顺序", doc =>
+        {
+            var rows = doc.FindConceptualEntity(entityId)!.Attributes;
+            var moved = rows[from];
+            rows.RemoveAt(from);
+            rows.Insert(to, moved);
+        });
+        return true;
+    }
+
     /// <summary>一次提交概念实体及所编辑的数据项。移除属性只解除该实体的绑定。</summary>
     public void ApplyConceptualEntityProperties(ConceptualEntity revised, IReadOnlyList<DataItem> dataItems)
     {

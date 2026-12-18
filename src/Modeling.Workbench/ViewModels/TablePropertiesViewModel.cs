@@ -16,6 +16,8 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
 {
     private readonly DocumentSession _session;
     private readonly Action _close;
+    private readonly Func<SqlServerScriptOptions>? _previewFormat;
+    private readonly Func<string, string, Task<bool>>? _savePreview;
     private readonly DdlGeneratorRegistry _ddlRegistry = new(new ModelValidator());
     private Table _source;
     private List<DatabaseTrigger> _sourceTriggers = [];
@@ -26,11 +28,16 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     /// <param name="table">目标物理表快照。</param>
     /// <param name="columnId">可选的初始列稳定标识。</param>
     /// <param name="close">确认或取消时关闭当前属性窗口。</param>
-    public TablePropertiesViewModel(DocumentSession session, Table table, string? columnId, Action close)
+    /// <param name="previewFormat">读取工作区共享的单表格式。</param>
+    /// <param name="savePreview">通过宿主保存当前预览，取消时返回 false。</param>
+    public TablePropertiesViewModel(DocumentSession session, Table table, string? columnId, Action close,
+        Func<SqlServerScriptOptions>? previewFormat = null, Func<string, string, Task<bool>>? savePreview = null)
     {
         _session = session;
         _source = table;
         _close = close;
+        _previewFormat = previewFormat;
+        _savePreview = savePreview;
         _name = table.DisplayName;
         _code = table.Code;
         _owner = table.Schema;
@@ -124,8 +131,6 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     /// <summary>指示是否已选中表级检查约束。</summary>
     public bool HasSelectedCheckConstraint => SelectedCheckConstraint is not null;
     /// <summary>单表实时 DDL SQL 预览文本（对应页签 6“SQL 预览”）。</summary>
-    public SqlServerScriptOptions PreviewFormat { get; } = new();
-    public bool IsSqlServerPreview => _session.Document.TargetDialect == DatabaseDialectKind.SqlServer;
     [ObservableProperty] private string _sqlPreview = string.Empty;
     /// <summary>列列表内的当前行。</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelectedColumn))] private TablePropertyColumnViewModel? _selectedColumn;
@@ -305,10 +310,49 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
             Tables = [previewTable],
             Triggers = Triggers.Select(t => t.ToTrigger(previewTable.Id)).ToList()
         };
-        PreviewFormat.FilterSnapshot(previewDoc);
-        var result = _ddlRegistry.GenerateScript(previewDoc, PreviewFormat);
+        var format = _previewFormat?.Invoke() ?? new SqlServerScriptOptions();
+        format.FilterSnapshot(previewDoc);
+        var result = _ddlRegistry.GenerateScript(previewDoc, format);
+        ExportMessage = string.Empty;
+        _hasScript = !string.IsNullOrWhiteSpace(result.FullScript);
         SqlPreview = string.IsNullOrWhiteSpace(result.FullScript)
             ? string.Join(Environment.NewLine, result.Diagnostics.Select(d => d.Message)) : result.FullScript;
+    }
+
+    [ObservableProperty] private string _exportMessage = string.Empty;
+    private bool _hasScript;
+
+    [RelayCommand]
+    private async Task ExportSqlPreviewAsync()
+    {
+        if (!_hasScript || _savePreview is null || string.IsNullOrWhiteSpace(SqlPreview))
+        {
+            ExportMessage = "没有可导出的 SQL 脚本。";
+            return;
+        }
+        string code = string.IsNullOrWhiteSpace(Code) ? _source.Code : Code;
+        if (string.IsNullOrWhiteSpace(code)) code = Name;
+        string stem = new string(code.Select(c => char.IsControl(c) || "<>:\"/\\|?*".Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+        if (stem.Length == 0) stem = "table";
+        if (System.Text.RegularExpressions.Regex.IsMatch(stem, @"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase)) stem = "_" + stem;
+        try
+        {
+            ExportMessage = await _savePreview(stem + ".sql", SqlPreview) ? "已导出 SQL。" : "已取消导出。";
+        }
+        catch (OperationCanceledException) { ExportMessage = "已取消导出。"; }
+        catch (Exception) { ExportMessage = "导出失败，请检查保存位置和写入权限。"; }
+    }
+
+    public void MoveColumn(TablePropertyColumnViewModel row, TablePropertyColumnViewModel target)
+    {
+        int from = Columns.IndexOf(row), to = Columns.IndexOf(target);
+        if (from < 0 || to < 0 || from == to || _session.IsReadOnly) return;
+        Columns.Move(from, to);
+        Keys.RefreshChoices();
+        Indexes.RefreshChoices();
+        SelectedColumn = row;
+        ApplyCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>应用后以新快照为基线重载草稿，保留当前行。</summary>

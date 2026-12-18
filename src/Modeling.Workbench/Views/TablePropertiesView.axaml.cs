@@ -26,10 +26,10 @@ public sealed partial class TablePropertiesView : UserControl
         };
     }
 
-    private void RefreshPreviewOptions(object? sender, RoutedEventArgs e)
+    private void BeginColumnDrag(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is TablePropertiesViewModel vm)
-            Dispatcher.UIThread.Post(() => vm.RefreshSqlPreviewCommand.Execute(null));
+        if (sender is Border { DataContext: TablePropertyColumnViewModel row } && DataContext is TablePropertiesViewModel model)
+            PropertyRowDrag.Begin(ColumnList, e, row, model.MoveColumn);
     }
 
     /// <summary>鼠标或键盘进入内嵌编辑器时，使插入、删除操作始终针对其所在行。</summary>

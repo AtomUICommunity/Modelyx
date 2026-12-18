@@ -179,7 +179,13 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
     {
         if (SelectedAttribute is not { } row) return;
         int from = Attributes.IndexOf(row), to = direction == "up" ? from - 1 : from + 1;
-        if (from < 0 || to < 0 || to >= Attributes.Count) return;
+        if (from >= 0 && to >= 0 && to < Attributes.Count) MoveAttributeTo(row, Attributes[to]);
+    }
+
+    public void MoveAttributeTo(ConceptualAttributeDraftViewModel row, ConceptualAttributeDraftViewModel target)
+    {
+        int from = Attributes.IndexOf(row), to = Attributes.IndexOf(target);
+        if (_session.IsReadOnly || from < 0 || to < 0 || from == to) return;
         Attributes.Move(from, to);
         SelectedAttribute = row;
         NotifyEdited();

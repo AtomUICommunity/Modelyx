@@ -827,8 +827,8 @@ public sealed partial class DiagramCanvasControl : Control
 
             foreach (CanvasNoteLinkItem link in noteLinks)
             {
-                if (symbolRects.TryGetValue(link.SourceId, out Rect sr)
-                    && symbolRects.TryGetValue(link.TargetId, out Rect tr))
+                if (TryGetNoteEndpoint(link.SourceId, out Rect sr)
+                    && TryGetNoteEndpoint(link.TargetId, out Rect tr))
                 {
                     DrawNoteLink(context, link, sr, tr, dark);
                 }
@@ -869,6 +869,7 @@ public sealed partial class DiagramCanvasControl : Control
             DrawResizeHandlesOverlay(context, symbolRects);
             DrawMarqueeOrZoomBoxOverlay(context);
             DrawRubberBandConnectOverlay(context, symbolRects);
+            DrawTableDrag(context);
         }
 
         // 5. 屏幕空间覆盖层：右上角 CAD 工程标题框 + 右下角缩略图导航鹰眼（Overview Minimap）
@@ -905,7 +906,7 @@ public sealed partial class DiagramCanvasControl : Control
         {
             ContextSymbolId = null;
             if (ActiveTool != CanvasToolMode.Pointer || _connectSourceId is not null || _draggingBendEdge is not null
-                || _isDraggingSelection || _resizingSymbolId is not null)
+                || _columnDrag != null || _endpointDrag != null || _isDraggingSelection || _resizingSymbolId is not null)
             {
                 CancelActiveInteractiveGestures();
                 if (ResetToPointerCommand?.CanExecute(null) == true)
@@ -1025,8 +1026,8 @@ public sealed partial class DiagramCanvasControl : Control
         // 拖拽连线模式（外键/CDM/LDM/BPM/UML/NoteLink）：在源图元按下开启橡皮筋连线预览
         if (IsConnectionTool(ActiveTool))
         {
-            string? sourceId = HitTestTopmostSymbolOrAnnotation(worldPos);
-            if (!string.IsNullOrWhiteSpace(sourceId) && TryGetSymbolRect(sourceId, out Rect srcRect))
+            string? sourceId = HitConnectionEndpoint(worldPos);
+            if (!string.IsNullOrWhiteSpace(sourceId) && TryGetNoteEndpoint(sourceId, out Rect srcRect))
             {
                 _connectSourceId = sourceId;
                 _connectSourceAnchorWorld = srcRect.Center;
@@ -1041,6 +1042,11 @@ public sealed partial class DiagramCanvasControl : Control
         }
 
         // ========== Pointer 标准指针模式 ==========
+        if (point.Properties.IsLeftButtonPressed && BeginEndpointDrag(worldPos, e.Pointer))
+        {
+            e.Handled = true;
+            return;
+        }
         // 0. 优先检测已选中外键连线的转折点控点（拖拽调整路径，双击控点删除转折点）
         if (TryHitSelectedEdgeBendHandle(worldPos, out CanvasForeignKeyEdge? hitBendEdge, out int hitBendIdx, out bool isAddMidpoint))
         {
@@ -1126,6 +1132,11 @@ public sealed partial class DiagramCanvasControl : Control
                 SelectSingleSymbol(hitSymbolId);
             }
 
+            if (point.Properties.IsLeftButtonPressed && BeginColumnDrag(hitSymbolId, worldPos, e.Pointer))
+            {
+                e.Handled = true;
+                return;
+            }
             BeginDragSelection(worldPos);
             e.Pointer.Capture(this);
             e.Handled = true;
@@ -1179,6 +1190,14 @@ public sealed partial class DiagramCanvasControl : Control
             return;
         }
 
+        if (_columnDrag != null || _endpointDrag != null)
+        {
+            _tableDragPoint = worldPos;
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
+
         // 0.5 外键连线转折点拖拽
         if (_draggingBendPoints is not null && _draggingBendIndex >= 0 && _draggingBendIndex < _draggingBendPoints.Count)
         {
@@ -1193,7 +1212,7 @@ public sealed partial class DiagramCanvasControl : Control
         if (_connectSourceId is not null)
         {
             _connectCurrentWorld = worldPos;
-            string? hovered = HitTestTopmostSymbolOrAnnotation(worldPos);
+            string? hovered = HitConnectionEndpoint(worldPos);
             _connectHoverTargetId = !string.IsNullOrWhiteSpace(hovered) && !string.Equals(hovered, _connectSourceId, StringComparison.Ordinal)
                 ? hovered
                 : null;
@@ -1291,6 +1310,11 @@ public sealed partial class DiagramCanvasControl : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (FinishTableDrag(e))
+        {
+            e.Handled = true;
+            return;
+        }
 
         if (_isMinimapDragging)
         {
@@ -1317,7 +1341,8 @@ public sealed partial class DiagramCanvasControl : Control
         if (_connectSourceId is not null)
         {
             string sourceId = _connectSourceId;
-            string? targetId = _connectHoverTargetId;
+            string? targetId = ActiveTool == CanvasToolMode.ConnectNoteLink
+                ? HitConnectionEndpoint(ScreenToWorld(e.GetPosition(this))) : _connectHoverTargetId;
             _connectSourceId = null;
             _connectHoverTargetId = null;
             e.Pointer.Capture(null);
@@ -2710,7 +2735,7 @@ public sealed partial class DiagramCanvasControl : Control
     /// 检测世界坐标是否命中 PDM 外键连线或任意通用模型连线。
     /// </summary>
     /// <param name="worldPos">点击世界坐标。</param>
-    /// <returns>命中的底层关系稳定标识或 <c>null</c>。</returns>
+    /// <returns>命中的连线图符标识或 <c>null</c>。</returns>
     private string? HitTestAnyEdge(Point worldPos)
     {
         Dictionary<string, Rect> rects = new(StringComparer.Ordinal);
@@ -2730,12 +2755,12 @@ public sealed partial class DiagramCanvasControl : Control
             {
                 List<Point> pts = GetEdgePath(fk, sr, tr, PreviewPoints(fk), DisplayPreferences);
                 if (fk.ErEndpoints.HasValue && DisplayPreferences?.RelationshipNotation != RelationshipNotation.Arrow &&
-                    HitRelationLabel(pts, fk.Label, worldPos)) return fk.ForeignKeyId;
+                    HitRelationLabel(pts, fk.Label, worldPos)) return fk.SymbolId;
                 for (int i = 0; i < pts.Count - 1; i++)
                 {
                     if (DistancePointToSegment(worldPos, pts[i], pts[i + 1]) <= 8.0)
                     {
-                        return fk.ForeignKeyId;
+                        return fk.SymbolId;
                     }
                 }
             }
@@ -2798,7 +2823,7 @@ public sealed partial class DiagramCanvasControl : Control
 
         double minHeight = node.Kind == DiagramSymbolKind.UmlClassifier
             ? 74 + (node.SectionOneLines.Count + node.SectionTwoLines.Count) * 20
-            : HeaderHeight + 14 + Math.Max(1, node.EntityAttributeRows?.Count ?? node.SectionOneLines.Count) * 21;
+            : HeaderHeight + 14 + Math.Max(1, node.EntityAttributeRows?.Count ?? node.SectionOneLines.Count) * EntityRowHeight;
         return new Rect(node.X, node.Y, Math.Max(180, node.Width), Math.Max(node.Height, minHeight));
     }
 
@@ -2919,6 +2944,8 @@ public sealed partial class DiagramCanvasControl : Control
     /// </summary>
     private void CancelActiveInteractiveGestures(bool restorePreview = true)
     {
+        _columnDrag = null;
+        _endpointDrag = null;
         ClearBendPreview();
         if (restorePreview)
         {
@@ -3055,8 +3082,8 @@ public sealed partial class DiagramCanvasControl : Control
     {
         foreach (CanvasNoteLinkItem link in NoteLinks ?? [])
         {
-            if (TryGetSymbolRect(link.SourceId, out Rect sr)
-                && TryGetSymbolRect(link.TargetId, out Rect tr)
+            if (TryGetNoteEndpoint(link.SourceId, out Rect sr)
+                && TryGetNoteEndpoint(link.TargetId, out Rect tr)
                 && DistancePointToSegment(worldPos, sr.Center, tr.Center) <= 8.0)
             {
                 return link.LinkId;
@@ -3064,6 +3091,29 @@ public sealed partial class DiagramCanvasControl : Control
         }
 
         return HitTestAnyEdge(worldPos);
+    }
+
+    private string? HitConnectionEndpoint(Point point) => HitTestTopmostSymbolOrAnnotation(point) ??
+        (ActiveTool == CanvasToolMode.ConnectNoteLink ? HitTestAnyEdge(point) : null);
+
+    // 批注链接绑定具体连线图符，连线路径改变后跟随最长线段的中点。
+    private bool TryGetNoteEndpoint(string id, out Rect rect)
+    {
+        if (TryGetSymbolRect(id, out rect)) return true;
+        List<Point> path;
+        if (Edges?.FirstOrDefault(e => e.SymbolId == id) is { } fk &&
+            TryGetSymbolRect(fk.SourceSymbolId, out var source) && TryGetSymbolRect(fk.TargetSymbolId, out var target))
+            path = GetEdgePath(fk, source, target, PreviewPoints(fk), DisplayPreferences);
+        else if (GenericEdges?.FirstOrDefault(e => e.SymbolId == id) is { } edge &&
+            TryGetSymbolRect(edge.SourceSymbolId, out var from) && TryGetSymbolRect(edge.TargetSymbolId, out var to))
+            path = GetGenericEdgePath(edge, from, to, DisplayPreferences);
+        else return false;
+        if (path.Count < 2) return false;
+        int end = Enumerable.Range(1, path.Count - 1).MaxBy(i =>
+            double.Hypot(path[i].X - path[i - 1].X, path[i].Y - path[i - 1].Y));
+        Point middle = new((path[end - 1].X + path[end].X) / 2, (path[end - 1].Y + path[end].Y) / 2);
+        rect = new Rect(middle, new Size(0, 0));
+        return true;
     }
 
     /// <summary>
@@ -3262,7 +3312,7 @@ public sealed partial class DiagramCanvasControl : Control
 
     /// <summary>外键使用关系标识，继承分支等通用连线使用图符标识，避免删掉同一关系的其他分支。</summary>
     private string? SelectedLineId() =>
-        Edges?.FirstOrDefault(edge => edge.IsSelected)?.ForeignKeyId
+        Edges?.FirstOrDefault(edge => edge.IsSelected)?.SymbolId
         ?? (GenericEdges?.FirstOrDefault(edge => edge.IsSelected) is { } selected ? EdgeTarget(selected) : null)
         ?? NoteLinks?.FirstOrDefault(link => link.IsSelected)?.LinkId;
 
@@ -3875,14 +3925,18 @@ public sealed partial class DiagramCanvasControl : Control
     /// <summary>在选中外键连线上绘制已有转折点圆形控点与中点绿色新增控点（拖拽即可调折线）。</summary>
     private void DrawSelectedEdgeBendHandles(DrawingContext context, Dictionary<string, Rect> symbolRects)
     {
-        if (ActiveTool != CanvasToolMode.Pointer || DisplayPreferences?.LineRoutingStyle == "Direct") return;
+        if (ActiveTool != CanvasToolMode.Pointer) return;
+        foreach (var (_, path) in SelectedConceptualPaths()) DrawEndpointHandles(context, path);
         foreach (CanvasForeignKeyEdge fk in Edges ?? [])
         {
             if (!fk.IsSelected) continue;
             if (!symbolRects.TryGetValue(fk.SourceSymbolId, out Rect sr) || !symbolRects.TryGetValue(fk.TargetSymbolId, out Rect tr)) continue;
 
             var bends = PreviewPoints(fk);
-            List<Point> pts = GetEdgePath(fk, sr, tr, bends);
+            List<Point> pts = GetEdgePath(fk, sr, tr, bends, DisplayPreferences);
+            if (pts.Count < 2) continue;
+            DrawEndpointHandles(context, pts);
+            if (DisplayPreferences?.LineRoutingStyle == "Direct") continue;
 
             IBrush bendFill = new SolidColorBrush(Color.Parse("#1677FF"));
             IPen whiteRing = new Pen(Brushes.White, 1.8);
@@ -3975,6 +4029,12 @@ public sealed partial class DiagramCanvasControl : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (_columnDrag != null || _endpointDrag != null)
+        {
+            _columnDrag = null;
+            _endpointDrag = null;
+            InvalidateVisual();
+        }
         if (_draggingBendEdge is not null) ClearBendPreview();
     }
 
