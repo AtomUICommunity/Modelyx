@@ -355,11 +355,16 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
     /// <param name="table">物理表对象。</param>
     /// <returns>带定界符的表限定名。</returns>
     protected virtual string FormatTableName(Table table)
-    {
-        return string.IsNullOrWhiteSpace(table.Schema)
-            ? QuoteIdentifier(table.Code)
-            : $"{QuoteIdentifier(table.Schema)}.{QuoteIdentifier(table.Code)}";
-    }
+        => FormatQualifiedName(table.Schema, table.Code);
+
+    /// <summary>按方言统一拼接对象名，让建表和其他对象使用相同的架构限定规则。</summary>
+    /// <param name="schema">模型中的架构名，留空时由数据库解析。</param>
+    /// <param name="name">未转义的对象代码，不含架构。</param>
+    /// <returns>分别转义架构和对象标识符后的 SQL 名称。</returns>
+    protected virtual string FormatQualifiedName(string? schema, string name)
+        => string.IsNullOrWhiteSpace(schema)
+            ? QuoteIdentifier(name)
+            : $"{QuoteIdentifier(schema)}.{QuoteIdentifier(name)}";
 
     /// <summary>
     /// 生成指定架构的创建语句；若该架构为内置默认架构或当前方言不使用架构则返回 <c>null</c>。
@@ -421,9 +426,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
     /// <returns>CREATE SEQUENCE SQL 语句或 <c>null</c>。</returns>
     protected virtual string? BuildCreateSequenceSql(DatabaseSequence sequence)
     {
-        string qualified = string.IsNullOrWhiteSpace(sequence.Schema)
-            ? QuoteIdentifier(sequence.Name)
-            : $"{QuoteIdentifier(sequence.Schema)}.{QuoteIdentifier(sequence.Name)}";
+        string qualified = FormatQualifiedName(sequence.Schema, sequence.Name);
 
         StringBuilder sb = new();
         sb.Append($"CREATE SEQUENCE {qualified} START WITH {sequence.StartWith} INCREMENT BY {sequence.IncrementBy}");
@@ -453,9 +456,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             return null;
         }
 
-        string qualified = string.IsNullOrWhiteSpace(synonym.Schema) || Dialect == DatabaseDialectKind.Sqlite
-            ? QuoteIdentifier(synonym.Name)
-            : $"{QuoteIdentifier(synonym.Schema)}.{QuoteIdentifier(synonym.Name)}";
+        string qualified = FormatQualifiedName(Dialect == DatabaseDialectKind.Sqlite ? null : synonym.Schema, synonym.Name);
 
         if (Dialect is DatabaseDialectKind.PostgreSql or DatabaseDialectKind.MySql or DatabaseDialectKind.Sqlite)
         {
@@ -509,6 +510,9 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
         return sb.ToString();
     }
 
+    /// <summary>表内列和约束的行首缩进，可由文件生成方言统一调整。</summary>
+    protected virtual string TableItemIndent => "    ";
+
     /// <summary>
     /// 生成单张表的 CREATE TABLE 语句（包含全部列、计算列、列级与表级 CHECK 约束、主键及唯一约束）。
     /// </summary>
@@ -532,7 +536,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
                 colSql += $"{Keyword(" CHECK")} ({column.CheckExpression.Trim()})";
             }
 
-            lines.Add("    " + colSql);
+            lines.Add(TableItemIndent + colSql);
         }
 
         // 先输出主键约束，再按名称确定性输出唯一约束
@@ -555,17 +559,17 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             }
 
             string keyword = key.IsPrimary ? "PRIMARY KEY" : "UNIQUE";
-            lines.Add($"    {Keyword("CONSTRAINT")} {QuoteIdentifier(key.Name)} {Keyword(keyword)} ({string.Join(", ", colNames)})");
+            lines.Add($"{TableItemIndent}{Keyword("CONSTRAINT")} {QuoteIdentifier(key.Name)} {Keyword(keyword)} ({string.Join(", ", colNames)})");
         }
 
         // 输出表级 CHECK 约束
         foreach (CheckConstraint check in table.CheckConstraints.Where(c => !string.IsNullOrWhiteSpace(c.Expression)))
         {
-            lines.Add($"    {Keyword("CONSTRAINT")} {QuoteIdentifier(check.Name)} {Keyword("CHECK")} ({check.Expression.Trim()})");
+            lines.Add($"{TableItemIndent}{Keyword("CONSTRAINT")} {QuoteIdentifier(check.Name)} {Keyword("CHECK")} ({check.Expression.Trim()})");
         }
 
         if (inlineConstraints is not null)
-            lines.AddRange(inlineConstraints.Select(clause => "    " + clause));
+            lines.AddRange(inlineConstraints.Select(clause => TableItemIndent + clause));
         sb.AppendLine(string.Join(",\n", lines));
         sb.Append(BuildTableSuffix(table));
         if (!string.IsNullOrWhiteSpace(table.PartitionClause))
@@ -756,9 +760,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             return null;
         }
 
-        string viewName = string.IsNullOrWhiteSpace(view.Schema)
-            ? QuoteIdentifier(view.Code)
-            : $"{QuoteIdentifier(view.Schema)}.{QuoteIdentifier(view.Code)}";
+        string viewName = FormatQualifiedName(view.Schema, view.Code);
         return $"CREATE VIEW {viewName} AS\n{view.SqlQuery.Trim().TrimEnd(';')};";
     }
 
@@ -795,9 +797,7 @@ public abstract class BaseDialectDdlGenerator : IDdlGenerator
             return null;
         }
 
-        string procName = string.IsNullOrWhiteSpace(procedure.Schema)
-            ? QuoteIdentifier(procedure.Name)
-            : $"{QuoteIdentifier(procedure.Schema)}.{QuoteIdentifier(procedure.Name)}";
+        string procName = FormatQualifiedName(procedure.Schema, procedure.Name);
         string args = string.IsNullOrWhiteSpace(procedure.ParametersSignature) ? string.Empty : $" ({procedure.ParametersSignature})";
         return $"CREATE PROCEDURE {procName}{args}\nAS\nBEGIN\n    {procedure.BodySql.Trim()}\nEND;";
     }

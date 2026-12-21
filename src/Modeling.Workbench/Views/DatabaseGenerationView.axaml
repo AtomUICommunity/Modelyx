@@ -39,13 +39,13 @@
                     <TabItem Header="格式" IsVisible="{Binding IsSqlServerGeneration}">
                         <ScrollViewer>
                             <StackPanel Margin="14" Spacing="6">
-                                <TextBlock Text="SQL Server 脚本格式。省略 dbo 时请使用默认架构为 dbo 的账号执行。" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="默认省略 dbo，其他架构名始终保留。使用 GO 时，未指定架构的表和字段按 PowerDesigner 格式用 @CurrentUser 写入描述。" TextWrapping="Wrap" Margin="0,0,0,6"/>
                                 <CheckBox Content="小写建表关键字和内置类型" IsChecked="{Binding SqlFormat.LowerCase, Mode=TwoWay}" />
                                 <CheckBox Content="对齐字段名、类型和可空性" IsChecked="{Binding SqlFormat.AlignColumns, Mode=TwoWay}" />
                                 <CheckBox Content="显示表和索引分段标题" IsChecked="{Binding SqlFormat.SectionHeaders, Mode=TwoWay}" />
                                 <CheckBox Content="使用 GO 分批（SSMS / sqlcmd）" IsChecked="{Binding SqlFormat.BatchSeparator, Mode=TwoWay}" />
                                 <CheckBox Content="所有标识符使用方括号" IsChecked="{Binding SqlFormat.QuoteAll, Mode=TwoWay}" />
-                                <CheckBox Content="显示默认架构 dbo（其他架构始终保留）" IsChecked="{Binding SqlFormat.IncludeDbo, Mode=TwoWay}" />
+                                <CheckBox Content="显式指定 dbo 架构" IsChecked="{Binding SqlFormat.IncludeDbo, Mode=TwoWay}" />
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

@@ -1,9 +1,7 @@
 using System.Text;
 using Modeling.Application.Contracts;
 using Modeling.Application.Validation;
-using Modeling.Application.Diagnostics;
 using Modeling.Domain.Documents;
-using Modeling.Domain.Physical;
 
 namespace Modeling.Database.Dialects;
 
@@ -15,7 +13,8 @@ public sealed class SqlServerScriptOptions
     public bool BatchSeparator { get; set; } = true;
     public bool SectionHeaders { get; set; } = true;
     public bool QuoteAll { get; set; }
-    public bool IncludeDbo { get; set; } = true;
+    /// <summary>显式输出 dbo 前缀。默认省略，由执行脚本的数据库用户决定默认架构，其他架构始终保留。</summary>
+    public bool IncludeDbo { get; set; }
     public bool TableComments { get; set; } = true;
     public bool ColumnComments { get; set; } = true;
     public bool IncludeKeys { get; set; } = true;
@@ -47,28 +46,25 @@ public sealed class SqlServerScriptOptions
 public sealed partial class SqlServerDdlGenerator
 {
     private readonly SqlServerScriptOptions? _format;
-    private int _nameWidth;
-    private int _typeWidth;
 
     internal SqlServerDdlGenerator(IModelValidator validator, SqlServerScriptOptions format) : this(validator)
         => _format = format;
 
     protected override string Keyword(string text) => _format?.LowerCase == true ? text.ToLowerInvariant() : text;
 
-    protected override string FormatTableName(Table table) =>
-        _format?.IncludeDbo == false && table.Schema.Equals("dbo", StringComparison.OrdinalIgnoreCase)
-            ? QuoteIdentifier(table.Code) : base.FormatTableName(table);
+    /// <summary>判断文件和预览中的对象是否使用执行用户的默认架构。直接执行计划沿用模型的限定名。</summary>
+    /// <param name="schema">模型中的架构名，可为空。</param>
+    /// <returns>脚本未指定架构或选择省略 dbo 时返回 true。</returns>
+    private bool UsesConnectionSchema(string? schema) =>
+        _format != null && (string.IsNullOrWhiteSpace(schema) ||
+            !_format.IncludeDbo && string.Equals(schema, "dbo", StringComparison.OrdinalIgnoreCase));
 
-    protected override string BuildCreateTableSql(Table table, List<ModelDiagnostic> diagnostics, IReadOnlyList<string>? inlineConstraints = null)
-    {
-        _nameWidth = _typeWidth = 0;
-        if (_format?.AlignColumns == true && table.Columns.Count > 0)
-        {
-            _nameWidth = Math.Max(20, table.Columns.Max(c => QuoteIdentifier(c.Code).Length));
-            _typeWidth = Math.Max(20, table.Columns.Max(c => MapColumnDataType(c, []).Length));
-        }
-        return base.BuildCreateTableSql(table, diagnostics, inlineConstraints);
-    }
+    /// <inheritdoc/>
+    protected override string FormatQualifiedName(string? schema, string name) =>
+        base.FormatQualifiedName(UsesConnectionSchema(schema) ? null : schema, name);
+
+    /// <summary>文件与预览采用三空格缩进，直接执行的计划保留原格式。</summary>
+    protected override string TableItemIndent => _format == null ? base.TableItemIndent : "   ";
 
     protected override string AssembleFullScript(ModelDocument document, List<DdlStatement> statements)
     {
@@ -76,17 +72,29 @@ public sealed partial class SqlServerDdlGenerator
         var tables = document.Tables.ToDictionary(t => t.Id);
         var parts = statements.Where(s => s.Category is "Comment" or "Index").ToLookup(s => s.TargetObjectId);
         var result = new StringBuilder();
+        string declaration = SchemaDeclaration;
+        bool schemaDeclared = false;
         void Write(DdlStatement statement, string? label = null)
         {
+            if (result.Length > 0) result.AppendLine();
             if (label != null && _format.SectionHeaders)
             {
                 label = label.ReplaceLineEndings(" ").Replace("*/", "* /").Replace("/*", "/ *");
                 string line = "/*" + new string('=', Math.Max(62, label.Length + 2)) + "*/";
                 result.AppendLine(line).Append("/* ").Append(label.PadRight(line.Length - 6)).AppendLine(" */").AppendLine(line);
             }
-            result.AppendLine(statement.Sql.TrimEnd());
+            // 每条描述都可单独运行。关闭 GO 时所有描述共用一个批次，只能声明一次架构变量。
+            string sql = statement.Sql.TrimEnd();
+            // GO 已分隔自动生成的建表批次，保留自定义 SQL 内的分号。
+            if (_format.BatchSeparator && statement.Category == "Table" && sql.EndsWith(';'))
+                sql = sql[..^1];
+            if (!_format.BatchSeparator && statement.Category == "Comment" && sql.StartsWith(declaration, StringComparison.Ordinal))
+            {
+                if (schemaDeclared) sql = sql[declaration.Length..];
+                schemaDeclared = true;
+            }
+            result.AppendLine(sql);
             if (_format.BatchSeparator) result.AppendLine(Keyword("GO"));
-            result.AppendLine();
         }
         foreach (var statement in statements)
         {
@@ -99,6 +107,6 @@ public sealed partial class SqlServerDdlGenerator
             }
             else Write(statement);
         }
-        return result.ToString();
+        return result.ToString().ReplaceLineEndings("\r\n");
     }
 }

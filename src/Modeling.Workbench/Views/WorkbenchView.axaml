@@ -272,6 +272,8 @@
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="LowerCase"/>
                   <MenuItem Header="GO" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.BatchSeparator, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="BatchSeparator"/>
+                  <MenuItem Header="显式指定 dbo 架构" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.IncludeDbo, Mode=OneWay}"
+                            Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="IncludeDbo"/>
                   <MenuItem Header="表描述" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.TableComments, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="TableComments"/>
                   <MenuItem Header="列描述" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.ColumnComments, Mode=OneWay}"

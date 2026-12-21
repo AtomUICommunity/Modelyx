@@ -52,6 +52,8 @@ public sealed partial class ModelWorkspaceViewModel
         if (Enum.TryParse<WorkbenchThemeKind>(preference?.Theme, out var kind) && Enum.IsDefined(kind))
             PreviewTheme = WorkbenchThemeCatalog.Get(kind);
         SqlPreviewFormat = preference?.SqlPreviewFormat ?? new();
+        // 1.0.4 的偏好会自动写入 IncludeDbo=true，当时菜单没有此开关，升级后应使用新的默认值。
+        if (preference?.HasDboOption != true) SqlPreviewFormat.IncludeDbo = false;
         IsFirstRun = IsAppearanceOpen = preference?.Completed != true;
     }
 
@@ -82,6 +84,7 @@ public sealed partial class ModelWorkspaceViewModel
             case nameof(format.AlignColumns): format.AlignColumns = !format.AlignColumns; break;
             case nameof(format.LowerCase): format.LowerCase = !format.LowerCase; break;
             case nameof(format.BatchSeparator): format.BatchSeparator = !format.BatchSeparator; break;
+            case nameof(format.IncludeDbo): format.IncludeDbo = !format.IncludeDbo; break;
             case nameof(format.TableComments): format.TableComments = !format.TableComments; break;
             case nameof(format.ColumnComments): format.ColumnComments = !format.ColumnComments; break;
             case nameof(format.IncludeIndexes): format.IncludeIndexes = !format.IncludeIndexes; break;
@@ -93,7 +96,7 @@ public sealed partial class ModelWorkspaceViewModel
 
     private void SavePreferences()
     {
-        var preference = new AppearancePreference(PreviewTheme?.Kind.ToString(), !IsFirstRun, SqlPreviewFormat);
+        var preference = new AppearancePreference(PreviewTheme?.Kind.ToString(), !IsFirstRun, SqlPreviewFormat, HasDboOption: true);
         try { _saveAppearance?.Invoke(JsonSerializer.Serialize(preference, PreferenceJsonContext.Default.AppearancePreference)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
