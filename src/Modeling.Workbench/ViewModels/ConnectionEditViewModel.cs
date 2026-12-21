@@ -31,7 +31,7 @@ public sealed partial class ConnectionEditViewModel : ObservableObject
     [ObservableProperty] private string _error = "";
 
     public ConnectionEditViewModel(string title, ConnectionImpact impact, ForeignKeyReconnect? plan,
-        Action<ConnectionEditViewModel> commit, Action close, ConceptualReconnect? conceptual = null)
+        Action<ConnectionEditViewModel> commit, Action close, ConceptualReconnect? conceptual = null, string? description = null)
     {
         Title = title;
         _plan = plan;
@@ -41,6 +41,8 @@ public sealed partial class ConnectionEditViewModel : ObservableObject
         HasSharedNotes = impact.Shared > 0;
         ImpactText = $"将清除 {impact.Diagrams} 张图纸上的相关连线和 {impact.Exclusive} 条独占批注。"
             + (HasSharedNotes ? $"另有 {impact.Shared} 条共享批注，默认保留其余关联。" : "");
+        if (description != null)
+            ImpactText = description + (impact.Diagrams == 0 ? "\n该对象在所有图纸上均无连线。" : "\n" + ImpactText);
         if (conceptual != null)
         {
             ImpactText = $"将删除原概念关系“{conceptual.Original.DisplayName}”及其注释，仅在当前图纸建立新关系" +

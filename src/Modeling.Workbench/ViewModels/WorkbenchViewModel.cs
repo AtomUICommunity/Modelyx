@@ -766,8 +766,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
     partial void OnSearchTextChanged(string value)
     {
-        RefreshExplorer();
-        RefreshBrowserTree();
+        ScheduleBrowserSearch();
     }
     partial void OnPendingDeletionImpactChanged(TableDeletionImpact? value) => OnPropertyChanged(nameof(HasPendingDeletion));
     partial void OnSelectedCodeLanguageChanged(TargetCodeLanguage value) => GeneratedCodePreview = _codeGenerator.Generate(_session.Document, value);
@@ -887,6 +886,13 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 break;
             case "ForeignKey":
             case "ModelRelation":
+                if (value.IsUndrawnRelationship)
+                {
+                    ClearInspectorSelection();
+                    RefreshCanvasProjection();
+                    StatusMessage = $"关系“{value.Title}”保存在模型中，尚未放到任何概念图。生成 PDM 时仍会参与转换。";
+                    break;
+                }
                 SelectDiagnosticDiagram(value.ObjectId);
                 SelectForeignKey(value.ObjectId);
                 break;
@@ -3689,7 +3695,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
     private void RefreshExplorer()
     {
-        string keyword = SearchText?.Trim() ?? string.Empty;
+        const string keyword = "";
         ExplorerItems.Clear();
 
         foreach (Diagram d in _session.Document.Diagrams)
@@ -3846,6 +3852,20 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 IsComposite = fk.ColumnPairs.Count > 1,
                 IsSelected = fk.Id == SelectedForeignKeyId && (_selectedEdgeSymbolId == null || fkSym.Id == _selectedEdgeSymbolId)
             });
+        }
+
+        // 同一对表之间可以有多条合法外键。按图符分组，正反方向共用一组布线位置。
+        foreach (var group in fkEdges.GroupBy(e => string.CompareOrdinal(e.SourceSymbolId, e.TargetSymbolId) < 0
+                     ? (e.SourceSymbolId, e.TargetSymbolId) : (e.TargetSymbolId, e.SourceSymbolId)))
+        {
+            int count = group.Count();
+            if (count < 2) continue;
+            int index = 0;
+            foreach (var edge in group)
+            {
+                edge.ParallelIndex = index++;
+                edge.ParallelCount = count;
+            }
         }
 
         // 3. 通用多模型节点与连线投影（CDM / LDM / View / BPM / OOM / PRJ）
@@ -4363,7 +4383,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     private void RefreshBrowserTree()
     {
         ModelDocument doc = _session.Document;
-        string kw = SearchText?.Trim() ?? string.Empty;
+        // 完整树只在模型变化时重建。输入搜索词不修改节点或展开状态。
+        const string kw = "";
         var priorExpansion = BrowserTreeRoots.SelectMany(r => r.DescendantsAndSelf()).ToLookup(n => n.StateKey, n => n.IsExpanded);
         var localSelection = SelectedBrowserTreeNode;
         BrowserTreeRoots.Clear();
@@ -4372,7 +4393,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         foreach (var node in modelRoot.DescendantsAndSelf())
         {
             if (priorExpansion.Contains(node.StateKey))
-                node.IsExpanded = kw.Length > 0 && node.Children.Count > 0 || priorExpansion[node.StateKey].First();
+                node.IsExpanded = priorExpansion[node.StateKey].First();
         }
         BrowserTreeRoots.Add(modelRoot);
         if (Workspace.Documents.Contains(this))
@@ -4399,7 +4420,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             if (owner is not null)
             {
                 if (MatchesKeyword(kw, diag.Name, diag.Kind.ToString()) || packageBrowser.MatchesPackage(owner.Id))
-                    packageBrowser.Scope(owner.Id).Children.Add(new("ModelDiagram", $"{doc.Id}|{diag.Id}", diag.Name, $"{diag.TotalNodeCount}", "图", "#254E7A"));
+                    packageBrowser.Scope(owner.Id).Children.Add(new("ModelDiagram", $"{doc.Id}|{diag.Id}", diag.Name, $"{diag.TotalNodeCount}", "图", "#254E7A")
+                        { SearchAlias = diag.Kind.ToString() });
             }
             else if (MatchesKeyword(kw, diag.Name, diag.Kind.ToString()))
             {
@@ -4416,12 +4438,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             bool tableMatches = MatchesKeyword(kw, table.DisplayName, table.Code, table.Schema) || packageBrowser.MatchesPackage(owner?.Id);
             if (!tableMatches && !table.Columns.Any(c => MatchesKeyword(kw, c.DisplayName, c.Code))) continue;
 
-            BrowserTreeNodeViewModel tblNode = new("Table", table.Id, $"{table.DisplayName} ({table.Code})", $"{table.Columns.Count} 列", "TBL", "#1677FF", isExpanded: !string.IsNullOrWhiteSpace(kw));
+            BrowserTreeNodeViewModel tblNode = new("Table", table.Id, $"{table.DisplayName} ({table.Code})", $"{table.Columns.Count} 列", "TBL", "#1677FF", isExpanded: !string.IsNullOrWhiteSpace(kw))
+                { SearchAlias = table.Schema };
             foreach (Column col in table.Columns)
             {
                 if (!tableMatches && !MatchesKeyword(kw, col.DisplayName, col.Code)) continue;
                 bool isPk = table.IsPrimaryKeyColumn(col.Id);
-                tblNode.Children.Add(new BrowserTreeNodeViewModel("Column", $"{table.Id}|{col.Id}", col.Code, FormatShortLogicalType(col, doc.TargetDialect), isPk ? "PK" : "COL", isPk ? "#FAAD14" : "#64748B"));
+                tblNode.Children.Add(new BrowserTreeNodeViewModel("Column", $"{table.Id}|{col.Id}", col.Code, FormatShortLogicalType(col, doc.TargetDialect), isPk ? "PK" : "COL", isPk ? "#FAAD14" : "#64748B")
+                    { SearchAlias = col.DisplayName });
             }
 
             foreach (TableKey key in table.Keys)
@@ -4454,7 +4478,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             {
                 if (MatchesKeyword(kw, seq.Name, seq.Schema))
                 {
-                    seqFolder.Children.Add(new BrowserTreeNodeViewModel("Sequence", seq.Id, seq.Name, $"Start={seq.StartWith}", "SEQ", "#13C2C2"));
+                    seqFolder.Children.Add(new BrowserTreeNodeViewModel("Sequence", seq.Id, seq.Name, $"Start={seq.StartWith}", "SEQ", "#13C2C2")
+                        { SearchAlias = seq.Schema });
                 }
             }
 
@@ -4462,11 +4487,12 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         }
 
         // 3. 外键约束
-        foreach (ForeignKey fk in doc.ForeignKeys)
+        foreach (ForeignKey fk in doc.ForeignKeys.OrderBy(f => f.ConstraintName, StringComparer.CurrentCultureIgnoreCase))
         {
             if (MatchesKeyword(kw, fk.ConstraintName, fk.DisplayName) || packageBrowser.MatchesPackage(fk.PackageId))
             {
-                packageBrowser.AddMember(fk.PackageId, "FK", new("ForeignKey", fk.Id, fk.ConstraintName, fk.DisplayName, "FK", "#52C41A"));
+                packageBrowser.AddMember(fk.PackageId, "FK", new("ForeignKey", fk.Id, fk.ConstraintName, fk.DisplayName, "FK", "#52C41A")
+                    { CanDeleteRelation = true });
             }
         }
 
@@ -4474,13 +4500,14 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
         // 4. CDM 概念实体
         BrowserTreeNodeViewModel cdmFolder = new("Folder", string.Empty, $"CDM 概念实体 ({doc.ConceptualEntities.Count})", string.Empty, "CDM", "#08979C");
+        var dataItems = doc.DataItems.ToLookup(item => item.Id, StringComparer.Ordinal);
         foreach (ConceptualEntity ent in doc.ConceptualEntities)
         {
             var parent = new BrowserTreeNodeViewModel("CdmEntity", ent.Id, $"{ent.DisplayName} ({ent.Code})", $"{ent.Attributes.Count} 属性", "CDM", "#08979C");
             bool matches = MatchesKeyword(kw, ent.DisplayName, ent.Code);
             foreach (var attribute in ent.Attributes)
             {
-                var item = doc.FindDataItem(attribute.DataItemId);
+                var item = dataItems[attribute.DataItemId].FirstOrDefault();
                 if (!matches && !MatchesKeyword(kw, item?.DisplayName, item?.Code)) continue;
                 parent.Children.Add(new("CdmAttribute", $"{ent.Id}|{attribute.Id}", item == null ? "缺少数据项" : $"{item.DisplayName} ({item.Code})",
                     attribute.IsPrimaryIdentifier ? "主标识" : attribute.IsMandatory ? "必填" : "可选", "A", "#08979C"));
@@ -4511,7 +4538,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         {
             if (MatchesKeyword(kw, node.Name, node.Code, node.Performer))
             {
-                bpmFolder.Children.Add(new BrowserTreeNodeViewModel("BpmNode", node.Id, node.Name, node.Kind.ToString(), "BPM", "#FA8C16"));
+                bpmFolder.Children.Add(new BrowserTreeNodeViewModel("BpmNode", node.Id, node.Name, node.Kind.ToString(), "BPM", "#FA8C16")
+                    { SearchAlias = $"{node.Code}\n{node.Performer}" });
             }
         }
 
@@ -4523,7 +4551,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         BrowserTreeNodeViewModel oomFolder = new("Folder", string.Empty, $"OOM 面向对象 ({doc.OomClassifiers.Count})", string.Empty, "UML", "#2F54EB");
         foreach (OomClassifier cls in doc.OomClassifiers)
         {
-            var parent = new BrowserTreeNodeViewModel("OomClassifier", cls.Id, cls.Name, cls.Kind.ToString(), "UML", "#2F54EB");
+            var parent = new BrowserTreeNodeViewModel("OomClassifier", cls.Id, cls.Name, cls.Kind.ToString(), "UML", "#2F54EB")
+                { SearchAlias = $"{cls.DisplayName}\n{cls.Namespace}" };
             bool matches = MatchesKeyword(kw, cls.Name, cls.DisplayName, cls.Namespace);
             foreach (var field in cls.Attributes.Where(a => matches || MatchesKeyword(kw, a.Name, a.DataType)))
                 parent.Children.Add(new("OomAttribute", $"{cls.Id}|{field.Id}", field.Name, field.DataType, "A", "#2F54EB"));
@@ -4556,7 +4585,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             {
                 if (MatchesKeyword(kw, node.Name, node.Code, node.Layer.ToString()))
                 {
-                    eamFolder.Children.Add(new BrowserTreeNodeViewModel("EamNode", node.Id, node.Name, node.Layer.ToString(), "EAM", "#13C2C2"));
+                    eamFolder.Children.Add(new BrowserTreeNodeViewModel("EamNode", node.Id, node.Name, node.Layer.ToString(), "EAM", "#13C2C2")
+                        { SearchAlias = node.Code });
                 }
             }
 
@@ -4570,7 +4600,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             {
                 if (MatchesKeyword(kw, req.Code, req.Title, req.Owner))
                 {
-                    rqmFolder.Children.Add(new BrowserTreeNodeViewModel("Requirement", req.Id, $"{req.Code} {req.Title}", req.Status, "REQ", "#EB2F96"));
+                    rqmFolder.Children.Add(new BrowserTreeNodeViewModel("Requirement", req.Id, $"{req.Code} {req.Title}", req.Status, "REQ", "#EB2F96")
+                        { SearchAlias = req.Owner });
                 }
             }
 
@@ -4589,15 +4620,21 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         AddModelFolder("DMM 数据移动", "DMM", doc.DmmNodes.Select(n => new BrowserTreeNodeViewModel("DmmNode", n.Id, n.Name, n.NodeKind, "DMM")));
         AddProjectMembers(modelRoot, doc, kw);
         BrowserTreeNodeViewModel Relation(string id, string name, string type) => new("ModelRelation", id, name, type, "REL");
-        AddModelFolder("模型关系", "REL", doc.ConceptualRelationships.Select(r => Relation(r.Id, r.DisplayName, "CDM 关系"))
+        var drawn = doc.Diagrams.Where(d => d.Kind == DiagramKind.ConceptualEr)
+            .SelectMany(d => d.EdgeSymbols).Select(e => e.ModelRelationId).ToHashSet();
+        AddModelFolder("模型关系", "REL", doc.ConceptualRelationships.Select(r =>
+            new BrowserTreeNodeViewModel("ModelRelation", r.Id, r.DisplayName, drawn.Contains(r.Id) ? "CDM 关系" : "未上图", "REL")
+            { SearchAlias = r.Code, IsUndrawnRelationship = !drawn.Contains(r.Id), CanDeleteRelation = true })
             .Concat(doc.ConceptualInheritances.Select(r => Relation(r.Id, r.Name, "CDM 继承")))
-            .Concat(doc.LogicalRelationships.Select(r => Relation(r.Id, r.DisplayName, "LDM 关系")))
+            .Concat(doc.LogicalRelationships.Select(r => new BrowserTreeNodeViewModel("ModelRelation", r.Id, r.DisplayName, "LDM 关系", "REL")
+                { CanDeleteRelation = true }))
             .Concat(doc.LogicalInheritances.Select(r => Relation(r.Id, r.Name, "LDM 继承")))
             .Concat(doc.BpmFlows.Select(r => Relation(r.Id, r.Label, "流程")))
             .Concat(doc.OomRelationships.Select(r => Relation(r.Id, r.Name, r.Kind.ToString())))
             .Concat(doc.DmmFlows.Select(r => Relation(r.Id, r.Label, "数据流")))
             .Concat(doc.EamLinks.Select(r => Relation(r.Id, r.Name, r.LinkType)))
-            .Concat(doc.ProjectDependencies.Select(r => Relation(r.Id, r.DependencyType, "项目依赖"))));
+            .Concat(doc.ProjectDependencies.Select(r => Relation(r.Id, r.DependencyType, "项目依赖")))
+            .OrderBy(n => n.Title, StringComparer.CurrentCultureIgnoreCase));
         return modelRoot;
     }
 

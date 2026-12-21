@@ -27,6 +27,7 @@ public sealed partial class WorkbenchView : UserControl
     {
         InitializeComponent();
         ExplorerTree.AddHandler(KeyDownEvent, HandleBrowserDeleteKey, RoutingStrategies.Tunnel);
+        ExplorerResults.AddHandler(KeyDownEvent, HandleBrowserDeleteKey, RoutingStrategies.Tunnel);
         WorkspaceContents.AddHandler(GotFocusEvent, RememberWorkspaceFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         WorkspaceContents.PropertyChanged += WorkspaceEnabledChanged;
         Loaded += (_, _) => WorkspaceContents.Focus();
@@ -73,9 +74,10 @@ public sealed partial class WorkbenchView : UserControl
     /// <summary>从树行接收 Delete，并在删除图元或整个分支之前移交键盘焦点。</summary>
     private void HandleBrowserDeleteKey(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Delete && e.KeyModifiers == KeyModifiers.None
-            && ExplorerTree.SelectedItem is BrowserTreeNodeViewModel node)
-            e.Handled = DeleteBrowserNode(node);
+        if (e.Key != Key.Delete || e.KeyModifiers != KeyModifiers.None) return;
+        var node = sender == ExplorerResults ? (ExplorerResults.SelectedItem as BrowserSearchResult)?.Node
+            : ExplorerTree.SelectedItem as BrowserTreeNodeViewModel;
+        if (node != null) e.Handled = DeleteBrowserNode(node);
     }
 
     /// <summary>右键删除使用实际命中的行，复用键盘删除的焦点恢复。</summary>
@@ -88,14 +90,14 @@ public sealed partial class WorkbenchView : UserControl
     /// <summary>命令可重建整棵树。将焦点留在持续挂载的控件上，下一次保存快捷键仍路由到工作区。</summary>
     private bool DeleteBrowserNode(BrowserTreeNodeViewModel node)
     {
-        if ((!node.IsPhysicalPackage && !node.CanDeleteOrClose) || DataContext is not WorkbenchViewModel model)
+        if ((!node.IsPhysicalPackage && !node.CanDeleteOrClose && !node.CanDeleteRelation) || DataContext is not WorkbenchViewModel model)
             return false;
         WorkspaceContents.Focus();
         model.DeleteBrowserNodeCommand.Execute(node);
         Dispatcher.UIThread.Post(() =>
         {
-            if (IsEffectivelyVisible && ExplorerTree.IsEffectivelyEnabled && ExplorerTree.IsEffectivelyVisible)
-                ExplorerTree.Focus();
+            Control browser = ExplorerResults.IsVisible ? ExplorerResults : ExplorerTree;
+            if (browser.IsEffectivelyEnabled && browser.IsEffectivelyVisible) browser.Focus();
         }, DispatcherPriority.Loaded);
         return true;
     }

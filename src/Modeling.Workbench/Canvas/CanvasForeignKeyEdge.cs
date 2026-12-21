@@ -38,6 +38,12 @@ public sealed class CanvasForeignKeyEdge
     /// </summary>
     public string TargetSymbolId { get; set; } = string.Empty;
 
+    /// <summary>同一对表符号之间的布线序号，仅用于自动布线，不写回模型。</summary>
+    internal int ParallelIndex { get; set; }
+
+    /// <summary>同一对表符号之间的连线数。只有一条时保持原有路径。</summary>
+    internal int ParallelCount { get; set; } = 1;
+
     /// <summary>
     /// 获取或设置图纸坐标中的有序手工转折点，供绘制和命中测试共同使用。为空时自动布线。
     /// </summary>

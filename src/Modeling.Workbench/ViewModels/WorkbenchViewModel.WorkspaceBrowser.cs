@@ -42,14 +42,12 @@ public sealed partial class WorkbenchViewModel
             active.RefreshWorkspaceExplorer();
             return;
         }
-        string kw = SearchText?.Trim() ?? string.Empty;
+        const string kw = "";
         BrowserTreeNodeViewModel? selected = SelectedBrowserTreeNode;
         var priorExpansion = WorkspaceExplorerRoots
             .SelectMany(r => r.DescendantsAndSelf())
             .Where(n => n.Children.Count > 0)
             .ToLookup(n => (n.Owner, n.StateKey), n => n.IsExpanded);
-        if (kw.Length > 0)
-            Workspace.ExpansionBeforeSearch ??= priorExpansion.ToDictionary(group => group.Key, group => group.First());
 
         BrowserTreeNodeViewModel workspaceRoot = new(
             "WorkspaceRoot",
@@ -82,13 +80,10 @@ public sealed partial class WorkbenchViewModel
         foreach (BrowserTreeNodeViewModel node in workspaceRoot.DescendantsAndSelf())
         {
             var key = (node.Owner, node.StateKey);
-            if (kw.Length > 0 && node.Children.Count > 0) node.IsExpanded = true;
-            else if (Workspace.ExpansionBeforeSearch?.TryGetValue(key, out var expanded) == true) node.IsExpanded = expanded;
-            else if (priorExpansion.Contains(key)) node.IsExpanded = priorExpansion[key].First();
+            if (priorExpansion.Contains(key)) node.IsExpanded = priorExpansion[key].First();
             if (selected is not null && key == (selected.Owner, selected.StateKey) && node.BadgeText == selected.BadgeText)
                 restored = node;
         }
-        if (kw.Length == 0) Workspace.ExpansionBeforeSearch = null;
 
         // 一次替换整树；恢复选择时不能再次触发跨文档导航或弹出检查器。
         bool suppressed = _suppressSelectionSideEffects;
@@ -103,6 +98,7 @@ public sealed partial class WorkbenchViewModel
         {
             _suppressSelectionSideEffects = suppressed;
         }
+        ScheduleBrowserSearch();
     }
 
     /// <summary>页签激活时将选中行定位到该会话在工作区内的模型节点。</summary>
@@ -185,7 +181,7 @@ public sealed partial class WorkbenchViewModel
                 title,
                 $"{diag.TotalNodeCount}",
                 dependency ? "图" : DiagramBadge(diag.Kind),
-                dependency ? "#1677FF" : color));
+                dependency ? "#1677FF" : color) { SearchAlias = $"{diag.Kind}\n{diag.Name}" });
         }
 
         // 每个已打开模型从自己的文档生成分支，即使当前画布显示的是其他模型。
@@ -202,9 +198,8 @@ public sealed partial class WorkbenchViewModel
             if (dataItemsFolder.Children.Count > 0) modelNode.Children.Add(dataItemsFolder);
         }
 
-        // 本地树未受其他搜索条件过滤时直接复用对象节点，避免每次编辑都投影全部打开的模型。
-        var content = string.Equals(docVm.SearchText?.Trim() ?? string.Empty, kw, StringComparison.Ordinal)
-            && docVm.BrowserTreeRoots.Count > 0 ? docVm.BrowserTreeRoots[0] : BuildBrowserModelRoot(doc, kw);
+        // 搜索使用独立列表，本地树始终保留完整内容。
+        var content = docVm.BrowserTreeRoots.Count > 0 ? docVm.BrowserTreeRoots[0] : BuildBrowserModelRoot(doc, kw);
         // 直接挂接项目目录与成员，已打开的模型在原引用处展开。
         AddProjectMembers(modelNode, doc, kw, item =>
         {
@@ -515,7 +510,7 @@ public sealed partial class WorkbenchViewModel
         StatusMessage = $"已将图纸重命名为「{trimmed}」。";
     }
 
-    /// <summary>删除选中的工作区目录或图纸。</summary>
+    /// <summary>删除选中的工作区目录、图纸或模型对象。</summary>
     /// <param name="targetNode">选中的树节点。</param>
     [RelayCommand]
     private void DeleteBrowserNode(BrowserTreeNodeViewModel? targetNode)
@@ -524,12 +519,14 @@ public sealed partial class WorkbenchViewModel
         if (node is null) return;
         if (node.Owner is { } owner && owner != this)
         {
+            if (!Workspace.Documents.Contains(owner)) return;
             Workspace.ActiveDocument = owner;
             owner.DeleteBrowserNode(node);
             return;
         }
 
-        if (node.IsPhysicalPackage) DeleteEmptyPhysicalPackage(node.ObjectId);
+        if (node.CanDeleteRelation) RequestDeleteBrowserRelation(node);
+        else if (node.IsPhysicalPackage) DeleteEmptyPhysicalPackage(node.ObjectId);
         else if (node.Category == "Table" && node.BadgeText == "TBL")
         {
             if (CurrentDocument.FindTable(node.ObjectId) is null) return;

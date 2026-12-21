@@ -2698,8 +2698,9 @@ public sealed partial class DiagramCanvasControl : Control
     /// <param name="tr">目标矩形。</param>
     /// <param name="sourceId">源符号标识。</param>
     /// <param name="targetId">目标符号标识。</param>
+    /// <param name="offset">平行外键在表边缘的偏移量。单条连线沿用原路径。</param>
     /// <returns>折线顶点序列。</returns>
-    private static List<Point> ComputeOrthogonalPath(Rect sr, Rect tr, string sourceId, string targetId)
+    private static List<Point> ComputeOrthogonalPath(Rect sr, Rect tr, string sourceId, string targetId, double? offset = null)
     {
         if (string.Equals(sourceId, targetId, StringComparison.Ordinal))
         {
@@ -2712,7 +2713,7 @@ public sealed partial class DiagramCanvasControl : Control
             ];
         }
 
-        double pairOffset = string.CompareOrdinal(sourceId, targetId) < 0 ? -10 : 10;
+        double pairOffset = offset ?? (string.CompareOrdinal(sourceId, targetId) < 0 ? -10 : 10);
         if (Math.Abs(tr.Center.X - sr.Center.X) >= Math.Abs(tr.Center.Y - sr.Center.Y))
         {
             bool targetIsRight = tr.Center.X >= sr.Center.X;
@@ -3996,8 +3997,22 @@ public sealed partial class DiagramCanvasControl : Control
 
     /// <summary>命中、画线、加点控件使用同一路径。有精确导入锚点或折点时按真实路径绘制，否则自动路由。</summary>
     private static List<Point> GetEdgePath(CanvasForeignKeyEdge edge, Rect source, Rect target, IReadOnlyList<DiagramPoint> bends,
-        DiagramDisplayPreferences? preferences = null) =>
-        GetErPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId, bends, edge.SourceAnchor, edge.TargetAnchor, preferences);
+        DiagramDisplayPreferences? preferences = null)
+    {
+        bool direct = preferences?.LineRoutingStyle == "Direct";
+        if (edge.ParallelCount < 2 || edge.SourceSymbolId == edge.TargetSymbolId ||
+            !direct && (bends.Count > 0 || edge.SourceAnchor != null || edge.TargetAnchor != null))
+            return GetErPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId, bends, edge.SourceAnchor, edge.TargetAnchor, preferences);
+
+        // 限制两端落点在表边缘以内，绘制、命中测试和拖动预览共用相同路径。
+        var delta = target.Center - source.Center;
+        double side = Math.Abs(delta.X) >= Math.Abs(delta.Y)
+            ? Math.Min(source.Height, target.Height) : Math.Min(source.Width, target.Width);
+        double spacing = Math.Min(32, Math.Max(0, side - 20) / (edge.ParallelCount - 1));
+        double offset = (edge.ParallelIndex - (edge.ParallelCount - 1) / 2.0) * spacing;
+        var path = ComputeOrthogonalPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId, offset);
+        return direct ? [path[0], path[^1]] : path;
+    }
 
     /// <summary>非物理模型的绘制与命中采用同一组导入锚点与折点。</summary>
     private static List<Point> GetGenericEdgePath(CanvasGenericEdge edge, Rect source, Rect target, DiagramDisplayPreferences? preferences)

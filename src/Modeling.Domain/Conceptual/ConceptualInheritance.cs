@@ -34,6 +34,9 @@ public sealed class ConceptualInheritance
     /// </summary>
     public List<string> ChildEntityIds { get; set; } = [];
 
+    /// <summary>每个子实体对应的原生继承分支标识，同一子实体可能有多条独立分支。</summary>
+    public Dictionary<string, List<string>>? NativeChildLinkIds { get; set; }
+
     /// <summary>
     /// 获取或设置该继承是否为互斥继承（子类型之间不能重叠）。
     /// </summary>
@@ -64,6 +67,7 @@ public sealed class ConceptualInheritance
             Name = Name,
             ParentEntityId = ParentEntityId,
             ChildEntityIds = [.. ChildEntityIds],
+            NativeChildLinkIds = NativeChildLinkIds?.ToDictionary(p => p.Key, p => p.Value.ToList()),
             IsMutuallyExclusive = IsMutuallyExclusive,
             IsComplete = IsComplete,
             InheritAll = InheritAll,

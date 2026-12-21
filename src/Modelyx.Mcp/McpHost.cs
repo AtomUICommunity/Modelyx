@@ -49,7 +49,7 @@ internal static class McpHost
             });
         if (channel is null) server.WithStdioServerTransport();
         else server.WithStreamServerTransport(channel, channel);
-        server.WithModelyxUpdates(jsonOptions)
+        server.WithModelyxUpdates(jsonOptions, runtime.Desktop)
             .WithTools<ModelQueryTools>(jsonOptions)
             .WithTools<ModelAnalysisTools>(jsonOptions)
             .WithTools<GenerationTools>(jsonOptions)

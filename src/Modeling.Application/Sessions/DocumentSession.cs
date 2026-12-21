@@ -809,6 +809,16 @@ public sealed partial class DocumentSession
     public void DeleteForeignKey(string foreignKeyId, bool deleteSharedNotes = false) =>
         ExecuteEdit("删除外键", doc => RemoveForeignKey(doc, foreignKeyId, deleteSharedNotes));
 
+    /// <summary>按模型标识删除一条概念或逻辑关系及其所有图符，不要求当前图纸存在连线。</summary>
+    public void DeleteEntityRelationship(string relationId, bool deleteSharedNotes = false) =>
+        ExecuteEdit("删除模型关系", doc =>
+        {
+            if (doc.ConceptualRelationships.RemoveAll(r => r.Id == relationId) +
+                doc.LogicalRelationships.RemoveAll(r => r.Id == relationId) != 1)
+                throw new InvalidOperationException("关系不存在或标识不唯一，请重新选择。");
+            RemoveRelationSymbols(doc, relationId, deleteSharedNotes);
+        });
+
     private static void RemoveForeignKey(ModelDocument doc, string foreignKeyId, bool deleteSharedNotes)
     {
         doc.ForeignKeys.RemoveAll(f => f.Id == foreignKeyId);
