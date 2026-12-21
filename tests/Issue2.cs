@@ -286,6 +286,120 @@ async Task<WorkbenchViewModel> OpenAnotherModel()
 }
 
 await CheckConceptualInteractions();
+await CheckBrowserRelations();
+CheckParallelInheritanceLinks();
+
+// 两条分支拥有相同的父子端点，图符顺序与分支定义顺序相反，必须按分支本身的 ObjectID 回写。
+static void CheckParallelInheritanceLinks()
+{
+    string first = Guid.NewGuid().ToString("D"), second = Guid.NewGuid().ToString("D");
+    var model = new ModelDocument
+    {
+        Kind = ModelKind.Conceptual, DisplayName = "继承测试",
+        ConceptualEntities = [new() { Id = "parent", DisplayName = "父类", Code = "P" },
+            new() { Id = "child", DisplayName = "子类", Code = "C" }],
+        ConceptualInheritances = [new() { Id = "hub", Name = "继承", ParentEntityId = "parent",
+            ChildEntityIds = ["child", "child"], NativeChildLinkIds = new() { ["child"] = [first, second] } }],
+        Diagrams = [new() { Name = "分支", Kind = DiagramKind.ConceptualEr,
+            NodeSymbols = [
+                new() { Id = "childSymbol", Kind = DiagramSymbolKind.ConceptualEntity, ModelObjectId = "child" },
+                new() { Id = "hubSymbol", Kind = DiagramSymbolKind.InheritanceHub, ModelObjectId = "hub", X = 300 }],
+            EdgeSymbols = new[] { second, first }.Select(id => new DiagramEdgeSymbol { ModelRelationId = "hub",
+                StyleKind = "InheritanceLink", SourceNodeSymbolId = "childSymbol", TargetNodeSymbolId = "hubSymbol",
+                NativeInheritanceLinkId = id }).ToList() }]
+    };
+    var writer = new MultiFormatXmlExporter();
+    var reader = new MultiModelXmlImporter();
+    var xml = XDocument.Parse(writer.ExportCdmXml(model));
+    XElement[] Symbols(XDocument x) => x.Descendants().Where(e => e.Name.LocalName == "InheritanceLinkSymbol" && e.Attribute("Id") != null).ToArray();
+    string[] References(XDocument x) => Symbols(x).Select(e => e.Descendants().Single(r => r.Name.LocalName == "InheritanceLink").Attribute("Ref")!.Value).ToArray();
+    Symbols(xml)[0].SetAttributeValue("custom", "保留");
+    var original = reader.ImportFromXml(xml.ToString(), "parallel.cdm").Document!;
+    var json = new JsonDocumentSerializer();
+    var changed = json.DeserializeFromJson(json.SerializeToJson(original.Clone())).Document!;
+    Check(changed.Diagrams.Single().EdgeSymbols.Select(e => e.NativeInheritanceLinkId).SequenceEqual([second, first]), "继承分支标识经 JSON 保留");
+    changed.DataItems.Add(new() { Code = "NEW", DisplayName = "新增" });
+    changed.ConceptualEntities.First().Attributes.Add(new() { DataItemId = changed.DataItems.Single().Id });
+    changed.Diagrams.Single().EdgeSymbols.First().BendPoints.Add(new(150, 120));
+    string result = new NativeXmlChanges(xml.ToString()).Apply(writer.ExportCdmXml(original), writer.ExportCdmXml(changed));
+    var saved = XDocument.Parse(result);
+    Check(References(xml).Distinct().Count() == 2 && References(saved).SequenceEqual(References(xml)) &&
+        Symbols(saved)[0].Attribute("custom")?.Value == "保留", "保存不合并、不复制分支，并保留原生扩展");
+    var reopened = reader.ImportFromXml(result, "saved.cdm").Document!;
+    Check(reopened.ConceptualEntities.Single(e => e.Code == "P").Attributes.Count == 1 &&
+        reopened.Diagrams.Single().EdgeSymbols.Single(e => e.NativeInheritanceLinkId == second).BendPoints.Count == 1,
+        "新增属性和指定分支的折点一起写回");
+}
+
+// 相同端点的两条关系，一条跨图显示，一条仅在模型中存在。搜索、删除及保存都应按标识区分。
+static async Task CheckBrowserRelations()
+{
+    var doc = new ModelDocument
+    {
+        Kind = ModelKind.Conceptual, DisplayName = "浏览器",
+        ConceptualEntities = [new() { Id = "A", Code = "A", DisplayName = "A" }, new() { Id = "B", Code = "B", DisplayName = "B" }],
+        ConceptualRelationships = [
+            new() { Id = "visible", EntityOneId = "A", EntityTwoId = "B", Code = "REL_TTID", DisplayName = "IDX_TTID" },
+            new() { Id = "hidden", EntityOneId = "A", EntityTwoId = "B", Code = "REL_DTTID", DisplayName = "IDX_DTTID" }]
+    };
+    foreach (string id in new[] { "one", "two" })
+        doc.Diagrams.Add(new Diagram
+        {
+            Id = id, Name = id, Kind = DiagramKind.ConceptualEr,
+            NodeSymbols = doc.ConceptualEntities.Select(e => new DiagramNodeSymbol
+                { Id = id + e.Id, ModelObjectId = e.Id, Kind = DiagramSymbolKind.ConceptualEntity }).ToList(),
+            EdgeSymbols = [new() { Id = id + "edge", ModelRelationId = "visible", StyleKind = "CdmRelation",
+                SourceNodeSymbolId = id + "B", TargetNodeSymbolId = id + "A" }]
+        });
+    var host = new MemoryHost(new MultiFormatXmlExporter().ExportCdmXml(doc), "relations.cdm");
+    var workspace = WorkbenchViewModel.CreateWorkspace(host, null);
+    await workspace.ActiveDocument!.OpenJsonModelCommand.ExecuteAsync(null);
+    var model = workspace.ActiveDocument!;
+    var root = model.WorkspaceExplorerRoots.Single();
+    var folder = root.Children.Single().Children.Single(n => n.BadgeText == "REL");
+    folder.IsExpanded = false;
+    Check(folder.Children.Select(n => n.Title).SequenceEqual(["IDX_DTTID", "IDX_TTID"]), "模型关系按名称排序");
+    model.SearchText = "IDX_";
+    model.SearchText = "rel_dtt";
+    for (int i = 0; i < 100 && model.BrowserSearchResults.Count == 0; i++) await Task.Delay(20);
+    var target = model.BrowserSearchResults.Single(r => r.Node.Category == "ModelRelation").Node;
+    Check(target == folder.Children[0] && target.IsUndrawnRelationship && target.CanDeleteRelation, "按代码检索未上图关系");
+    model.SearchText = "";
+    Check(model.WorkspaceExplorerRoots.Single() == root && !folder.IsExpanded && !model.IsBrowserSearchActive, "搜索不重建或展开原树");
+    model.SelectedBrowserTreeNode = folder.Children[1];
+    model.DeleteBrowserNodeCommand.Execute(target);
+    Check(model.ConnectionEdit!.ImpactText.Contains("IDX_DTTID"), "右键操作指向命中行");
+    model.ConnectionEdit.CancelCommand.Execute(null);
+    Check(!model.CanUndo && model.CurrentDocument.ConceptualRelationships.Count == 2, "取消不更改模型");
+    model.DeleteBrowserNodeCommand.Execute(target);
+    model.ConnectionEdit!.ConfirmCommand.Execute(null);
+    Check(model.CurrentDocument.ConceptualRelationships.Single().Code == "REL_TTID" &&
+        model.CurrentDocument.Diagrams.All(d => d.EdgeSymbols.Count == 1), "仅删除未上图关系");
+    await model.ExportCdmXmlCommand.ExecuteAsync(null);
+    var saved = new MultiModelXmlImporter().ImportFromXml(host.Content!, "saved.cdm").Document!;
+    Check(saved.ConceptualRelationships.Single().Code == "REL_TTID" &&
+        saved.Diagrams.All(d => d.EdgeSymbols.Count == 1), "重新打开 CDM 保留另一条关系及所有图符");
+    model.UndoCommand.Execute(null);
+    Check(model.CurrentDocument.ConceptualRelationships.Count == 2, "撤销未上图关系删除");
+    var drawn = model.WorkspaceExplorerRoots.Single().Children.Single().Children.Single(n => n.BadgeText == "REL").Children[1];
+    model.DeleteBrowserNodeCommand.Execute(drawn);
+    Check(model.ConnectionEdit!.ImpactText.Contains("2 张图纸"), "提示跨图影响");
+    model.ConnectionEdit.ConfirmCommand.Execute(null);
+    Check(model.CurrentDocument.ConceptualRelationships.Single().Code == "REL_DTTID" &&
+        model.CurrentDocument.Diagrams.All(d => d.EdgeSymbols.Count == 0), "按关系标识清理所有图纸");
+
+    var physical = WorkbenchViewModel.CreateWorkspace(new MemoryHost(new JsonDocumentSerializer().SerializeToJson(Fixture())), null);
+    await physical.ActiveDocument!.OpenJsonModelCommand.ExecuteAsync(null);
+    var pdm = physical.ActiveDocument!;
+    var key = pdm.WorkspaceExplorerRoots.Single().Children.Single().Children.Single(n => n.BadgeText == "FK").Children.Single();
+    pdm.DeleteBrowserNodeCommand.Execute(key);
+    Check(pdm.ConnectionEdit!.HasSharedNotes, "外键显示共享批注提示");
+    pdm.ConnectionEdit.ConfirmCommand.Execute(null);
+    Check(pdm.CurrentDocument.ForeignKeys.Count == 0 && pdm.CurrentDocument.Diagrams.All(d => d.ForeignKeySymbols.Count == 0)
+        && pdm.CurrentDocument.FindTable("Orders")!.Columns.Count == 3, "对象树删除外键保留表列");
+    pdm.UndoCommand.Execute(null);
+    Check(pdm.CurrentDocument.ForeignKeys.Count == 1, "撤销外键删除");
+}
 
 static async Task CheckConceptualInteractions()
 {

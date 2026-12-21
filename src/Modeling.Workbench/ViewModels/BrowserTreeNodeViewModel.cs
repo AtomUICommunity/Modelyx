@@ -55,6 +55,15 @@ public sealed partial class BrowserTreeNodeViewModel : ObservableObject
     /// <summary>获取副文本说明。</summary>
     public string Subtitle { get; }
 
+    /// <summary>节点未显示的可搜索名称或代码，例如物理列的中文名。</summary>
+    internal string? SearchAlias { get; init; }
+
+    /// <summary>概念关系在所有概念图上都没有对应图符，仍可在模型中查看属性并参与转换。</summary>
+    public bool IsUndrawnRelationship { get; init; }
+
+    /// <summary>仅实体关系和外键支持按模型标识删除，继承、流程等仍使用各自的操作。</summary>
+    public bool CanDeleteRelation { get; init; }
+
     /// <summary>获取类型徽标文字。</summary>
     public string BadgeText { get; }
 

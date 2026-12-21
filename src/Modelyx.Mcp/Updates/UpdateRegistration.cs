@@ -6,17 +6,18 @@ using Modeling.Updates;
 
 namespace Modelyx.Mcp.Updates;
 
-/// <summary>独立注册 MCP 自身的发行查询与可选通知，避免依赖桌面窗口的运行状态。</summary>
+/// <summary>桌面内置服务跟随工作台发行，独立进程使用自己的发行和通知。</summary>
 internal static class UpdateRegistration
 {
-    /// <summary>安装只读工具。配置了更新服务时才在完成协议握手后启动推送监听。</summary>
-    internal static IMcpServerBuilder WithModelyxUpdates(this IMcpServerBuilder builder, JsonSerializerOptions options)
+    /// <summary>桌面宿主已有更新订阅，避免每个 MCP 连接重复推送或提前标记桌面更新已读。</summary>
+    internal static IMcpServerBuilder WithModelyxUpdates(this IMcpServerBuilder builder, JsonSerializerOptions options, bool desktop)
     {
         var settings = Environment.GetEnvironmentVariable("MODELYX_SETTINGS_DIR")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Modelyx");
-        var client = new ReleaseClient(ReleaseChannel.Mcp, settings, typeof(UpdateRegistration).Assembly);
+        var channel = desktop ? ReleaseChannel.Desktop : ReleaseChannel.Mcp;
+        var client = new ReleaseClient(channel, settings, typeof(UpdateRegistration).Assembly);
         builder.Services.AddSingleton(client);
-        if (client.Subscribed)
+        if (!desktop && client.Subscribed)
         {
             var initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             builder.Services.AddSingleton(initialized);

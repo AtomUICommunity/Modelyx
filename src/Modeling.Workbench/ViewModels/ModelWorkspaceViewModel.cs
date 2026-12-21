@@ -48,9 +48,6 @@ public sealed partial class ModelWorkspaceViewModel : ObservableObject
     /// <summary>整个窗口共用一棵对象树，切换页签时保留各模型当前的展开状态。</summary>
     internal ObservableCollection<BrowserTreeNodeViewModel> ExplorerRoots { get; } = [];
 
-    /// <summary>搜索开始前的工作区展开状态。清空搜索时恢复，也能跨文档区分同名分组。</summary>
-    internal Dictionary<(WorkbenchViewModel? Owner, string Key), bool>? ExpansionBeforeSearch { get; set; }
-
     /// <summary>当工作区目录、文档归属、名称或生成关系发生变化时触发。</summary>
     public event EventHandler? StructureChanged;
 
@@ -64,11 +61,13 @@ public sealed partial class ModelWorkspaceViewModel : ObservableObject
     partial void OnActiveDocumentChanged(WorkbenchViewModel? oldValue, WorkbenchViewModel? newValue)
     {
         oldValue?.NotifyTabSelection();
+        oldValue?.CancelBrowserSearch();
         newValue?.NotifyTabSelection();
         if (newValue is not null)
         {
-            if (ExplorerRoots.Count == 0 || oldValue?.SearchText != newValue.SearchText)
+            if (ExplorerRoots.Count == 0)
                 newValue.RefreshWorkspaceExplorer();
+            else newValue.ScheduleBrowserSearch();
             newValue.SelectWorkspaceModelRow();
         }
     }

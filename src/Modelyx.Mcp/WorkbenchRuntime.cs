@@ -36,6 +36,7 @@ internal sealed class WorkbenchRuntime(ModelWorkspaceViewModel? desktop, bool ed
         return new JsonObject
         {
             ["mode"] = Desktop ? "desktop" : "standalone", ["edit"] = Edit, ["team"] = Team, ["revision"] = Revision,
+            ["mcpVersion"] = typeof(WorkbenchRuntime).Assembly.GetName().Version!.ToString(3),
             ["document"] = vm.DocumentTabBadgeTitle, ["diagram"] = vm.ActiveDiagramId, ["dirty"] = vm.HasUnsavedChanges,
             ["status"] = vm.StatusMessage, ["error"] = vm.ModelGenerationError, ["differences"] = vm.DiffItems.Count,
             ["teamStatus"] = Team ? Workspace.Team.Status : null, ["teamSignedIn"] = Team && Workspace.Team.IsSignedIn,

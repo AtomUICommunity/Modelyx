@@ -22,6 +22,9 @@ public sealed class DiagramEdgeSymbol
     /// </summary>
     public string ModelRelationId { get; set; } = string.Empty;
 
+    /// <summary>继承分支图符所引用的原生 InheritanceLink 标识，区别于整组继承的标识。</summary>
+    public string? NativeInheritanceLinkId { get; set; }
+
     /// <summary>
     /// 获取或设置连线起点节点符号稳定标识。
     /// </summary>
@@ -91,6 +94,7 @@ public sealed class DiagramEdgeSymbol
             ParentSymbolId = ParentSymbolId,
             Id = Id,
             ModelRelationId = ModelRelationId,
+            NativeInheritanceLinkId = NativeInheritanceLinkId,
             SourceNodeSymbolId = SourceNodeSymbolId,
             TargetNodeSymbolId = TargetNodeSymbolId,
             StyleKind = StyleKind,

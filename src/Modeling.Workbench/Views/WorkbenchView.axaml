@@ -474,7 +474,7 @@
                                    PlaceholderText="搜索工作区、目录、图纸、表、实体..."
                                    Text="{Binding SearchText, Mode=TwoWay}" />
 
-                    <TreeView x:Name="ExplorerTree" Grid.Row="2" Focusable="True"
+                    <TreeView x:Name="ExplorerTree" Grid.Row="2" Focusable="True" IsVisible="{Binding !IsBrowserSearchActive}"
                               Margin="4,0,4,6"
                               ItemsSource="{Binding WorkspaceExplorerRoots}"
                               SelectedItem="{Binding SelectedBrowserTreeNode, Mode=TwoWay}"
@@ -517,6 +517,7 @@
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).OpenProjectMemberCommand}"
                                                       CommandParameter="{Binding}" />
                                             <MenuItem Header="属性 (Alt+Enter)" IsVisible="{Binding HasObjectProperties}" Click="OpenBrowserContextProperties" />
+                                            <MenuItem Header="从模型删除关系… (Delete)" IsVisible="{Binding CanDeleteRelation}" Click="DeleteBrowserContextNode" />
                                             <MenuItem Header="删除空包" IsVisible="{Binding IsPhysicalPackage}" Click="DeleteBrowserContextNode" />
                                             <MenuItem Header="删除 / 关闭" IsVisible="{Binding CanDeleteOrClose}" Click="DeleteBrowserContextNode" />
                                         </ContextMenu>
@@ -535,6 +536,26 @@
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>
                     </TreeView>
+                    <ListBox x:Name="ExplorerResults" Grid.Row="2" Margin="4,0,4,6" Background="Transparent" BorderThickness="0"
+                             IsVisible="{Binding IsBrowserSearchActive}" ItemsSource="{Binding BrowserSearchResults}"
+                             SelectedItem="{Binding SelectedBrowserSearchResult, Mode=TwoWay}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListBox.KeyBindings>
+                            <KeyBinding Gesture="Alt+Enter" Command="{Binding OpenBrowserPropertiesCommand}" CommandParameter="{Binding SelectedBrowserSearchResult.Node}" />
+                            <KeyBinding Gesture="F2" Command="{Binding OpenRenameBrowserNodeCommand}" CommandParameter="{Binding SelectedBrowserSearchResult.Node}" />
+                        </ListBox.KeyBindings>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BrowserSearchResult">
+                                <ContentControl Margin="{Binding Indent}" Content="{Binding Node}"
+                                                ContentTemplate="{Binding #ExplorerTree.ItemTemplate}" HorizontalContentAlignment="Stretch" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="2" IsVisible="{Binding HasNoBrowserMatches}" Margin="12,8" VerticalAlignment="Top"
+                               Text="未找到匹配的对象" Foreground="{Binding SelectedTheme.SecondaryTextBrush}" />
                 </Grid>
             </Border>
 

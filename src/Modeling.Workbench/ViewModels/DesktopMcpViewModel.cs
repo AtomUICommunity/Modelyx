@@ -13,6 +13,9 @@ public sealed partial class DesktopMcpViewModel(ModelWorkspaceViewModel workspac
     private int _generation;
 
     public bool IsAvailable => _server is not null;
+
+    /// <summary>显示当前窗口加载的 MCP 程序集版本，便于更新后与 AI 客户端核对。</summary>
+    public string VersionSummary => $"内置 MCP {_server?.GetType().Assembly.GetName().Version?.ToString(3)} · 随桌面版一起更新";
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _allowEdit;
@@ -29,6 +32,7 @@ public sealed partial class DesktopMcpViewModel(ModelWorkspaceViewModel workspac
     {
         (_server, _platform, _pick) = (server, platform, pick);
         OnPropertyChanged(nameof(IsAvailable));
+        OnPropertyChanged(nameof(VersionSummary));
     }
 
     [RelayCommand] private void Show() => IsOpen = IsAvailable;

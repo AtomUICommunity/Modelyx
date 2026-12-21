@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Product>Modelyx</Product>
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <Authors>Modelyx Contributors</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <AtomUIVersion>6.3.0</AtomUIVersion>

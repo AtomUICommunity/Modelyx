@@ -39,7 +39,7 @@ internal static class ErDiagramXml
     {
         bool conceptual = fallback.Kind == DiagramKind.ConceptualEr;
         string diagramType = conceptual ? "ConceptualDiagram" : "LogicalDiagram";
-        Dictionary<string, string> inheritanceIds = ReadInheritances(model, document, entityIds, conceptual);
+        Dictionary<string, string> inheritanceIds = ReadInheritances(model, document, entityIds, conceptual, out var branchIds);
         var definitions = model.Descendants(C + (diagramType + "s")).SelectMany(c => c.Elements(O + diagramType))
             .Where(e => e.Attribute("Id") != null).ToList();
         if (definitions.Count == 0)
@@ -113,6 +113,8 @@ internal static class ErDiagramXml
                         (edge.SourceCardinality, edge.TargetCardinality) = (edge.TargetCardinality, edge.SourceCardinality);
                 }
                 edge.ModelRelationId = relationId;
+                if (symbol.Name == O + "InheritanceLinkSymbol")
+                    edge.NativeInheritanceLinkId = branchIds.GetValueOrDefault(Reference(symbol, "Object"));
                 edge.SourceNodeSymbolId = source.Id;
                 edge.TargetNodeSymbolId = target.Id;
                 (edge.SourceAnchor, edge.TargetAnchor, edge.BendPoints) = PdmTwoPassImporter.ReadReferencePath(symbol, minX, minY);
@@ -148,8 +150,10 @@ internal static class ErDiagramXml
     }
 
     /// <summary>继承对象单独定义父类，每个 InheritanceLink 定义一个子类并为画布连线提供引用。</summary>
-    private static Dictionary<string,string> ReadInheritances(XElement model, ModelDocument document, Dictionary<string,string> entityIds, bool conceptual)
+    private static Dictionary<string,string> ReadInheritances(XElement model, ModelDocument document, Dictionary<string,string> entityIds,
+        bool conceptual, out Dictionary<string,string> branchIds)
     {
+        branchIds = new(StringComparer.Ordinal);
         Dictionary<string,string> ids = new(StringComparer.Ordinal);
         var links = (model.Element(C + "InheritanceLinks")?.Elements(O + "InheritanceLink") ?? []).ToLookup(e => Reference(e, "Object1"));
         foreach (XElement obj in model.Element(C + "Inheritances")?.Elements(O + "Inheritance") ?? [])
@@ -158,24 +162,34 @@ internal static class ErDiagramXml
             string id = Text(obj, "ObjectID") ?? Guid.NewGuid().ToString("N"), name = Text(obj, "Name") ?? "Inheritance";
             ids[xmlId.Value] = id;
             List<string> children = [];
+            Dictionary<string, List<string>> childLinks = new(StringComparer.Ordinal);
             foreach (XElement link in links[xmlId.Value])
             {
                 if (link.Attribute("Id") is {} linkId && entityIds.TryGetValue(Reference(link, "Object2"), out string? child))
                 {
                     ids[linkId.Value] = id;
                     children.Add(child);
+                    if (!childLinks.TryGetValue(child, out var branches)) childLinks[child] = branches = [];
+                    string branchId = Text(link, "ObjectID") ?? BranchId(id, child, branches.Count);
+                    branches.Add(branchId);
+                    branchIds.Add(linkId.Value, branchId);
                 }
             }
             if (conceptual)
                 document.ConceptualInheritances.Add(new ConceptualInheritance { Id = id, Name = name, ParentEntityId = parent,
                     InheritAll = Text(obj, "InheritAll") != "0", ChildEntityIds = children, IsComplete = Text(obj, "BaseLogicalInheritance.Complete") == "1",
-                    IsMutuallyExclusive = Text(obj, "MutuallyExclusive") != "0" });
+                    NativeChildLinkIds = childLinks, IsMutuallyExclusive = Text(obj, "MutuallyExclusive") != "0" });
             else
                 document.LogicalInheritances.Add(new LogicalInheritance { Id = id, SourceObjectId = Text(obj, "ObjectID"),
-                    Name = name, ParentEntityId = parent, InheritAll = Text(obj, "InheritAll") != "0", ChildEntityIds = children });
+                    Name = name, ParentEntityId = parent, InheritAll = Text(obj, "InheritAll") != "0", ChildEntityIds = children,
+                    NativeChildLinkIds = childLinks });
         }
         return ids;
     }
+
+    /// <summary>新建或缺少 ObjectID 的分支在两次导出时使用相同标识，不依赖 XML 节点编号。</summary>
+    private static string BranchId(string hub, string child, int ordinal) =>
+        PdmXmlExporter.FormatObjectId($"InheritanceLink/{hub}/{child}/{ordinal}");
 
     /// <summary>输出继承对象与每张图的完整符号成员，关系始终引用当前图上的实体符号实例。</summary>
     internal static IEnumerable<XElement> Write(ModelDocument document, bool conceptual, Dictionary<string,string> entityIds, Dictionary<string,string> relationshipIds)
@@ -183,12 +197,12 @@ internal static class ErDiagramXml
         int sequence = 0;
         string Next() => $"er{++sequence}";
         Dictionary<string,string> hubs = new(StringComparer.Ordinal);
-        Dictionary<(string Hub,string Child),string> links = [];
+        Dictionary<(string Hub,string Child),Dictionary<string,string>> links = [];
         var inheritanceCollection = new XElement(C + "Inheritances");
         var linkCollection = new XElement(C + "InheritanceLinks");
         var inheritances = conceptual
-            ? document.ConceptualInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, i.InheritAll, Complete: (bool?)i.IsComplete, Exclusive: (bool?)i.IsMutuallyExclusive))
-            : document.LogicalInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, i.InheritAll, Complete: (bool?)null, Exclusive: (bool?)null));
+            ? document.ConceptualInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, i.NativeChildLinkIds, i.InheritAll, Complete: (bool?)i.IsComplete, Exclusive: (bool?)i.IsMutuallyExclusive))
+            : document.LogicalInheritances.Select(i => (i.Id, i.Name, i.ParentEntityId, i.ChildEntityIds, i.NativeChildLinkIds, i.InheritAll, Complete: (bool?)null, Exclusive: (bool?)null));
         foreach (var inheritance in inheritances)
         {
             if (!entityIds.TryGetValue(inheritance.ParentEntityId, out string? parent)) continue;
@@ -204,8 +218,13 @@ internal static class ErDiagramXml
             {
                 if (!entityIds.TryGetValue(child, out string? target)) continue;
                 string link = Next();
-                links[(inheritance.Id, child)] = link;
-                linkCollection.Add(new XElement(O + "InheritanceLink", new XAttribute("Id", link), Ref("Object1","Inheritance",hubId), Ref("Object2","Entity",target)));
+                var key = (inheritance.Id, child);
+                if (!links.TryGetValue(key, out var branches)) links[key] = branches = new(StringComparer.Ordinal);
+                string branchId = inheritance.NativeChildLinkIds?.GetValueOrDefault(child)?.ElementAtOrDefault(branches.Count)
+                    ?? BranchId(inheritance.Id, child, branches.Count);
+                branches.Add(branchId, link);
+                linkCollection.Add(new XElement(O + "InheritanceLink", new XAttribute("Id", link),
+                    new XElement(A + "ObjectID", branchId), Ref("Object1","Inheritance",hubId), Ref("Object2","Entity",target)));
             }
         }
         if (inheritanceCollection.HasElements) yield return inheritanceCollection;
@@ -249,8 +268,13 @@ internal static class ErDiagramXml
                 else if (hubs.TryGetValue(edge.ModelRelationId, out string? hubId))
                 {
                     string entity = src.Node.Kind == DiagramSymbolKind.InheritanceHub ? dst.Node.ModelObjectId : src.Node.ModelObjectId;
-                    if (links.TryGetValue((edge.ModelRelationId,entity), out string? link))
-                        (type,objectType,objectRef) = ("InheritanceLinkSymbol","InheritanceLink",link);
+                    if (links.TryGetValue((edge.ModelRelationId,entity), out var branches))
+                    {
+                        string? link = edge.NativeInheritanceLinkId is { } branch ? branches.GetValueOrDefault(branch) : null;
+                        if (link == null && branches.Count > 1)
+                            throw new InvalidOperationException("同一子实体存在多条继承分支，无法唯一确定图符引用，已停止保存。");
+                        (type,objectType,objectRef) = ("InheritanceLinkSymbol","InheritanceLink",link ?? branches.Values.Single());
+                    }
                     else (type,objectType,objectRef) = ("InheritanceRootLinkSymbol","Inheritance",hubId);
                 }
                 else continue;

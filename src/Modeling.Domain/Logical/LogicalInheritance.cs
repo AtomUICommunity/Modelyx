@@ -34,6 +34,9 @@ public sealed class LogicalInheritance
     /// </summary>
     public List<string> ChildEntityIds { get; set; } = [];
 
+    /// <summary>每个子实体对应的原生继承分支标识，同一子实体可能有多条独立分支。</summary>
+    public Dictionary<string, List<string>>? NativeChildLinkIds { get; set; }
+
     /// <summary>
     /// 获取或设置由 CDM 继承转换生成时的源对象标识。
     /// </summary>
@@ -59,6 +62,7 @@ public sealed class LogicalInheritance
             Name = Name,
             ParentEntityId = ParentEntityId,
             ChildEntityIds = [.. ChildEntityIds],
+            NativeChildLinkIds = NativeChildLinkIds?.ToDictionary(p => p.Key, p => p.Value.ToList()),
             SourceObjectId = SourceObjectId,
             InheritAll = InheritAll,
             GenerationMode = GenerationMode

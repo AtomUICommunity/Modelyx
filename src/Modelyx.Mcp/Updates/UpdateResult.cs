@@ -11,5 +11,6 @@ namespace Modelyx.Mcp.Updates;
 /// <param name="Subscribed">是否已启用推送监听。</param>
 /// <param name="InvalidServer">推送地址是否配置错误。</param>
 /// <param name="Error">网络或解析失败提示。</param>
+/// <param name="BundledWithDesktop">为真时通过桌面程序更新，包和推送状态均对应桌面版。</param>
 internal sealed record UpdateResult(string CurrentVersion, string? LatestVersion, bool Available,
-    Uri ReleaseUrl, ReleasePackage? Package, bool Subscribed, bool InvalidServer, string? Error);
+    Uri ReleaseUrl, ReleasePackage? Package, bool Subscribed, bool InvalidServer, string? Error, bool BundledWithDesktop);
