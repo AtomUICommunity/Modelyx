@@ -19,8 +19,8 @@ public sealed partial class SqlScriptCatalogReader : IDatabaseCatalogReader
     [GeneratedRegex(@"\G[ \t]*go[ \t]*(?=[\r\n]|\z)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex GoLine();
 
-    // PowerDesigner 使用 USER/@CurrentUser，Modelyx 显式指定 SCHEMA。只读取 MS_Description。
-    [GeneratedRegex(@"\Gexec(?:ute)?\s+(?:sys\.)?sp_(?:add|update)extendedproperty\s+N?'MS_Description'\s*,\s*N?'(?<text>(?:''|[^'])*)'\s*,\s*N?'(?:user|schema)'\s*,\s*(?:@CurrentUser|N?'(?<schema>(?:''|[^'])*)')\s*,\s*N?'table'\s*,\s*N?'(?<table>(?:''|[^'])*)'(?:\s*,\s*N?'column'\s*,\s*N?'(?<col>(?:''|[^'])*)')?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    // 离线回读时，@ModelyxSchema 与未限定的建表语句对应；同时兼容旧版显式架构和 PowerDesigner 的 @CurrentUser。
+    [GeneratedRegex(@"\Gexec(?:ute)?\s+(?:sys\.)?sp_(?:add|update)extendedproperty\s+N?'MS_Description'\s*,\s*N?'(?<text>(?:''|[^'])*)'\s*,\s*N?'(?:user|schema)'\s*,\s*(?:@CurrentUser|@ModelyxSchema|N?'(?<schema>(?:''|[^'])*)')\s*,\s*N?'table'\s*,\s*N?'(?<table>(?:''|[^'])*)'(?:\s*,\s*N?'column'\s*,\s*N?'(?<col>(?:''|[^'])*)')?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ExtendedDescription();
 
     private static void ReadExtendedProperties(string sql, Dictionary<string, Table> tables)

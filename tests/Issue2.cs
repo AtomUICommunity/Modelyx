@@ -242,12 +242,15 @@ try
 catch (InvalidOperationException) { Check(!session.IsDirty && !session.CanUndo, "只读会话保持原样"); }
 
 Check(!workspace.IsFirstRun && workspace.SqlPreviewFormat.BatchSeparator, "兼容缺少 SQL 设置的旧偏好");
-foreach (string option in new[] { "BatchSeparator", "LowerCase", "AlignColumns", "TableComments", "ColumnComments", "IncludeIndexes" })
+var legacy = new ModelWorkspaceViewModel();
+legacy.InitializeAppearance(() => """{"Completed":true,"SqlPreviewFormat":{"IncludeDbo":true,"AlignColumns":false}}""", _ => { });
+Check(legacy.SqlPreviewFormat is { IncludeDbo: false, AlignColumns: false }, "升级时仅清除旧版自动写入的 dbo 前缀");
+foreach (string option in new[] { "BatchSeparator", "LowerCase", "AlignColumns", "TableComments", "ColumnComments", "IncludeIndexes", "IncludeDbo" })
     workspace.ToggleSqlPreviewOptionCommand.Execute(option);
 var restored = new ModelWorkspaceViewModel();
 restored.InitializeAppearance(() => preferences, _ => { });
 Check(!restored.IsFirstRun && restored.SqlPreviewFormat is { BatchSeparator: false, LowerCase: false,
-    AlignColumns: false, TableComments: false, ColumnComments: false, IncludeIndexes: false }, "全局格式持久化");
+    AlignColumns: false, TableComments: false, ColumnComments: false, IncludeIndexes: false, IncludeDbo: true }, "全局格式持久化");
 foreach (var document in new[] { vm, await OpenAnotherModel() })
 {
     document.HandleCanvasDoubleClickCommand.Execute("aOrders");

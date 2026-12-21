@@ -92,12 +92,19 @@ public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
     protected override string BuildColumnDefinition(Column column, List<ModelDiagnostic> diagnostics)
     {
         StringBuilder sb = new();
-        sb.Append(QuoteIdentifier(column.Code).PadRight(_nameWidth)).Append(' ');
+        // 以固定最小宽度排版，超长标识符只延长当前行。
+        int width = _format?.AlignColumns == true ? 20 : 0;
+        sb.Append(QuoteIdentifier(column.Code).PadRight(width)).Append(' ');
         string type = MapColumnDataType(column, diagnostics);
         if (_format != null && System.Text.RegularExpressions.Regex.IsMatch(type,
             @"^(?:bigint|int|smallint|tinyint|numeric|decimal|float|real|money|smallmoney|bit|date|datetime2?|datetimeoffset|smalldatetime|time|n?varchar|n?char|n?text|varbinary|binary|image|uniqueidentifier|timestamp|xml|rowversion)(?:\((?:[0-9, ]+|max)\))?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-            type = Keyword(type.ToUpperInvariant().Replace(", ", ","));
-        sb.Append(type.PadRight(_typeWidth));
+        {
+            // 只有精度的原生定点类型与模型映射的定点类型统一显示零位小数。
+            type = System.Text.RegularExpressions.Regex.Replace(type.ToUpperInvariant().Replace(", ", ","),
+                @"^(NUMERIC|DECIMAL)\(([0-9]+)\)$", "$1($2,0)");
+            type = Keyword(type);
+        }
+        sb.Append(type.PadRight(width));
 
         if (column.IsIdentity)
         {
@@ -108,7 +115,7 @@ public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
 
         if (!string.IsNullOrWhiteSpace(column.DefaultValue))
         {
-            sb.Append($"{Keyword(" DEFAULT")} ({column.DefaultValue})");
+            sb.Append(Keyword(" DEFAULT ")).Append(_format == null ? $"({column.DefaultValue})" : column.DefaultValue);
         }
 
         return sb.ToString();
@@ -142,6 +149,59 @@ public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
         return base.FormatReferentialAction(action, eventName, fk, diagnostics);
     }
 
+    /// <summary>扩展属性过程的架构参数必须传常量或变量，不能直接传入 SCHEMA_NAME()。</summary>
+    private string SchemaDeclaration => $"{Keyword("DECLARE")} @ModelyxSchema sysname = {Keyword("SCHEMA_NAME")}(){Environment.NewLine}";
+
+    /// <summary>生成 PowerDesigner 的用户级描述批次，每个 GO 批次独立声明当前用户变量。</summary>
+    /// <param name="tableCode">未限定的物理表名，查找对象时按标识符规则转义。</param>
+    /// <param name="description">表或列的描述原文。</param>
+    /// <param name="column">物理列名，表描述传入 null。</param>
+    /// <returns>包含原模板空行及行尾空格的 SQL，分批符由脚本组装器追加。</returns>
+    private string BuildCurrentUserDescription(string tableCode, string description, string? column)
+    {
+        string objectName = EscapeSqlLiteral(QuoteIdentifier(tableCode));
+        string path = $"'user', @CurrentUser, 'table', '{EscapeSqlLiteral(tableCode)}'";
+        string condition;
+        if (column == null)
+        {
+            condition = $"""
+                {Keyword("IF EXISTS")} ({Keyword("SELECT")} 1 {Keyword("FROM")}  sys.extended_properties
+                           {Keyword("WHERE")} major_id = {Keyword("OBJECT_ID")}('{objectName}') {Keyword("AND")} minor_id = 0)
+                """;
+        }
+        else
+        {
+            string name = EscapeSqlLiteral(column);
+            path += $", 'column', '{name}'";
+            condition = $"""
+                {Keyword("IF EXISTS")}({Keyword("SELECT")} 1 {Keyword("FROM")} sys.extended_properties p {Keyword("WHERE")}
+                      p.major_id = {Keyword("OBJECT_ID")}('{objectName}')
+                  {Keyword("AND")} p.minor_id = ({Keyword("SELECT")} c.column_id {Keyword("FROM")} sys.columns c {Keyword("WHERE")} c.object_id = p.major_id {Keyword("AND")} c.name = '{name}')
+                )
+                """;
+        }
+
+        // 表描述模板的各行比列描述多一个尾随空格，显式拼接以免被编辑器清理。
+        string suffix = column == null ? " " : string.Empty;
+        string currentUser = $"{Keyword("SELECT")} @CurrentUser = {Keyword("USER_NAME")}(){suffix}";
+        return $"""
+            {condition}
+            {Keyword("BEGIN")}{suffix}
+               {Keyword("DECLARE")} @CurrentUser sysname{suffix}
+            {currentUser}
+            {Keyword("EXECUTE")} sp_dropextendedproperty 'MS_Description', {suffix}
+               {path}{suffix}
+            {suffix}
+            {Keyword("END")}{suffix}
+
+
+            {currentUser}
+            {Keyword("EXECUTE")} sp_addextendedproperty 'MS_Description', {suffix}
+               '{EscapeSqlLiteral(description)}',{suffix}
+               {path}
+            """;
+    }
+
     /// <summary>
     /// 使用 SQL Server <c>sys.sp_addextendedproperty</c> 生成表与列的中文描述注释语句。
     /// </summary>
@@ -149,8 +209,13 @@ public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
     /// <returns>扩展属性注释语句序列。</returns>
     protected override IEnumerable<DdlStatement> BuildCommentStatements(Table table)
     {
+        bool useDefault = UsesConnectionSchema(table.Schema);
         string schemaName = string.IsNullOrWhiteSpace(table.Schema) ? "dbo" : table.Schema;
-        string schema = EscapeSqlLiteral(schemaName);
+        string schema = useDefault ? "@ModelyxSchema" : $"N'{EscapeSqlLiteral(schemaName)}'";
+        // 按实际架构检查已有描述，避免未限定的 OBJECT_ID 回退到 dbo 下的同名表。
+        string objectName = useDefault
+            ? $"{Keyword("QUOTENAME")}(@ModelyxSchema) + N'.{EscapeSqlLiteral(QuoteIdentifier(table.Code))}'"
+            : $"N'{EscapeSqlLiteral(FormatQualifiedName(schemaName, table.Code))}'";
         string tableName = EscapeSqlLiteral(table.Code);
 
         // 不把物理代码重复写入描述。显式注释优先于模型显示名。
@@ -158,11 +223,17 @@ public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
             !string.IsNullOrWhiteSpace(comment) ? comment :
             string.IsNullOrWhiteSpace(display) || display == code ? null : display;
 
+        /// <summary>在同一批次中检查并替换目标描述，避免客户端按分号或空行拆开变量声明与调用。</summary>
+        /// <param name="description">模型中的原始描述，作为 Unicode 字符串常量转义。</param>
+        /// <param name="column">列代码；为空时操作表本身的描述。</param>
+        /// <returns>可单独执行的表或列描述 SQL。</returns>
         string ReplaceDescription(string description, string? column)
         {
-            // 仅删除当前表或列的描述。显式架构不依赖运行脚本的用户或默认架构。
-            string objectName = EscapeSqlLiteral($"{QuoteIdentifier(schemaName)}.{QuoteIdentifier(table.Code)}");
-            string path = $"N'SCHEMA', N'{schema}', N'TABLE', N'{tableName}'";
+            // 非默认架构仍按模型定位，关闭 GO 后不能在同一批次反复声明 @CurrentUser。
+            if (useDefault && _format?.BatchSeparator == true)
+                return BuildCurrentUserDescription(table.Code, description, column);
+
+            string path = $"N'SCHEMA', {schema}, N'TABLE', N'{tableName}'";
             string minor = "0";
             if (column != null)
             {
@@ -172,16 +243,13 @@ public sealed partial class SqlServerDdlGenerator : BaseDialectDdlGenerator
                     $"{Keyword("WHERE")} c.object_id = p.major_id {Keyword("AND")} c.name = N'{name}')";
             }
 
-            return $"""
+            return (useDefault ? SchemaDeclaration : string.Empty) + $"""
                 {Keyword("IF EXISTS")} ({Keyword("SELECT")} 1 {Keyword("FROM")} sys.extended_properties p
                     {Keyword("WHERE")} p.class = 1 {Keyword("AND")} p.name = N'MS_Description'
-                      {Keyword("AND")} p.major_id = {Keyword("OBJECT_ID")}(N'{objectName}')
+                      {Keyword("AND")} p.major_id = {Keyword("OBJECT_ID")}({objectName})
                       {Keyword("AND")} p.minor_id = {minor})
-                {Keyword("BEGIN")}
                     {Keyword("EXECUTE")} sys.sp_dropextendedproperty N'MS_Description',
-                        {path};
-                {Keyword("END")}
-
+                        {path}
                 {Keyword("EXECUTE")} sys.sp_addextendedproperty N'MS_Description',
                     N'{EscapeSqlLiteral(description)}',
                     {path};
