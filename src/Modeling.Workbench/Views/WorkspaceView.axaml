@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:themes="using:Modeling.Workbench.Themes"
              xmlns:views="using:Modeling.Workbench.Views" xmlns:vm="using:Modeling.Workbench.ViewModels"
              x:Class="Modeling.Workbench.Views.WorkspaceView" x:DataType="vm:ModelWorkspaceViewModel">
@@ -20,12 +20,19 @@
                     <StackPanel Spacing="14">
                         <TextBlock Text="{Binding AppearanceTitle}" FontSize="22" FontWeight="SemiBold"
                                    Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
-                        <TextBlock Text="选择主题即可预览。以后可以在「设置 → 外观」中更改。" TextWrapping="Wrap"
+                        <TextBlock Text="{DynamicResource Ui.SelectAThemeToPreviewItChangeItLaterInSettingsAp}" TextWrapping="Wrap"
                                    Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="{DynamicResource Ui.InterfaceLanguage}" VerticalAlignment="Center"
+                                       Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
+                            <ComboBox Grid.Column="1" Width="180" ItemsSource="{Binding LanguageNames}"
+                                      SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
+                                      AutomationProperties.Name="{DynamicResource Ui.InterfaceLanguage}"/>
+                        </Grid>
                         <ListBox ItemsSource="{Binding ActiveDocument.AvailableThemes}" SelectedItem="{Binding PreviewTheme, Mode=TwoWay}"
                                  Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}"
                                  BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}"
-                                 AutomationProperties.Name="工作台主题">
+                                 AutomationProperties.Name="{DynamicResource Ui.WorkbenchTheme}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="themes:WorkbenchThemePalette">
                                     <Border Padding="14,10" Background="{Binding ToolbarBgBrush}" BorderBrush="{Binding BorderBrush}"
@@ -33,8 +40,8 @@
                                         <Grid ColumnDefinitions="32,*" ColumnSpacing="12">
                                             <Border Height="32" CornerRadius="6" Background="{Binding SwatchBrush}"/>
                                             <StackPanel Grid.Column="1" Spacing="3">
-                                                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}"/>
-                                                <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" Foreground="{Binding SecondaryTextBrush}"/>
+                                                <TextBlock Text="{loc:Translate {Binding DisplayName}}" FontWeight="SemiBold" Foreground="{Binding PrimaryTextBrush}"/>
+                                                <TextBlock Text="{loc:Translate {Binding Description}}" FontSize="12" TextWrapping="Wrap" Foreground="{Binding SecondaryTextBrush}"/>
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -42,7 +49,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock VerticalAlignment="Center" Text="{Binding ActiveDocument.SelectedTheme.DisplayName}"
+                            <TextBlock VerticalAlignment="Center" Text="{loc:Translate {Binding ActiveDocument.SelectedTheme.DisplayName}}"
                                        Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"/>
                             <Button Grid.Column="1" Content="{Binding AppearanceAction}" Padding="22,9"
                                     Background="{Binding ActiveDocument.SelectedTheme.ActionBackground}"
@@ -82,27 +89,27 @@
                 <ScrollViewer>
                     <StackPanel Spacing="12">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="AI · MCP 服务" FontSize="21" FontWeight="SemiBold"/>
-                            <Button Grid.Column="1" Content="关闭面板" Command="{Binding CloseCommand}"/>
+                            <TextBlock Text="{DynamicResource Ui.AIMCPServer}" FontSize="21" FontWeight="SemiBold"/>
+                            <Button Grid.Column="1" Content="{DynamicResource Ui.ClosePanel}" Command="{Binding CloseCommand}"/>
                         </Grid>
-                        <TextBlock Text="{Binding Status}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{loc:Translate {Binding Status}}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding VersionSummary}" TextWrapping="Wrap"/>
-                        <TextBlock Text="更新重启后，请重新启用服务并在 AI 客户端重新连接。程序路径未变时，无需重新配置。" TextWrapping="Wrap"/>
-                        <TextBlock Text="仅本机当前用户可连接。启用后，本机 AI 可以读取授权目录和本窗口所有打开的本地模型，包括未保存的内容。请先关闭敏感文件。" TextWrapping="Wrap"/>
+                        <TextBlock Text="{DynamicResource Ui.AfterUpdatingAndRestartingReEnableTheServerAndRe}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{DynamicResource Ui.OnlyTheCurrentLocalUserCanConnectLocalAICanReadA}" TextWrapping="Wrap"/>
                         <StackPanel Spacing="9" IsEnabled="{Binding !IsRunning}">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <Button Content="选择模型目录…" Command="{Binding PickCommand}"/>
+                                <Button Content="{DynamicResource Ui.SelectModelFolder}" Command="{Binding PickCommand}"/>
                                 <TextBlock Grid.Column="1" Text="{Binding Directory}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                             </Grid>
-                            <CheckBox Content="允许编辑模型、执行工作台命令及在授权目录另存新文件" IsChecked="{Binding AllowEdit, Mode=TwoWay}"/>
-                            <CheckBox Content="允许访问已登录团队，编辑开启时可提交及执行有权限的管理操作" IsChecked="{Binding AllowTeam, Mode=TwoWay}"/>
+                            <CheckBox Content="{DynamicResource Ui.AllowModelEditsWorkbenchCommandsAndSavingNewFile}" IsChecked="{Binding AllowEdit, Mode=TwoWay}"/>
+                            <CheckBox Content="{DynamicResource Ui.AllowAccessToTheSignedInTeamIncludingCommitsAndA}" IsChecked="{Binding AllowTeam, Mode=TwoWay}"/>
                         </StackPanel>
-                        <Button Content="启用 MCP" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}"/>
-                        <Button Content="停止服务并断开连接" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"/>
-                        <TextBlock Text="配置 AI 客户端" FontSize="16" FontWeight="SemiBold"/>
+                        <Button Content="{DynamicResource Ui.EnableMCP}" Command="{Binding StartCommand}" IsVisible="{Binding !IsRunning}"/>
+                        <Button Content="{DynamicResource Ui.StopAndDisconnect}" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}"/>
+                        <TextBlock Text="{DynamicResource Ui.ConfigureAIClient}" FontSize="16" FontWeight="SemiBold"/>
                         <TextBox Text="{Binding InstallPrompt, Mode=OneWay}" TextWrapping="Wrap" IsReadOnly="True" MaxHeight="142"/>
-                        <Button Content="复制安装提示词" Command="{Binding CopyCommand}"/>
-                        <TextBlock Text="{Binding Feedback}" TextWrapping="Wrap"/>
+                        <Button Content="{DynamicResource Ui.CopySetupPrompt}" Command="{Binding CopyCommand}"/>
+                        <TextBlock Text="{loc:Translate {Binding Feedback}}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

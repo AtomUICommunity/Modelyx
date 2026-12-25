@@ -32,7 +32,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
     }
 
     /// <summary>显示正在编辑的已保存实体名称和代码。</summary>
-    public string Title => $"实体属性 - {_source.DisplayName} ({_source.Code})";
+    public string Title => Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("实体"), $"{_source.DisplayName} ({_source.Code})");
     /// <summary>有序属性列表；列表变更在提交前只影响本窗口。</summary>
     public ObservableCollection<ConceptualAttributeDraftViewModel> Attributes { get; } = [];
     /// <summary>实体业务名称。</summary>

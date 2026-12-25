@@ -58,7 +58,7 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     }
 
     /// <summary>显示当前对象名称和代码。</summary>
-    public string Title => $"表属性 - {_source.DisplayName} ({_source.Code})";
+    public string Title => Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("表"), $"{_source.DisplayName} ({_source.Code})");
 
     /// <summary>与表内顺序一致的可编辑列。</summary>
     public ObservableCollection<TablePropertyColumnViewModel> Columns { get; } = [];

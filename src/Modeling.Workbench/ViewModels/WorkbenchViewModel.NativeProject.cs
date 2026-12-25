@@ -1,9 +1,12 @@
 using CommunityToolkit.Mvvm.Input;
+using Modeling.Domain.Diagrams;
 using Modeling.Domain.Documents;
 using Modeling.Domain.ProjectModel;
 using Modeling.Domain.Shared;
-using Modeling.Persistence.Storage;
 using Modeling.ModelXml.Export;
+using Modeling.ModelXml.Parsing;
+using Modeling.Persistence.Storage;
+using Modeling.Workbench.Localization;
 
 namespace Modeling.Workbench.ViewModels;
 
@@ -16,6 +19,81 @@ public sealed partial class WorkbenchViewModel
     private string? _nativePath;
     private bool _saveInNativeFormat;
     private bool _nativeSaveInProgress;
+
+    /// <summary>团队项目的成员由服务器管理，审阅者不可修改工程引用。</summary>
+    internal bool CanAddProjectMember => CurrentDocument.Kind == ModelKind.Project && !IsTeamDocument && !_session.IsReadOnly;
+
+    /// <summary>把现有文件登记到指定的项目目录，保留原文件并由项目页签统一保存和撤销。</summary>
+    /// <param name="node">右键选中的工程根或虚拟目录。</param>
+    [RelayCommand]
+    private async Task AddProjectMemberAsync(BrowserTreeNodeViewModel? node)
+    {
+        if (node is not { CanAddProjectMember: true } || node.Owner != this) return;
+        string title = UiText.Get("AddProjectMember");
+        try
+        {
+            string[] patterns = NativeExtensions.Where(ext => ext is not (".prj" or ".xml")).Select(ext => "*" + ext).ToArray();
+            if (await _platformService.OpenTextFileAsync(title, patterns) is not { } selected) return;
+            string extension = Path.GetExtension(selected.FileName).ToLowerInvariant();
+            if (!NativeExtensions.Contains(extension) || extension is ".prj" or ".xml")
+                throw new InvalidDataException(UiText.Get("SelectNativeMember"));
+
+            var member = await Task.Run(() => MultiModelXmlImporter.ReadProjectMember(selected.Content, selected.FileName));
+            if (!Workspace.Documents.Contains(this) || !CanAddProjectMember) return;
+            member.FolderPath = [.. node.ProjectFolderPath];
+            member.Location = CreateProjectLocation(selected.FileName, selected.LocalPath);
+            Workspace.ActiveDocument = this;
+            if (CurrentDocument.ProjectDocuments.Any(item => SameProjectFile(item, member)))
+            {
+                SetStatus("ProjectMemberExists", selected.FileName);
+                return;
+            }
+
+            _session.ExecuteEdit(title, document =>
+            {
+                document.ProjectDocuments.Add(member);
+                var diagram = document.Diagrams.FirstOrDefault(d => d.Kind == DiagramKind.ProjectDependency);
+                diagram?.NodeSymbols.Add(member.CreateSymbol(diagram.NodeSymbols.Count));
+            });
+            foreach (var row in WorkspaceExplorerRoots.SelectMany(root => root.DescendantsAndSelf()))
+                if (row.Owner == this && row.StateKey == node.StateKey) row.IsExpanded = true;
+            if (IsProjectFileReadOnly()) SetStatus("ProjectFileReadOnly", Path.GetFileName(_nativePath));
+            else SetStatus("ProjectMemberAdded", selected.FileName, node.Title);
+        }
+        catch (Exception ex) { Workspace.ActiveDocument?.ShowFileError(title, ex.Message); }
+    }
+
+    /// <summary>签出后可以在原会话重试保存，不缓存打开时的只读状态。</summary>
+    private bool IsProjectFileReadOnly() => CurrentDocument.Kind == ModelKind.Project && _nativePath != null
+        && new FileInfo(_nativePath) is { Exists: true, IsReadOnly: true };
+
+    /// <summary>虚拟项目目录不参与磁盘路径计算。不同盘符使用绝对文件 URI。</summary>
+    private string CreateProjectLocation(string fileName, string? path)
+    {
+        string relative = fileName;
+        if (path != null)
+        {
+            string? projectPath = _nativePath ?? _directoryProjectSource;
+            if (projectPath == null) return new Uri(path).AbsoluteUri;
+            relative = Path.GetRelativePath(Path.GetDirectoryName(projectPath)!, path);
+            if (Path.IsPathRooted(relative)) return new Uri(path).AbsoluteUri;
+        }
+        return "file:///%[PRJ_ROOT_DIR]%/" + string.Join("/", relative.Split(Path.DirectorySeparatorChar).Select(Uri.EscapeDataString));
+    }
+
+    /// <summary>按实际文件位置去重，允许同名的概念模型和物理模型共存。</summary>
+    private bool SameProjectFile(ProjectDocumentItem existing, ProjectDocumentItem candidate)
+    {
+        string left = ProjectMemberLocation(existing), right = ProjectMemberLocation(candidate);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (left.Equals(right, comparison)) return true;
+        try
+        {
+            string project = _nativePath ?? _directoryProjectSource ?? Path.GetFullPath("model.prj");
+            return ResolveMemberPath(project, left) is { } path && path.Equals(ResolveMemberPath(project, right), comparison);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException) { return false; }
+    }
 
     /// <summary>从项目树的右键入口打开成员，调用该树节点所属的项目会话。</summary>
     [RelayCommand]
@@ -123,7 +201,10 @@ public sealed partial class WorkbenchViewModel
                 var node = parent.Children.FirstOrDefault(n => n.Category == "ProjectFolder" && n.ObjectId == prefix);
                 if (node == null)
                 {
-                    node = new("ProjectFolder", prefix, folder, badgeText: "DIR", isExpanded: true);
+                    node = new("ProjectFolder", prefix, folder, badgeText: "DIR", isExpanded: true)
+                    {
+                        ProjectFolderPath = [.. parent.ProjectFolderPath, folder]
+                    };
                     parent.Children.Add(node);
                 }
                 parent = node;
@@ -159,7 +240,11 @@ public sealed partial class WorkbenchViewModel
             if (_nativePath != null && !OperatingSystem.IsBrowser())
             {
                 if (content != _nativeContent)
+                {
+                    if (IsProjectFileReadOnly())
+                        throw new IOException(UiText.Format("ProjectFileReadOnly", Path.GetFileName(_nativePath)));
                     await AtomicNativeFileStorage.ReplaceAsync(_nativePath, _nativeContent!, content);
+                }
                 name = _nativePath;
             }
             else

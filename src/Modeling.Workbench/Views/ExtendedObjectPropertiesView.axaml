@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
              xmlns:vm="using:Modeling.Workbench.ViewModels"
@@ -35,16 +35,16 @@
             <ScrollViewer Grid.Row="1" Margin="14,12,14,8">
                 <StackPanel x:Name="FieldEditors" Spacing="12">
                     <StackPanel IsVisible="{Binding IsInheritance}" Spacing="4">
-                        <TextBlock Text="生成设置" FontWeight="SemiBold" />
+                        <TextBlock Text="{DynamicResource Ui.GenerationSettings}" FontWeight="SemiBold" />
                         <StackPanel Orientation="Horizontal" Spacing="24">
-                            <CheckBox Content="生成父实体" IsChecked="{Binding GenerateParent, Mode=TwoWay}" />
-                            <CheckBox Content="生成子实体" IsChecked="{Binding GenerateChildren, Mode=TwoWay}" />
+                            <CheckBox Content="{DynamicResource Ui.GenerateParentEntity}" IsChecked="{Binding GenerateParent, Mode=TwoWay}" />
+                            <CheckBox Content="{DynamicResource Ui.GenerateChildEntities}" IsChecked="{Binding GenerateChildren, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="24">
-                            <RadioButton GroupName="InheritanceScope" Content="继承全部属性" IsChecked="{Binding InheritAll, Mode=TwoWay}" />
-                            <RadioButton GroupName="InheritanceScope" Content="仅继承主标识属性" IsChecked="{Binding PrimaryOnly, Mode=TwoWay}" />
+                            <RadioButton GroupName="InheritanceScope" Content="{DynamicResource Ui.InheritAllAttributes}" IsChecked="{Binding InheritAll, Mode=TwoWay}" />
+                            <RadioButton GroupName="InheritanceScope" Content="{DynamicResource Ui.InheritPrimaryIDOnly}" IsChecked="{Binding PrimaryOnly, Mode=TwoWay}" />
                         </StackPanel>
-                        <TextBlock Text="生成勾选与实体属性同步。子实体半选时保留各自的设置。" FontSize="12" Opacity="0.75"/>
+                        <TextBlock Text="{DynamicResource Ui.SelectionsSyncWithEntityPropertiesAMixedSelectio}" FontSize="12" Opacity="0.75"/>
                     </StackPanel>
                     <!-- 方案 2 交互式关系示意图卡片 -->
                     <Border IsVisible="{Binding HasVisualRelationDiagram}"
@@ -115,11 +115,11 @@
                                         Orientation="Horizontal"
                                         HorizontalAlignment="Center"
                                         Spacing="6">
-                                <TextBlock Text="快捷基数预设：" FontSize="11.5" Opacity="0.75" VerticalAlignment="Center" />
-                                <atom:Button SizeType="Small" Content="1 : N 一对多" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="1:N" />
-                                <atom:Button SizeType="Small" Content="1 : 1 一对一" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="1:1" />
-                                <atom:Button SizeType="Small" Content="M : N 多对多" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="M:N" />
-                                <atom:Button SizeType="Small" Content="设为依赖 / 标识" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="Dependent" />
+                                <TextBlock Text="{DynamicResource Ui.CardinalityPresets}" FontSize="11.5" Opacity="0.75" VerticalAlignment="Center" />
+                                <atom:Button SizeType="Small" Content="{DynamicResource Ui.1NOneToMany}" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="1:N" />
+                                <atom:Button SizeType="Small" Content="{DynamicResource Ui.11OneToOne}" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="1:1" />
+                                <atom:Button SizeType="Small" Content="{DynamicResource Ui.MNManyToMany}" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="M:N" />
+                                <atom:Button SizeType="Small" Content="{DynamicResource Ui.DependentIdentifying}" Command="{Binding ApplyRelationPresetCommand}" CommandParameter="Dependent" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -141,7 +141,7 @@
                             BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                             Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="基础标识与配置属性" FontSize="12" FontWeight="SemiBold" Opacity="0.85" />
+                            <TextBlock Text="{DynamicResource Ui.IdentifiersAndProperties}" FontSize="12" FontWeight="SemiBold" Opacity="0.85" />
                             <ItemsControl ItemsSource="{Binding CompactFields}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -151,7 +151,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ExtendedObjectFieldViewModel">
                                         <StackPanel Margin="0,4,12,4" Spacing="3">
-                                            <TextBlock Text="{Binding Label}" FontSize="11.5" Opacity="0.8" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{loc:Translate {Binding Label}}" FontSize="11.5" Opacity="0.8" TextTrimming="CharacterEllipsis" />
                                             <TextBox IsVisible="{Binding IsText}" Text="{Binding Value, Mode=TwoWay}" />
                                             <ComboBox IsVisible="{Binding IsChoice}" HorizontalAlignment="Stretch"
                                                       ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}" />
@@ -173,7 +173,7 @@
                                         BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                         Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                                     <StackPanel Spacing="5">
-                                        <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Opacity="0.85" />
+                                        <TextBlock Text="{loc:Translate {Binding Label}}" FontSize="12" FontWeight="SemiBold" Opacity="0.85" />
                                         <TextBox Text="{Binding Value, Mode=TwoWay}" MinHeight="78" AcceptsReturn="True" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
@@ -193,9 +193,9 @@
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                    <atom:Button Content="应用" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
-                    <atom:Button Content="取消" Command="{Binding CancelCommand}" />
-                    <atom:Button x:Name="AcceptButton" Content="确定" IsDefault="True" ButtonType="Primary" Command="{Binding AcceptCommand}" />
+                    <atom:Button Content="{DynamicResource Ui.Apply}" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelCommand}" />
+                    <atom:Button x:Name="AcceptButton" Content="{DynamicResource Ui.OK}" IsDefault="True" ButtonType="Primary" Command="{Binding AcceptCommand}" />
                 </StackPanel>
             </Border>
         </Grid>

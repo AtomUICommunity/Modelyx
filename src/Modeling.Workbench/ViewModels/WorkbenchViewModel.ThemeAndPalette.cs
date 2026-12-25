@@ -67,6 +67,8 @@ public sealed partial class WorkbenchViewModel
                 if (!inCategory) return false;
                 if (string.IsNullOrEmpty(q)) return true;
                 return t.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                    || Localization.UiText.Translate(t.DisplayTitle).Contains(q, StringComparison.OrdinalIgnoreCase)
+                    || Localization.UiText.Translate(t.Description).Contains(q, StringComparison.OrdinalIgnoreCase)
                     || t.ShortCode.Contains(q, StringComparison.OrdinalIgnoreCase)
                     || t.Description.Contains(q, StringComparison.OrdinalIgnoreCase);
             }).ToArray();
@@ -468,9 +470,9 @@ public sealed partial class WorkbenchViewModel
         }
 
         // 主题相关搜索统一打开外观设置，防止绕过确认与偏好保存。
-        if (Matches("外观", "设置", "主题", "theme") ||
-            AvailableThemes.Any(theme => Matches(theme.DisplayName, theme.Description, theme.Kind.ToString())))
-            items.Add(new QuickCommandPaletteItem("设置 · 外观", "预览并选择工作台主题", "设置", "#475569", "Theme", ""));
+        if (Matches("外观", "设置", "主题", "语言", "theme", "language", "言語", Localization.UiText.Get("AppearanceSettings"), Localization.UiText.Get("ChooseAppearance")) ||
+            AvailableThemes.Any(theme => Matches(theme.DisplayName, theme.Description, theme.Kind.ToString(), Localization.UiText.Translate(theme.DisplayName))))
+            items.Add(new QuickCommandPaletteItem(Localization.UiText.Get("AppearanceSettings"), Localization.UiText.Get("ChooseAppearance"), Localization.UiText.Get("Settings"), "#475569", "Theme", ""));
 
         // 5. 高频工程命令
         (string Title, string Sub, string Key)[] commands =
@@ -496,9 +498,11 @@ public sealed partial class WorkbenchViewModel
 
         foreach (var cmd in commands)
         {
-            if (Matches(cmd.Title, cmd.Sub, cmd.Key))
+            string title = Localization.UiText.Translate(cmd.Title);
+            string hint = Localization.UiText.Translate(cmd.Sub);
+            if (Matches(cmd.Title, cmd.Sub, cmd.Key, title, hint))
             {
-                items.Add(new QuickCommandPaletteItem(cmd.Title, cmd.Sub, "命令", "#334155", "Command", cmd.Key));
+                items.Add(new QuickCommandPaletteItem(title, hint, Localization.UiText.Get("CommandType"), "#334155", "Command", cmd.Key));
             }
         }
 

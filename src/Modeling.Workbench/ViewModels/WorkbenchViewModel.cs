@@ -695,10 +695,28 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [ObservableProperty] private int _selectedBottomTabIndex;
     /// <summary>获取或设置底部状态栏消息。</summary>
     [ObservableProperty] private string _statusMessage = "就绪";
+    private (string Key, object?[] Arguments)? _statusFormat;
+
+    /// <summary>保留状态栏消息的模板参数，切换语言时不解析或替换模型名。</summary>
+    private void SetStatus(string key, params object?[] arguments)
+    {
+        StatusMessage = Localization.UiText.Format(key, arguments);
+        _statusFormat = (key, arguments);
+    }
+
+    partial void OnStatusMessageChanging(string value) => _statusFormat = null;
+
+    /// <summary>已打开的页签在语言切换后也使用新语言显示最近一条状态。</summary>
+    internal void RefreshLocalizedStatus()
+    {
+        OnPropertyChanged(nameof(CheckResultSummary));
+        if (_statusFormat is { } message) SetStatus(message.Key, message.Arguments);
+    }
     /// <summary>获取或设置脏状态指示文本。</summary>
     [ObservableProperty] private string _dirtyIndicatorText = "已同步";
     /// <summary>获取或设置诊断统计文本。</summary>
-    [ObservableProperty] private string _diagnosticSummaryText = "0 错误 / 0 警告";
+    /// <summary>诊断数量由视图按当前语言格式化。</summary>
+    [ObservableProperty] private (int Errors, int Warnings, int Total) _diagnosticCounts;
 
     /// <summary>获取当前图纸是否为物理 ER 图（PDM）。</summary>
     public bool IsPdmDiagram => ActiveDiagramKind == DiagramKind.PhysicalEr;
@@ -1064,7 +1082,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             _sourceFile = name;
             if (saveAs) _saveInNativeFormat = false;
             _session.MarkSaved(destination);
-            StatusMessage = $"已保存模型：{name}";
+            SetStatus("ModelSaved", name);
             RememberPdmFiles();
             return true;
         }
@@ -1285,7 +1303,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         }
 
         _session.MoveTableSymbol(ActiveDiagramId, args.SymbolId, args.NewX, args.NewY);
-        StatusMessage = $"已移动图形符号至 ({args.NewX:0}, {args.NewY:0})。";
+        SetStatus("SymbolMoved", args.NewX, args.NewY);
     }
 
     // ==================== 工具箱、直接画布交互与面板折叠命令 ====================
@@ -3528,7 +3546,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         ActiveDiagramKind = diagram.Kind;
         RefreshDiagramTabs();
         RefreshCanvasProjection();
-        StatusMessage = $"已切换至图纸“{diagram.Name}”（{diagram.Kind}）。";
+        SetStatus("DiagramSwitched", diagram.Name, diagram.Kind);
     }
 
     private void EnsureDiagramOfKind(DiagramKind kind)
@@ -4852,7 +4870,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
         int errors = combined.Count(d => d.Severity == DiagnosticSeverity.Error);
         int warnings = combined.Count(d => d.Severity == DiagnosticSeverity.Warning);
-        DiagnosticSummaryText = $"{errors} 错误 / {warnings} 警告 / {combined.Count} 总计";
+        DiagnosticCounts = (errors, warnings, combined.Count);
     }
 
     private void RefreshImpactAnalysis(string objectId, string title)

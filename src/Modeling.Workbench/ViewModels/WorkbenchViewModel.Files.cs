@@ -57,6 +57,7 @@ public sealed partial class WorkbenchViewModel
     [ObservableProperty] private NewModelType? _newModelType;
     /// <summary>模型名称草稿，仅在确定时写入新文档。</summary>
     [ObservableProperty] private string _newModelName = string.Empty;
+    private string? _suggestedModelName;
     /// <summary>本次新建物理模型的目标数据库。</summary>
     [ObservableProperty] private DatabaseDialectKind _newModelDialect;
     /// <summary>是否需要显示物理模型数据库设置。</summary>
@@ -165,7 +166,7 @@ public sealed partial class WorkbenchViewModel
     {
         IsCreatingSharedModel = false;
         NewModelType = ModelTypes[0];
-        NewModelName = DefaultNewModelName(ModelTypes[0]);
+        NewModelName = _suggestedModelName = DefaultNewModelName(ModelTypes[0]);
         NewModelDialect = SelectedDialect;
         SelectedNewModelTemplate = ModelTemplates[0];
         NewModelError = string.Empty;
@@ -180,8 +181,9 @@ public sealed partial class WorkbenchViewModel
     /// <summary>切换模型类型时仅更新系统建议的名称，保留用户输入。</summary>
     partial void OnNewModelTypeChanged(NewModelType? oldValue, NewModelType? newValue)
     {
-        if (newValue != null && (oldValue == null || NewModelName == DefaultNewModelName(oldValue)))
-            NewModelName = DefaultNewModelName(newValue);
+        // 筛选时列表可能先清空选择。仅在名称仍为上次建议值时更新。
+        if (newValue != null && NewModelName == _suggestedModelName)
+            NewModelName = _suggestedModelName = DefaultNewModelName(newValue);
         OnPropertyChanged(nameof(IsCreatingPhysicalModel));
     }
 
@@ -404,7 +406,7 @@ public sealed partial class WorkbenchViewModel
         opened._externalDiagnostics.AddRange(diagnostics);
         if (jsonSavePath != null) opened._session.MarkSaved(jsonSavePath);
         else opened.RefreshDiagnostics();
-        opened.StatusMessage = source == null ? $"已新建“{model.DisplayName}”。" : $"已打开“{source}”。";
+        opened.SetStatus(source is null ? "CreatedModel" : "OpenedModel", source ?? model.DisplayName);
         prepare?.Invoke(opened);
         Workspace.Open(opened, folderId);
         return opened;
@@ -575,9 +577,9 @@ public sealed partial class WorkbenchViewModel
     {
         _afterCloseConfirmation = null;
         IsCloseConfirmation = false;
-        FileMessageTitle = operation + "失败";
+        FileMessageTitle = Localization.UiText.Format("OperationFailed", Localization.UiText.Translate(operation));
         FileMessageText = message;
-        StatusMessage = FileMessageTitle + "。";
+        StatusMessage = FileMessageTitle;
         IsFileMessageOpen = true;
     }
 
@@ -606,7 +608,7 @@ public sealed partial class WorkbenchViewModel
         _afterCloseConfirmation = continuation;
         IsCloseConfirmation = true;
         FileMessageTitle = "保存修改";
-        FileMessageText = $"是否保存对“{DocumentDisplayName}”的修改？";
+        FileMessageText = Localization.UiText.Format("ConfirmSaveChanges", DocumentDisplayName);
         IsFileMessageOpen = true;
     }
 

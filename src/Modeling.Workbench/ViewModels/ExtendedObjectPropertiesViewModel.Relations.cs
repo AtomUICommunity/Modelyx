@@ -163,7 +163,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
         switch (relation)
         {
             case ConceptualRelationship c:
-                Title = "概念关系属性 - " + c.DisplayName;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("概念关系"), c.DisplayName);
                 RelationSourceName = Cdm(c.EntityOneId);
                 RelationTargetName = Cdm(c.EntityTwoId);
                 RelationEndpoints = $"实体一　{RelationSourceName}　→　实体二　{RelationTargetName}";
@@ -178,7 +178,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
                 Add("Comment", "注释", c.Comment, true);
                 break;
             case LogicalRelationship l:
-                Title = "逻辑关系属性 - " + l.DisplayName;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("逻辑关系"), l.DisplayName);
                 RelationSourceName = Ldm(l.ParentEntityId);
                 RelationTargetName = Ldm(l.ChildEntityId);
                 RelationEndpoints = $"父实体　{RelationSourceName}　　子实体　{RelationTargetName}";
@@ -191,7 +191,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
                 Add("Comment", "注释", l.Comment, true);
                 break;
             case ConceptualInheritance i:
-                Title = "概念继承属性 - " + i.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("概念继承"), i.Name);
                 RelationSourceName = string.Join("、", i.ChildEntityIds.Select(Cdm));
                 RelationTargetName = Cdm(i.ParentEntityId);
                 RelationSourceBadge = "子实体";
@@ -205,7 +205,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
                 Add("IsComplete", "完整继承", i.IsComplete.ToString(), choices: BooleanOptions);
                 break;
             case LogicalInheritance i:
-                Title = "逻辑继承属性 - " + i.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("逻辑继承"), i.Name);
                 RelationSourceName = string.Join("、", i.ChildEntityIds.Select(Ldm));
                 RelationTargetName = Ldm(i.ParentEntityId);
                 RelationSourceBadge = "子实体";
@@ -219,7 +219,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
             case BpmFlow f:
                 LoadBpmFlow(doc, f); break;
             case OomRelationship r:
-                Title = "UML 关系属性 - " + r.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("UML 关系"), r.Name);
                 RelationSourceName = doc.FindOomClassifier(r.SourceClassifierId)?.DisplayName ?? r.SourceClassifierId;
                 RelationTargetName = doc.FindOomClassifier(r.TargetClassifierId)?.DisplayName ?? r.TargetClassifierId;
                 RelationEndpoints = $"{RelationSourceName}　→　{RelationTargetName}　（{r.Kind}）";
@@ -232,21 +232,21 @@ public sealed partial class ExtendedObjectPropertiesViewModel
                 LoadReference(doc, fk);
                 break;
             case DmmFlow f:
-                Title = "数据移动流属性 - " + f.Label;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("数据移动流"), f.Label);
                 RelationSourceName = doc.DmmNodes.FirstOrDefault(n => n.Id == f.SourceNodeId)?.Name ?? f.SourceNodeId;
                 RelationTargetName = doc.DmmNodes.FirstOrDefault(n => n.Id == f.TargetNodeId)?.Name ?? f.TargetNodeId;
                 RelationEndpoints = $"{RelationSourceName}　→　{RelationTargetName}";
                 Add("Label", "名称", f.Label);
                 break;
             case EamLink e:
-                Title = "架构关系属性 - " + e.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("架构关系"), e.Name);
                 RelationSourceName = doc.EamNodes.FirstOrDefault(n => n.Id == e.SourceNodeId)?.Name ?? e.SourceNodeId;
                 RelationTargetName = doc.EamNodes.FirstOrDefault(n => n.Id == e.TargetNodeId)?.Name ?? e.TargetNodeId;
                 RelationEndpoints = $"{RelationSourceName}　→　{RelationTargetName}";
                 Add("Name", "名称", e.Name); Add("LinkType", "关系类型", e.LinkType);
                 break;
             case ProjectDependencyLink p:
-                Title = "项目依赖属性 - " + p.DependencyType;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("项目依赖"), p.DependencyType);
                 RelationSourceName = doc.ProjectDocuments.FirstOrDefault(n => n.Id == p.SourceDocumentId)?.Name ?? p.SourceDocumentId;
                 RelationTargetName = doc.ProjectDocuments.FirstOrDefault(n => n.Id == p.TargetDocumentId)?.Name ?? p.TargetDocumentId;
                 RelationEndpoints = $"{RelationSourceName}　→　{RelationTargetName}";

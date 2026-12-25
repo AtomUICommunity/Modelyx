@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
              xmlns:vm="using:Modeling.Workbench.ViewModels"
@@ -32,67 +32,67 @@
             </Border>
 
             <TabControl Grid.Row="1" Classes="splitNav" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" Margin="8,8,12,4">
-                <TabItem Header="常规信息">
+                <TabItem Header="{DynamicResource Ui.GeneralInformation}">
                     <ScrollViewer>
                         <Border Padding="14" CornerRadius="4" BorderThickness="1"
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <Grid ColumnDefinitions="92,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="8">
-                                <TextBlock Text="名称" VerticalAlignment="Center" /><TextBox Grid.Column="1" x:Name="ObjectName" Text="{Binding Name, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="1" Text="代码" VerticalAlignment="Center" /><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="2" Text="类型" VerticalAlignment="Center" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ObjectType}" FontWeight="Medium" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="3" Text="组织泳道" IsVisible="{Binding HasFlowAssignment}" VerticalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Ui.Name2}" VerticalAlignment="Center" /><TextBox Grid.Column="1" x:Name="ObjectName" Text="{Binding Name, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="1" Text="{DynamicResource Ui.Code3}" VerticalAlignment="Center" /><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="2" Text="{DynamicResource Ui.Type}" VerticalAlignment="Center" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{loc:Translate {Binding ObjectType}}" FontWeight="Medium" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Text="{DynamicResource Ui.OrganizationSwimlane}" IsVisible="{Binding HasFlowAssignment}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding LaneChoices}" SelectedItem="{Binding SelectedLane, Mode=TwoWay}" IsVisible="{Binding HasFlowAssignment}" HorizontalAlignment="Stretch" />
-                                <TextBlock Grid.Row="4" Text="执行角色" IsVisible="{Binding HasFlowAssignment}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="4" Text="{DynamicResource Ui.Performer}" IsVisible="{Binding HasFlowAssignment}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Performer, Mode=TwoWay}" IsVisible="{Binding HasFlowAssignment}" />
-                                <TextBlock Grid.Row="5" Text="关联数据对象" IsVisible="{Binding HasFlowAssignment}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="5" Text="{DynamicResource Ui.LinkedDataObject}" IsVisible="{Binding HasFlowAssignment}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding DataChoices}" SelectedItem="{Binding SelectedDataObject, Mode=TwoWay}" IsVisible="{Binding HasFlowAssignment}" HorizontalAlignment="Stretch" />
-                                <TextBlock Grid.Row="3" Text="命名空间" IsVisible="{Binding HasClassMembers}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Text="{DynamicResource Ui.Namespace}" IsVisible="{Binding HasClassMembers}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding NamespaceName, Mode=TwoWay}" IsVisible="{Binding HasClassMembers}" />
-                                <TextBlock Grid.Row="3" Text="编号" IsVisible="{Binding IsUseCaseObject}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="3" Text="{DynamicResource Ui.Number}" IsVisible="{Binding IsUseCaseObject}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="3" Grid.Column="1" x:Name="ObjectNumber" Text="{Binding NumberId, Mode=TwoWay}" IsVisible="{Binding IsUseCaseObject}" />
-                                <CheckBox Grid.Row="4" Grid.Column="1" Content="抽象类" IsVisible="{Binding CanSetAbstract}" IsChecked="{Binding IsAbstract, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="6" Text="说明" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBox Grid.Row="6" Grid.Column="1" MinHeight="88" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding Comment, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="7" Text="构造型" IsVisible="{Binding IsBpm}" VerticalAlignment="Center" />
+                                <CheckBox Grid.Row="4" Grid.Column="1" Content="{DynamicResource Ui.AbstractClass}" IsVisible="{Binding CanSetAbstract}" IsChecked="{Binding IsAbstract, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="6" Text="{DynamicResource Ui.Description}" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBox Grid.Row="6" Grid.Column="1" MinHeight="88" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding Comment, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="7" Text="{DynamicResource Ui.Stereotype}" IsVisible="{Binding IsBpm}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Stereotype, Mode=TwoWay}" IsVisible="{Binding IsBpm}" />
-                                <TextBlock Grid.Row="8" Text="附着活动" IsVisible="{Binding IsBoundaryEvent}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="8" Text="{DynamicResource Ui.AttachedActivity}" IsVisible="{Binding IsBoundaryEvent}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="8" Grid.Column="1" IsVisible="{Binding SingleBoundaryHost}" ItemsSource="{Binding HostChoices}"
                                           SelectedItem="{Binding SelectedBoundaryHost, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                                <TextBlock Grid.Row="8" Grid.Column="1" IsVisible="{Binding HasMultipleBoundaryHosts}" Text="此事件由多个活动共用，可在对应事件流中修改附着活动。" TextWrapping="Wrap" />
-                                <TextBlock Grid.Row="9" Text="目标 ObjectID" IsVisible="{Binding IsProcessShortcut}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="8" Grid.Column="1" IsVisible="{Binding HasMultipleBoundaryHosts}" Text="{DynamicResource Ui.ThisEventIsSharedEditTheAttachedActivityOnItsEve}" TextWrapping="Wrap" />
+                                <TextBlock Grid.Row="9" Text="{DynamicResource Ui.TargetObjectID}" IsVisible="{Binding IsProcessShortcut}" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding ShortcutTargetId, Mode=TwoWay}" IsVisible="{Binding IsProcessShortcut}" />
-                                <TextBlock Grid.Row="10" Text="发起参与方" IsVisible="{Binding IsChoreography}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="10" Text="{DynamicResource Ui.Initiator}" IsVisible="{Binding IsChoreography}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="10" Grid.Column="1" IsVisible="{Binding IsChoreography}" ItemsSource="{Binding InitiatorChoices}" SelectedItem="{Binding SelectedInitiator, Mode=TwoWay}" HorizontalAlignment="Stretch" />
-                                <TextBlock Grid.Row="11" Text="响应参与方" IsVisible="{Binding IsChoreography}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="11" Text="{DynamicResource Ui.Responder}" IsVisible="{Binding IsChoreography}" VerticalAlignment="Center" />
                                 <ComboBox Grid.Row="11" Grid.Column="1" IsVisible="{Binding IsChoreography}" ItemsSource="{Binding ResponderChoices}" SelectedItem="{Binding SelectedResponder, Mode=TwoWay}" HorizontalAlignment="Stretch" />
                             </Grid>
                         </Border>
                     </ScrollViewer>
                 </TabItem>
-                <TabItem Header="类属性" IsVisible="{Binding HasClassMembers}"><views:OomMemberEditor DataContext="{Binding ClassAttributes}" /></TabItem>
-                <TabItem Header="类操作" IsVisible="{Binding HasClassMembers}"><views:OomMemberEditor DataContext="{Binding ClassOperations}" /></TabItem>
-                <TabItem Header="前后置条件" IsVisible="{Binding IsUseCase}">
+                <TabItem Header="{DynamicResource Ui.ClassAttributes}" IsVisible="{Binding HasClassMembers}"><views:OomMemberEditor DataContext="{Binding ClassAttributes}" /></TabItem>
+                <TabItem Header="{DynamicResource Ui.ClassOperations}" IsVisible="{Binding HasClassMembers}"><views:OomMemberEditor DataContext="{Binding ClassOperations}" /></TabItem>
+                <TabItem Header="{DynamicResource Ui.PreconditionsAndPostconditions}" IsVisible="{Binding IsUseCase}">
                     <ScrollViewer>
                         <Border Padding="14" CornerRadius="4" BorderThickness="1"
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="前置条件" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource Ui.Preconditions}" FontWeight="SemiBold" />
                                 <TextBox x:Name="PreConditionEditor" Text="{Binding PreConditionText, Mode=TwoWay}" IsReadOnly="{Binding PreConditionReadOnly}"
                                          MinHeight="88" AcceptsReturn="True" TextWrapping="Wrap" />
-                                <TextBlock IsVisible="{Binding PreConditionReadOnly}" Text="前置条件包含复杂富文本，当前为只读状态。" TextWrapping="Wrap" FontSize="11.5" Opacity="0.72" />
-                                <TextBlock Text="后置条件" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                <TextBlock IsVisible="{Binding PreConditionReadOnly}" Text="{DynamicResource Ui.PreconditionsContainComplexFormattingAndAreReadO}" TextWrapping="Wrap" FontSize="11.5" Opacity="0.72" />
+                                <TextBlock Text="{DynamicResource Ui.Postconditions}" FontWeight="SemiBold" Margin="0,4,0,0" />
                                 <TextBox x:Name="PostConditionEditor" Text="{Binding PostConditionText, Mode=TwoWay}" IsReadOnly="{Binding PostConditionReadOnly}"
                                          MinHeight="88" AcceptsReturn="True" TextWrapping="Wrap" />
-                                <TextBlock IsVisible="{Binding PostConditionReadOnly}" Text="后置条件包含复杂富文本，当前为只读状态。" TextWrapping="Wrap" FontSize="11.5" Opacity="0.72" />
+                                <TextBlock IsVisible="{Binding PostConditionReadOnly}" Text="{DynamicResource Ui.PostconditionsContainComplexFormattingAndAreRead}" TextWrapping="Wrap" FontSize="11.5" Opacity="0.72" />
                             </StackPanel>
                         </Border>
                     </ScrollViewer>
                 </TabItem>
-                <TabItem Header="文件内容" IsVisible="{Binding IsFileObject}">
+                <TabItem Header="{DynamicResource Ui.FileContents}" IsVisible="{Binding IsFileObject}">
                     <TextBox Margin="8" Text="{Binding FileContents, Mode=TwoWay}" IsReadOnly="{Binding FileIsReadOnly}" AcceptsReturn="True" TextWrapping="Wrap" />
                 </TabItem>
-                <TabItem Header="扩展属性" IsVisible="{Binding IsExtendedObject}">
+                <TabItem Header="{DynamicResource Ui.ExtendedAttributes}" IsVisible="{Binding IsExtendedObject}">
                     <TextBox Margin="8" Text="{Binding ExtensionText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" />
                 </TabItem>
             </TabControl>
@@ -106,9 +106,9 @@
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                    <atom:Button Content="应用" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
-                    <atom:Button Content="取消" Command="{Binding CancelCommand}" />
-                    <atom:Button x:Name="AcceptButton" ButtonType="Primary" Content="确定" Command="{Binding AcceptCommand}" IsDefault="True" />
+                    <atom:Button Content="{DynamicResource Ui.Apply}" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelCommand}" />
+                    <atom:Button x:Name="AcceptButton" ButtonType="Primary" Content="{DynamicResource Ui.OK}" Command="{Binding AcceptCommand}" IsDefault="True" />
                 </StackPanel>
             </Border>
         </Grid>

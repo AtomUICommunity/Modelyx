@@ -100,6 +100,7 @@ public sealed partial class App : global::Avalonia.Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+        Localization.UiText.Current.Select(0);
     }
 
     /// <summary>
@@ -142,7 +143,7 @@ public sealed partial class App : global::Avalonia.Application
             {
                 workspace.Ai.Attach(DesktopMcpFactory(), platformService, async () =>
                 {
-                    var folders = await mainWindow.StorageProvider.OpenFolderPickerAsync(new() { Title = "授权 MCP 访问模型目录" });
+                    var folders = await mainWindow.StorageProvider.OpenFolderPickerAsync(new() { Title = Localization.UiText.Get("McpFolder") });
                     using var folder = folders.FirstOrDefault();
                     return folder?.Path.IsFile == true ? folder.Path.LocalPath : null;
                 });
@@ -150,8 +151,7 @@ public sealed partial class App : global::Avalonia.Application
             }
             mainWindow.DataContext = workspace;
             var files = desktop.Args?.Where(a => !a.StartsWith('-') && !string.IsNullOrWhiteSpace(a)).ToArray() ?? [];
-            if (files.Length == 0) workspace.Open(workspace.ActiveDocument!);
-            else
+            if (files.Length > 0)
             {
                 mainWindow.Opened += async (_, _) =>
                 {
@@ -181,8 +181,6 @@ public sealed partial class App : global::Avalonia.Application
             if (_browserPage is not null) workspace.Team.ConnectToPage(_browserPage);
             if (IsShowcase)
                 workspace.ActiveDocument!.LoadEnterpriseSampleCommand.Execute(null);
-            else
-                workspace.Open(workspace.ActiveDocument!);
             workbenchView.DataContext = workspace;
             singleView.MainView = workbenchView;
         }

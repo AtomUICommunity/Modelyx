@@ -8,6 +8,7 @@ namespace Modeling.Workbench.ViewModels;
 public sealed partial class WorkbenchViewModel
 {
     private ISelectedProjectDirectory? _pendingProjectDirectory;
+    private string? _directoryProjectSource;
 
     /// <summary>宿主可以一次授予本地工程目录的只读访问权限。</summary>
     public bool CanOpenProjectDirectory => _platformService.CanSelectProjectDirectory;
@@ -109,6 +110,8 @@ public sealed partial class WorkbenchViewModel
         pending.Enqueue((entryPath, project));
         while (pending.TryDequeue(out var item))
         {
+            if (directory is DesktopProjectDirectory desktop)
+                item.Session._directoryProjectSource = desktop.ProjectSourcePath(item.Path);
             foreach (var member in item.Session.CurrentDocument.ProjectDocuments)
             {
                 string? path = paths.ResolveMember(item.Path, ProjectMemberLocation(member));

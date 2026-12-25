@@ -191,11 +191,11 @@ public sealed partial class WorkbenchViewModel
             }
             _savedSqlFormat = SqlFormat.Copy();
             IsDatabaseGenerationOpen = false;
-            StatusMessage = $"已生成脚本 {saved.Value.FileName} · {CheckResultSummary}";
+            StatusMessage = Localization.UiText.Format("ScriptCreated", saved.Value.FileName, CheckResultSummary);
         }
         catch (Exception ex)
         {
-            GenerationMessage = $"生成数据库脚本失败。{ex.Message}";
+            GenerationMessage = Localization.UiText.Format("ScriptFailed", ex.Message);
             StatusMessage = "数据库脚本生成失败。";
         }
         finally { IsGeneratingDatabase = false; }
@@ -208,7 +208,7 @@ public sealed partial class WorkbenchViewModel
         CheckResultFilter = 0;
         SelectedCheckResult = CheckResults.FirstOrDefault(r => r.Severity == DiagnosticSeverity.Error);
         IsDatabaseGenerationOpen = false;
-        StatusMessage = $"已停止数据库生成 · {CheckResultSummary}";
+        StatusMessage = Localization.UiText.Format("DbStopped", CheckResultSummary);
         return true;
     }
 }

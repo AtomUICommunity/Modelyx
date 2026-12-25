@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
              xmlns:vm="using:Modeling.Workbench.ViewModels"
@@ -12,16 +12,16 @@
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="1">
             <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                <TextBlock Text="检查模型参数" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource Ui.ModelCheckSettings}" FontSize="18" FontWeight="SemiBold" />
                 <TabControl Grid.Row="1" SelectedIndex="{Binding CheckParameterTab, Mode=TwoWay}">
-                    <TabItem Header="选项">
+                    <TabItem Header="{DynamicResource Ui.Options}">
                         <Grid RowDefinitions="Auto,*" RowSpacing="4">
                             <WrapPanel>
-                                <Button Content="全选" Command="{Binding SelectCheckItemsCommand}" CommandParameter="all" />
-                                <Button Content="清除选择" Command="{Binding SelectCheckItemsCommand}" CommandParameter="none" />
-                                <Button Content="设为错误" Command="{Binding SetCheckRuleSeverityCommand}" CommandParameter="error" />
-                                <Button Content="设为警告" Command="{Binding SetCheckRuleSeverityCommand}" CommandParameter="warning" />
-                                <Button Content="默认级别" Command="{Binding SetCheckRuleSeverityCommand}" CommandParameter="default" />
+                                <Button Content="{DynamicResource Ui.SelectAll}" Command="{Binding SelectCheckItemsCommand}" CommandParameter="all" />
+                                <Button Content="{DynamicResource Ui.ClearSelection}" Command="{Binding SelectCheckItemsCommand}" CommandParameter="none" />
+                                <Button Content="{DynamicResource Ui.SetAsError}" Command="{Binding SetCheckRuleSeverityCommand}" CommandParameter="error" />
+                                <Button Content="{DynamicResource Ui.SetAsWarning}" Command="{Binding SetCheckRuleSeverityCommand}" CommandParameter="warning" />
+                                <Button Content="{DynamicResource Ui.DefaultSeverity}" Command="{Binding SetCheckRuleSeverityCommand}" CommandParameter="default" />
                             </WrapPanel>
                             <ListBox Grid.Row="1" ItemsSource="{Binding CheckRules}" SelectedItem="{Binding SelectedCheckRule, Mode=TwoWay}">
                                 <ListBox.ItemTemplate>
@@ -29,8 +29,8 @@
                                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                                             <CheckBox AutomationProperties.Name="{Binding Description}" IsChecked="{Binding IsEnabled, Mode=TwoWay}" />
                                             <TextBlock Grid.Column="1" Text="{Binding Description}" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding SeverityLabel}" VerticalAlignment="Center" />
-                                            <CheckBox Grid.Column="3" Content="自动更正" IsVisible="{Binding SupportsAutoCorrection}"
+                                            <TextBlock Grid.Column="2" Text="{loc:Translate {Binding SeverityLabel}}" VerticalAlignment="Center" />
+                                            <CheckBox Grid.Column="3" Content="{DynamicResource Ui.AutoCorrect}" IsVisible="{Binding SupportsAutoCorrection}"
                                                       IsChecked="{Binding AutoCorrect, Mode=TwoWay}" />
                                         </Grid>
                                     </DataTemplate>
@@ -38,12 +38,12 @@
                             </ListBox>
                         </Grid>
                     </TabItem>
-                    <TabItem Header="选择">
+                    <TabItem Header="{DynamicResource Ui.Select}">
                         <Grid RowDefinitions="Auto,*" RowSpacing="4">
                             <WrapPanel>
-                                <Button Content="全选" Command="{Binding SelectCheckItemsCommand}" CommandParameter="all" />
-                                <Button Content="清除选择" Command="{Binding SelectCheckItemsCommand}" CommandParameter="none" />
-                                <Button Content="使用图形选择" Command="{Binding UseCheckGraphicalSelectionCommand}" />
+                                <Button Content="{DynamicResource Ui.SelectAll}" Command="{Binding SelectCheckItemsCommand}" CommandParameter="all" />
+                                <Button Content="{DynamicResource Ui.ClearSelection}" Command="{Binding SelectCheckItemsCommand}" CommandParameter="none" />
+                                <Button Content="{DynamicResource Ui.UseDiagramSelection}" Command="{Binding UseCheckGraphicalSelectionCommand}" />
                             </WrapPanel>
                             <ListBox Grid.Row="1" ItemsSource="{Binding CheckObjects}">
                                 <ListBox.ItemTemplate>
@@ -56,8 +56,8 @@
                     </TabItem>
                 </TabControl>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                    <atom:Button x:Name="ConfirmButton" Content="确定" ButtonType="Primary" Command="{Binding ConfirmCheckModelCommand}" />
-                    <atom:Button Content="取消" Command="{Binding CancelCheckModelCommand}" />
+                    <atom:Button x:Name="ConfirmButton" Content="{DynamicResource Ui.OK}" ButtonType="Primary" Command="{Binding ConfirmCheckModelCommand}" />
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelCheckModelCommand}" />
                 </StackPanel>
             </Grid>
         </Border>

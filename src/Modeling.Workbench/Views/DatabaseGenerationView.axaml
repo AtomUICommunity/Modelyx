@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net" xmlns:vm="using:Modeling.Workbench.ViewModels"
              x:Class="Modeling.Workbench.Views.DatabaseGenerationView" x:DataType="vm:WorkbenchViewModel"
              KeyboardNavigation.TabNavigation="Cycle">
@@ -9,51 +9,51 @@
         <Border MaxWidth="940" MaxHeight="650" Margin="14" Padding="16" CornerRadius="6"
                 Background="{DynamicResource SystemControlBackgroundAltHighBrush}" IsEnabled="{Binding !IsGeneratingDatabase}">
             <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
-                <TextBlock Text="生成数据库" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="{DynamicResource Ui.GenerateDatabase2}" FontSize="18" FontWeight="SemiBold"/>
                 <TabControl Grid.Row="1" SelectedIndex="{Binding GenerationTab, Mode=TwoWay}">
-                    <TabItem Header="常规">
+                    <TabItem Header="{DynamicResource Ui.General}">
                         <Grid ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" Margin="10">
                             <TextBlock Text="DBMS" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Text="{Binding SelectedDialect}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Row="1" Text="生成类型" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Row="1" Grid.Column="1" Text="脚本生成（单个 SQL 文件）" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Row="2" Text="文件名" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Text="{DynamicResource Ui.OutputType}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{DynamicResource Ui.ScriptSingleSQLFile}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Text="{DynamicResource Ui.FileName}" VerticalAlignment="Center"/>
                             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding GenerationFileName, Mode=TwoWay}"/>
-                            <CheckBox Grid.Row="3" Grid.Column="1" Content="检查模型" IsChecked="{Binding CheckBeforeGeneration, Mode=TwoWay}"/>
+                            <CheckBox Grid.Row="3" Grid.Column="1" Content="{DynamicResource Ui.CheckModel2}" IsChecked="{Binding CheckBeforeGeneration, Mode=TwoWay}"/>
                         </Grid>
                     </TabItem>
-                    <TabItem Header="选项" IsVisible="{Binding IsSqlServerGeneration}">
+                    <TabItem Header="{DynamicResource Ui.Options}" IsVisible="{Binding IsSqlServerGeneration}">
                         <ScrollViewer>
                             <StackPanel Margin="14" Spacing="6">
-                                <TextBlock Text="关闭外键仍可生成关系线索引。关闭键约束会同时关闭外键。" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                                <CheckBox x:Name="GenerateKeys" Content="主键和唯一约束" IsChecked="{Binding SqlFormat.IncludeKeys, Mode=TwoWay}" />
-                                <CheckBox Content="外键约束" IsChecked="{Binding SqlFormat.IncludeForeignKeys, Mode=TwoWay}" IsEnabled="{Binding #GenerateKeys.IsChecked}"/>
-                                <CheckBox Content="独立索引（含关系线索引）" IsChecked="{Binding SqlFormat.IncludeIndexes, Mode=TwoWay}" />
-                                <CheckBox Content="检查约束（CHECK）" IsChecked="{Binding SqlFormat.IncludeChecks, Mode=TwoWay}" />
-                                <CheckBox Content="表描述" IsChecked="{Binding SqlFormat.TableComments, Mode=TwoWay}" />
-                                <CheckBox Content="字段描述" IsChecked="{Binding SqlFormat.ColumnComments, Mode=TwoWay}" />
-                                <CheckBox Content="触发器" IsChecked="{Binding SqlFormat.IncludeTriggers, Mode=TwoWay}" />
+                                <TextBlock Text="{DynamicResource Ui.RelationshipIndexesCanBeGeneratedWithoutForeignK}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <CheckBox x:Name="GenerateKeys" Content="{DynamicResource Ui.PrimaryAndUniqueKeys2}" IsChecked="{Binding SqlFormat.IncludeKeys, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.ForeignKeys2}" IsChecked="{Binding SqlFormat.IncludeForeignKeys, Mode=TwoWay}" IsEnabled="{Binding #GenerateKeys.IsChecked}"/>
+                                <CheckBox Content="{DynamicResource Ui.StandaloneIndexesIncludingRelationships}" IsChecked="{Binding SqlFormat.IncludeIndexes, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.CheckConstraints}" IsChecked="{Binding SqlFormat.IncludeChecks, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.TableComments}" IsChecked="{Binding SqlFormat.TableComments, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.ColumnDescriptions}" IsChecked="{Binding SqlFormat.ColumnComments, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.Triggers}" IsChecked="{Binding SqlFormat.IncludeTriggers, Mode=TwoWay}" />
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="格式" IsVisible="{Binding IsSqlServerGeneration}">
+                    <TabItem Header="{DynamicResource Ui.Format2}" IsVisible="{Binding IsSqlServerGeneration}">
                         <ScrollViewer>
                             <StackPanel Margin="14" Spacing="6">
-                                <TextBlock Text="默认省略 dbo，其他架构名始终保留。使用 GO 时，未指定架构的表和字段按 PowerDesigner 格式用 @CurrentUser 写入描述。" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                                <CheckBox Content="小写建表关键字和内置类型" IsChecked="{Binding SqlFormat.LowerCase, Mode=TwoWay}" />
-                                <CheckBox Content="对齐字段名、类型和可空性" IsChecked="{Binding SqlFormat.AlignColumns, Mode=TwoWay}" />
-                                <CheckBox Content="显示表和索引分段标题" IsChecked="{Binding SqlFormat.SectionHeaders, Mode=TwoWay}" />
-                                <CheckBox Content="使用 GO 分批（SSMS / sqlcmd）" IsChecked="{Binding SqlFormat.BatchSeparator, Mode=TwoWay}" />
-                                <CheckBox Content="所有标识符使用方括号" IsChecked="{Binding SqlFormat.QuoteAll, Mode=TwoWay}" />
-                                <CheckBox Content="显式指定 dbo 架构" IsChecked="{Binding SqlFormat.IncludeDbo, Mode=TwoWay}" />
+                                <TextBlock Text="{DynamicResource Ui.OmitDboByDefaultAndRetainOtherSchemasWithGODescr}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <CheckBox Content="{DynamicResource Ui.LowercaseDDLKeywordsAndBuiltInTypes}" IsChecked="{Binding SqlFormat.LowerCase, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.AlignNamesTypesAndNullability}" IsChecked="{Binding SqlFormat.AlignColumns, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.ShowTableAndIndexHeadings}" IsChecked="{Binding SqlFormat.SectionHeaders, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.SeparateBatchesWithGOSSMSSqlcmd}" IsChecked="{Binding SqlFormat.BatchSeparator, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.EncloseIdentifiersInBrackets}" IsChecked="{Binding SqlFormat.QuoteAll, Mode=TwoWay}" />
+                                <CheckBox Content="{DynamicResource Ui.IncludeDboSchema}" IsChecked="{Binding SqlFormat.IncludeDbo, Mode=TwoWay}" />
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="选择">
+                    <TabItem Header="{DynamicResource Ui.Select}">
                         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="5">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Button Content="全选" Command="{Binding SelectGenerationObjectsCommand}" CommandParameter="all"/>
-                                <Button Content="清除选择" Command="{Binding SelectGenerationObjectsCommand}" CommandParameter="none"/>
+                                <Button Content="{DynamicResource Ui.SelectAll}" Command="{Binding SelectGenerationObjectsCommand}" CommandParameter="all"/>
+                                <Button Content="{DynamicResource Ui.ClearSelection}" Command="{Binding SelectGenerationObjectsCommand}" CommandParameter="none"/>
                             </StackPanel>
                             <ListBox Grid.Row="1" ItemsSource="{Binding GenerationObjects}">
                                 <ListBox.ItemTemplate>
@@ -62,19 +62,19 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <TextBlock Grid.Row="2" Text="取消表时，一并排除依赖该表的索引、引用和触发器。" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Row="2" Text="{DynamicResource Ui.ExcludingATableAlsoExcludesItsIndexesReferencesA}" TextWrapping="Wrap"/>
                         </Grid>
                     </TabItem>
-                    <TabItem Header="预览">
+                    <TabItem Header="{DynamicResource Ui.Preview}">
                         <TextBox Text="{Binding GenerationPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
                                  FontFamily="Consolas,Menlo,monospace" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"/>
                     </TabItem>
                 </TabControl>
-                <TextBlock Grid.Row="2" Text="{Binding GenerationMessage}" TextWrapping="Wrap" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+                <TextBlock Grid.Row="2" Text="{loc:Translate {Binding GenerationMessage}}" TextWrapping="Wrap" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
                 <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <atom:Button x:Name="GenerateButton" ButtonType="Primary" Content="确定" IsDefault="True" Command="{Binding GenerateDatabaseCommand}"/>
-                    <atom:Button Content="取消" Command="{Binding CancelDatabaseGenerationCommand}"/>
+                    <atom:Button x:Name="GenerateButton" ButtonType="Primary" Content="{DynamicResource Ui.OK}" IsDefault="True" Command="{Binding GenerateDatabaseCommand}"/>
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelDatabaseGenerationCommand}"/>
                 </StackPanel>
             </Grid>
         </Border>

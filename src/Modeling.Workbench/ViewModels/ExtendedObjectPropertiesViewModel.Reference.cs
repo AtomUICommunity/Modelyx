@@ -23,7 +23,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
         var key = parent?.Keys.FirstOrDefault(k => k.Id == fk.TargetKeyId);
         var index = parent?.Indexes.FirstOrDefault(i => i.Id == fk.TargetIndexId && i.IsUnique);
         var targetColumns = key?.ColumnIds ?? index?.Columns.Select(c => c.ColumnId).ToList();
-        Title = "引用属性 - " + fk.ConstraintName;
+        Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("引用"), fk.ConstraintName);
         RelationEndpoints = $"父表　{parent?.GetQualifiedCode() ?? fk.ParentTableId}　　子表　{child?.GetQualifiedCode() ?? fk.ChildTableId}　　父键　{key?.Name ?? index?.Name ?? fk.TargetKeyId}";
         Add("DisplayName", "名称", fk.DisplayName); Add("ConstraintName", "约束代码", fk.ConstraintName);
         Add("ChildCardinality", "子端基数（空值自动推导）", fk.ChildCardinality);

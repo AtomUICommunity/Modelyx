@@ -27,7 +27,7 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
     }
 
     /// <summary>实体属性窗口标题。</summary>
-    public string Title => $"逻辑实体属性 - {_source.DisplayName} ({_source.Code})";
+    public string Title => Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("逻辑实体"), $"{_source.DisplayName} ({_source.Code})");
     /// <summary>有序逻辑属性。</summary>
     public ObservableCollection<LogicalAttributeDraftViewModel> Attributes { get; } = [];
     /// <summary>此实体独立定义的主标识与备用标识。</summary>

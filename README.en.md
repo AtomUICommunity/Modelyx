@@ -66,8 +66,10 @@ Team collaboration requires an active team subscription. Each administrator or m
 
 ## Quick start
 
-- **Start a new project.** On first launch, choose a theme to open a blank project in the desktop app. Press `Ctrl+K` to search for commands or `F4` to validate your model. You can change the theme under **Settings → Appearance** (设置 → 外观).
+- **Choose a language.** On first launch, choose 简体中文, English, or 日本語 in the desktop or web app. To switch later, open **Settings → Appearance and Language** (设置 → 外观与语言) and select **Done** to save. Model names, fields, and SQL stay unchanged.
+- **Start modeling.** On the start screen, create a model, open a model, or open a project folder. Press `Ctrl+K` to search for commands or `F4` to validate your model.
 - **Open an existing project.** Choose **File → Open Project Folder** (文件 → 打开工程目录) and select the folder containing the project file and its models. In the browser, Modelyx reads the selected files locally and downloads a copy when you save.
+- **Add an existing model.** Right-click a project or one of its folders in the Object Browser, choose **Add Existing Model…**, select a model such as a `.cdm` or `.pdm` file, and save the project. The project references the model in its current location. If the `.prj` file is read-only, check it out or save a copy.
 
 <details>
 <summary>Run from source</summary>

@@ -19,7 +19,7 @@ public sealed partial class WorkbenchViewModel
         CurrentDocument.ConceptualEntities.Count > 0 ? ModelKind.Conceptual : ModelKind.Physical;
 
     /// <summary>提示当前会参与转换的模型层。</summary>
-    public string PdmSourceLabel => $"来源 {ShortModelKindCode(GenerationSourceKind)} · 选择新建或更新目标";
+    public string PdmSourceLabel => Localization.UiText.Format("SourceModel", ShortModelKindCode(GenerationSourceKind));
 
     /// <summary>第一项始终允许另建独立文件。</summary>
     [ObservableProperty] private IReadOnlyList<PdmGenerationTarget> _pdmTargets = [];
@@ -76,9 +76,9 @@ public sealed partial class WorkbenchViewModel
     private void ConfigurePdmTargets()
     {
         OnPropertyChanged(nameof(PdmSourceLabel));
-        List<PdmGenerationTarget> options = [new("另建独立 PDM", null, null, null)];
+        List<PdmGenerationTarget> options = [new(Localization.UiText.Get("SeparatePdm"), null, null, null)];
         foreach (var vm in Workspace.GetTargetModels(this).Where(vm => vm.SharedOrigin == SharedOrigin && MatchesPdm(vm.CurrentDocument)))
-            options.Add(new($"更新 · {vm.DocumentDisplayName}", vm, vm._session.FilePath ?? vm.SharedRelativePath, vm.CurrentDocument.Id));
+            options.Add(new(Localization.UiText.Format("UpdatePdm", vm.DocumentDisplayName), vm, vm._session.FilePath ?? vm.SharedRelativePath, vm.CurrentDocument.Id));
 
         if (PdmHistoryFile(GenerationSourceKind) is { } file && File.Exists(file))
         {
@@ -87,7 +87,7 @@ public sealed partial class WorkbenchViewModel
                 if (JsonSerializer.Deserialize(File.ReadAllText(file), PreferenceJsonContext.Default.StringArray) is [string id, string path] &&
                     Path.IsPathFullyQualified(path) && path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) &&
                     !options.Any(o => SamePath(o.Path, path)))
-                    options.Add(new($"重新打开并更新 · {Path.GetFileName(path)}", null, path, id));
+                    options.Add(new(Localization.UiText.Format("ReopenPdm", Path.GetFileName(path)), null, path, id));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
             {

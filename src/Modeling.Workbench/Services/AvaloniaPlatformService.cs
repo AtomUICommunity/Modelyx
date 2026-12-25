@@ -46,7 +46,7 @@ public sealed class AvaloniaPlatformService : IWorkbenchPlatformService
     {
         if (_pickProjectDirectory is not null) return await _pickProjectDirectory();
         if (OperatingSystem.IsBrowser() || ResolveTopLevel()?.StorageProvider is not { CanPickFolder: true } provider) return null;
-        var folders = await provider.OpenFolderPickerAsync(new() { Title = "选择工程目录", AllowMultiple = false });
+        var folders = await provider.OpenFolderPickerAsync(new() { Title = Localization.UiText.Get("ProjectFolderPicker"), AllowMultiple = false });
         using var folder = folders.FirstOrDefault();
         return folder?.TryGetLocalPath() is { } root ? await Task.Run(() => new DesktopProjectDirectory(root)) : null;
     }
@@ -69,11 +69,11 @@ public sealed class AvaloniaPlatformService : IWorkbenchPlatformService
 
         IReadOnlyList<IStorageFile> files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = title,
+            Title = Localization.UiText.Translate(title),
             AllowMultiple = false,
             FileTypeFilter =
             [
-                new FilePickerFileType(title)
+                new FilePickerFileType(Localization.UiText.Translate(title))
                 {
                     Patterns = patterns
                 },
@@ -173,13 +173,13 @@ public sealed class AvaloniaPlatformService : IWorkbenchPlatformService
 
         return await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = title,
+            Title = Localization.UiText.Translate(title),
             SuggestedFileName = suggestedFileName,
             DefaultExtension = defaultExtension,
             ShowOverwritePrompt = true,
             FileTypeChoices =
             [
-                new FilePickerFileType($"{defaultExtension.ToUpperInvariant()} 文件")
+                new FilePickerFileType(Localization.UiText.Format("FileExtension", defaultExtension.ToUpperInvariant()))
                 {
                     Patterns = [$"*.{defaultExtension}"]
                 },

@@ -121,7 +121,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel : ObservableObject
         {
             case BpmLane lane: LoadParticipant(doc, lane); break;
             case XsmItem x:
-                Title = "XML 模式对象属性 - " + x.DisplayLabel;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("XML 模式对象"), x.DisplayLabel);
                 Add("Name", "名称", x.Name);
                 Add("Code", "代码", x.Code);
                 Add("Kind", "类别", x.Kind.ToString(), choices: (doc.NativeModelXml == null ? Enum.GetValues<XsmNodeKind>() : new[] { x.Kind })
@@ -136,7 +136,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel : ObservableObject
                 Add("Comment", "注释", x.Comment, true);
                 break;
             case EamNode e:
-                Title = "企业架构对象属性 - " + e.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("企业架构对象"), e.Name);
                 Add("Name", "名称", e.Name);
                 Add("Code", "代码", e.Code);
                 if (e.NativeType != null)
@@ -153,13 +153,13 @@ public sealed partial class ExtendedObjectPropertiesViewModel : ObservableObject
                 Add("Description", "职责说明", e.Description, true);
                 break;
             case DmmNode d:
-                Title = "数据移动节点属性 - " + d.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("数据移动节点"), d.Name);
                 Add("Name", "名称", d.Name);
                 Add("NodeKind", "类别", d.NodeKind, choices: TextChoices("Source", "Transform", "Target"));
                 Add("TransformationRule", "转换规则或来源说明", d.TransformationRule, true);
                 break;
             case RequirementItem r:
-                Title = "需求属性 - " + r.Code;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("需求"), r.Code);
                 Add("Title", "名称", r.Title);
                 Add("Code", "编号", r.Code);
                 if (doc.Kind == ModelKind.Requirements)
@@ -178,13 +178,13 @@ public sealed partial class ExtendedObjectPropertiesViewModel : ObservableObject
                 Add("Description", "需求描述", r.Description, true);
                 break;
             case ProjectDocumentItem p:
-                Title = "项目文档属性 - " + p.Name;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("项目文档"), p.Name);
                 Add("Name", "名称", p.Name);
                 Add("Location", "文件位置", p.Location);
                 Add("Kind", "模型类型", p.Kind.ToString(), choices: EnumChoices<ModelKind>());
                 break;
             case DatabaseView v:
-                Title = "数据库视图属性 - " + v.DisplayName;
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("数据库视图"), v.DisplayName);
                 Add("DisplayName", "名称", v.DisplayName);
                 Add("Code", "代码", v.Code);
                 Add("Schema", "所有者", v.Schema);
@@ -192,7 +192,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel : ObservableObject
                 Add("Comment", "注释", v.Comment, true);
                 break;
             case StoredProcedure procedure:
-                Title = "存储过程属性 - " + (procedure.NativeDisplayName ?? procedure.Name);
+                Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("存储过程"), procedure.NativeDisplayName ?? procedure.Name);
                 Add("Name", "代码", procedure.Name);
                 Add("Schema", "所有者", procedure.Schema);
                 if (procedure.NativeDefinition != null)
