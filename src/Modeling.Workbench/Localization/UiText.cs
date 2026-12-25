@@ -73,7 +73,7 @@ public sealed class UiText : ObservableObject
             if (position < 0) dictionaries.Add(resources);
             else dictionaries[position] = resources;
             _resources = resources;
-            // AtomUI 6.3 缺少日语控件资源，第三方内置菜单使用英文回退。
+            // AtomUI 缺少完整的 ja-JP 控件翻译（ATOMUIREG014），日语界面中的内置控件沿用英文。
             app.GetLanguageManager()?.ChangeLanguage(Language == "zh-CN" ? LanguageTags.ZhCN : LanguageTags.EnUS);
         }
         OnPropertyChanged(nameof(Language));

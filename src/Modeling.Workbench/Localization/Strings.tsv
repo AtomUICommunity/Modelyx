@@ -772,10 +772,10 @@ SelectAThemeToPreviewItChangeItLaterInSettingsAp	选择主题即可预览。以�
 WorkbenchTheme	工作台主题	Workbench theme	テーマ
 AIMCPServer	AI · MCP 服务	AI · MCP server	AI · MCP サーバー
 ClosePanel	关闭面板	Close panel	パネルを閉じる
-AfterUpdatingAndRestartingReEnableTheServerAndRe	更新重启后，请重新启用服务并在 AI 客户端重新连接。程序路径未变时，无需重新配置。	After updating and restarting, re-enable the server and reconnect your AI client. No reconfiguration is needed if the app path is unchanged.	更新後の再起動時にサーバーを再度有効にし、AI クライアントを再接続してください。アプリのパスが同じなら再設定は不要です。
-OnlyTheCurrentLocalUserCanConnectLocalAICanReadA	仅本机当前用户可连接。启用后，本机 AI 可以读取授权目录和本窗口所有打开的本地模型，包括未保存的内容。请先关闭敏感文件。	Only the current local user can connect. Local AI can read authorized folders and all local models open in this window, including unsaved edits. Close sensitive files first.	接続はこの端末の現在のユーザーに限られます。有効にするとローカル AI は許可したフォルダーとこのウィンドウの全ローカルモデル（未保存の変更を含む）を読み取れます。機密ファイルは先に閉じてください。
-SelectModelFolder	选择模型目录…	Select model folder…	モデルフォルダーを選択…
-AllowModelEditsWorkbenchCommandsAndSavingNewFile	允许编辑模型、执行工作台命令及在授权目录另存新文件	Allow model edits, workbench commands and saving new files in authorized folders	モデル編集、コマンド実行、許可済みフォルダーへの別名保存を許可
+McpAutoStart	随 Modelyx 启动 MCP（沿用编辑设置，不含团队权限）	Start MCP with Modelyx (saved edit setting, no team access)	Modelyx と同時に MCP を起動（編集設定を引き継ぎ、チームアクセスなし）
+McpAccess	本机当前用户的多个 AI 客户端可同时连接，共享本次权限。它们可以读取本窗口打开的本地模型（含未保存的修改）。文件访问范围随当前项目切换。	Multiple AI clients under your local account can connect at once and share these permissions. They can read all local models open in this window, including unsaved changes. File access follows the current project.	この端末の同じユーザーの複数の AI クライアントが同じ権限で同時に接続できます。このウィンドウの未保存の変更を含む全ローカルモデルを読み取れます。ファイルアクセス範囲は現在のプロジェクトに従います。
+McpDirectory	当前项目目录 · {0}	Current project folder · {0}	現在のプロジェクトフォルダー · {0}
+AllowModelEditsWorkbenchCommandsAndSavingNewFile	允许编辑模型、执行工作台命令及另存新文件（记住此设置）	Allow model edits, commands and saving new files (remembered)	モデル編集、コマンド実行、別名保存を許可（設定を保存）
 AllowAccessToTheSignedInTeamIncludingCommitsAndA	允许访问已登录团队，编辑开启时可提交及执行有权限的管理操作	Allow access to the signed-in team, including commits and authorized admin actions when editing is enabled	ログイン中のチームへのアクセスを許可（編集有効時はコミットと権限内の管理操作を含む）
 EnableMCP	启用 MCP	Enable MCP	MCP を有効化
 StopAndDisconnect	停止服务并断开连接	Stop and disconnect	停止して切断
@@ -1100,6 +1100,8 @@ ModelSaved	已保存模型：{0}	Saved model “{0}”.	モデル「{0}」を保
 CreatedModel	已新建“{0}”。	Created “{0}”.	「{0}」を作成しました。
 OpenedModel	已打开“{0}”。	Opened “{0}”.	「{0}」を開きました。
 DiagramSwitched	已切换至图纸“{0}”（{1}）。	Switched to “{0}” ({1}).	「{0}」（{1}）に切り替えました。
+ReorderDiagrams	调整图纸顺序	Reorder diagrams	図の並べ替え
+DiagramReordered	已调整图纸“{0}”的顺序，可撤销。	Moved “{0}”. You can undo this change.	図「{0}」の順序を変更しました。元に戻せます。
 SymbolMoved	已移动图形符号至 ({0:0}, {1:0})。	Moved symbol to ({0:0}, {1:0}).	シンボルを ({0:0}, {1:0}) に移動しました。
 LoadedSample	已打开企业示例。可从文件菜单新建或打开其他模型。	Sample loaded. Use File to create or open another model.	サンプルを開きました。「ファイル」から別のモデルを作成または開けます。
 NewPackage	新建物理包	New physical package	物理パッケージの作成
@@ -1109,7 +1111,7 @@ UpdatePdm	更新 · {0}	Update · {0}	更新 · {0}
 ReopenPdm	重新打开并更新 · {0}	Reopen and update · {0}	開いて更新 · {0}
 CommandType	命令	Command	コマンド
 ChooseAppearance	预览并选择工作台主题和语言	Change the workbench theme and language	テーマと表示言語を選択
-McpFolder	授权 MCP 访问模型目录	Allow MCP to access a model folder	MCP にモデルフォルダーへのアクセスを許可
+McpNoDirectory	当前项目没有本地目录。打开或保存本地模型后即可使用文件工具。	No local project folder. Open or save a local model to use file tools.	ローカルフォルダーがありません。ローカルモデルを開くか保存するとファイルツールを利用できます。
 ProjectFolderPicker	选择工程目录	Choose a project folder	プロジェクトフォルダーを選択
 FileExtension	{0} 文件	{0} file	{0} ファイル
 SettingsError	无法保存个人偏好，本次选择仍然有效。	Could not save settings. Your selection applies to this session.	設定を保存できませんでした。今回は選択した設定を使用します。
@@ -1224,9 +1226,9 @@ TeamMessage	请填写 1–250 个字符的提交说明。	Enter a commit message
 McpVersion	内置 MCP {0} · 随桌面版一起更新	Built-in MCP {0} · Updates with the desktop app	内蔵 MCP {0} · デスクトップ版と一緒に更新
 McpDisabled	未启用	Disabled	無効
 McpWaiting	已启用 · 等待 AI 连接	Enabled · Waiting for AI client	有効 · AI クライアントの接続待ち
-McpConnected	已连接 · 本机 AI 客户端	Connected · Local AI client	接続中 · ローカル AI クライアント
-McpInterrupted	连接中断，请停止后重新启用。	Disconnected. Stop and restart the server.	接続が切れました。停止後に再度有効にしてください。
-McpChoose	请先选择一个已有的模型目录。	Choose an existing model folder first.	既存のモデルフォルダーを選択してください。
+McpConnected	已连接 · {0} 个本机 AI 客户端	Connected · Local AI clients · {0}	接続中 · ローカル AI クライアント {0} 件
+McpInterrupted	监听中断，服务已停止。请重新启用。	The listener stopped. Enable the server again.	待ち受けが停止しました。再度有効にしてください。
+McpSettingsFailed	无法保存 MCP 设置，请检查设置目录的写入权限。	Could not save MCP settings. Check write access to the settings folder.	MCP の設定を保存できません。設定フォルダーの書き込み権限を確認してください。
 McpFailed	无法启用，请检查其他窗口是否已启用 MCP。{0}	Could not start. Check whether MCP is enabled in another window. {0}	開始できません。他のウィンドウで MCP が有効か確認してください。{0}
 McpCopied	已复制。请粘贴给支持 MCP 的 AI 客户端。	Copied. Paste into an AI client that supports MCP.	コピーしました。MCP 対応の AI クライアントに貼り付けてください。
 McpCopyFailed	复制失败，请手动选择提示词。	Copy failed. Select the prompt manually.	コピーできません。プロンプトを手動で選択してください。

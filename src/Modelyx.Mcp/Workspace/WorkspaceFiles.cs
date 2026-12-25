@@ -2,16 +2,16 @@ using ModelContextProtocol;
 
 namespace Modelyx.Mcp.Workspace;
 
-/// <summary>在启动时指定的本地目录中读取模型并发布新文件，统一处理路径与文件系统错误。</summary>
+/// <summary>在本次工具调用的项目目录中读取模型并发布新文件，统一处理路径与文件系统错误。</summary>
 internal sealed class WorkspaceFiles
 {
-    private readonly string _root;
+    private readonly string? _root;
 
-    /// <summary>固定本次服务进程可访问的目录，后续路径均以此为基准。</summary>
-    /// <param name="root">由客户端配置提供的已有目录绝对路径。</param>
-    public WorkspaceFiles(string root)
+    /// <summary>固定请求的文件范围，无本地目录时仍允许使用内存解析和编辑工具。</summary>
+    /// <param name="root">项目目录绝对路径，未保存的本地项目可为空。</param>
+    public WorkspaceFiles(string? root)
     {
-        _root = Path.GetFullPath(root);
+        _root = root is not null && Path.IsPathFullyQualified(root) ? Path.GetFullPath(root) : null;
     }
 
     /// <summary>列出一级普通文件与目录，跳过符号链接、Windows 联接和其他重解析点。</summary>
@@ -30,7 +30,7 @@ internal sealed class WorkspaceFiles
                 const FileAttributes excluded = FileAttributes.ReparsePoint | FileAttributes.Device;
                 if ((entry.Attributes & excluded) == 0)
                 {
-                    result.Add((Path.GetRelativePath(_root, entry.FullName).Replace(Path.DirectorySeparatorChar, '/'),
+                    result.Add((Path.GetRelativePath(_root!, entry.FullName).Replace(Path.DirectorySeparatorChar, '/'),
                         (entry.Attributes & FileAttributes.Directory) != 0));
                 }
             }
@@ -117,6 +117,9 @@ internal sealed class WorkspaceFiles
     /// <exception cref="McpException">路径非法，或路径分量指向链接等非普通文件系统条目。</exception>
     private string Resolve(string relativePath, bool allowRoot = false, bool allowMissingLeaf = false)
     {
+        if (_root is null || !Directory.Exists(_root) || File.GetAttributes(_root).HasFlag(FileAttributes.ReparsePoint))
+            throw new McpException("当前没有可用的本地项目目录。请打开或保存本地模型，或使用 workbench_model 访问内存模型。");
+
         if (allowRoot && relativePath is "" or ".")
         {
             return _root;

@@ -4,10 +4,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Product>Modelyx</Product>
-    <Version>1.0.7</Version>
+    <Version>1.0.8</Version>
     <Authors>Modelyx Contributors</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <AtomUIVersion>6.3.0</AtomUIVersion>
-    <AvaloniaVersion>12.1.6</AvaloniaVersion>
+    <AtomUIVersion>6.4.0</AtomUIVersion>
+    <AtomUIFontsVersion>6.3.2</AtomUIFontsVersion>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
   </PropertyGroup>
 </Project>

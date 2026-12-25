@@ -540,6 +540,8 @@
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>
                     </TreeView>
+                    <Border x:Name="DiagramInsertLine" Grid.Row="2" Height="2" VerticalAlignment="Top"
+                            IsVisible="False" IsHitTestVisible="False" Background="{Binding SelectedTheme.AccentBrush}" />
                     <ListBox x:Name="ExplorerResults" Grid.Row="2" Margin="4,0,4,6" Background="Transparent" BorderThickness="0"
                              IsVisible="{Binding IsBrowserSearchActive}" ItemsSource="{Binding BrowserSearchResults}"
                              SelectedItem="{Binding SelectedBrowserSearchResult, Mode=TwoWay}"

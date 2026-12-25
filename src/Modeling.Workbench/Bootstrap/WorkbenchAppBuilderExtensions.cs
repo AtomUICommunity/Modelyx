@@ -16,7 +16,7 @@ namespace Modeling.Workbench.Bootstrap;
 public static class WorkbenchAppBuilderExtensions
 {
     /// <summary>
-    /// 为 <see cref="AppBuilder"/> 装配 AtomUI 6.3 核心服务、Ant Design 拂晓蓝主题、桌面控件包及阿里巴巴普惠字体。
+    /// 为 <see cref="AppBuilder"/> 装配 AtomUI 核心服务、Ant Design 拂晓蓝主题、桌面控件包及阿里巴巴普惠字体。
     /// </summary>
     /// <param name="appBuilder">Avalonia 应用构建器。</param>
     /// <returns>已完成 AtomUI 装配的构建器实例。</returns>
@@ -25,9 +25,10 @@ public static class WorkbenchAppBuilderExtensions
         ArgumentNullException.ThrowIfNull(appBuilder);
 
         string chineseFamily = AlibabaPuHuiTiFontConstants.FontFamily;
-        string defaultFamily = $"fonts:AlibabaSans#Alibaba Sans, {chineseFamily}, $Default";
+        string defaultFamily = $"{AlibabaSansFontConstants.FontFamily}, {chineseFamily}, $Default";
         return appBuilder
-            .WithAlibabaSansFont()
+            .WithFontAlibabaSans()
+            .WithFontAlibabaPuHuiTi()
             .With(new FontManagerOptions
             {
                 DefaultFamilyName = defaultFamily,
@@ -36,8 +37,6 @@ public static class WorkbenchAppBuilderExtensions
             .UseAtomUI(builder =>
             {
                 builder.UseLanguages(LanguageTags.ZhCN, [LanguageTags.ZhCN, LanguageTags.EnUS]);
-                builder.UseAlibabaSansFont();
-                builder.UseAlibabaPuHuiTiFont();
                 // WASM 无法依赖系统中文字体；共享字体栈同时供 AtomUI 控件和 Avalonia 画布使用。
                 builder.WithDefaultFontFamily(FontFamily.Parse(defaultFamily));
                 // AddDesktopControls 注册主题值，控件包本身需要由共享启动链显式启用。

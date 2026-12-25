@@ -49,23 +49,25 @@ internal sealed class WorkbenchActionTools(WorkbenchRuntime runtime, ModelFiles 
         }, cancellationToken, revision);
 
     [McpServerTool(Name = "workbench_patch", ReadOnly = false, Destructive = true, OpenWorld = false)]
-    [Description("编辑当前模型任意建模层、表、列、键、关系和图形。changes 是 JSON Patch 数组，支持 test、add、replace、remove。默认仅预览。确认后传 apply=true，整批一次撤销。")]
-    public Task<string> Patch(string revision, JsonArray changes, CancellationToken cancellationToken, bool apply = false) =>
+    [Description("编辑模型的表、列、键、关系或图形。传入 workbench_model 的 revision 和相同的 tab（默认当前页）。changes 为 JSON Patch 数组，支持 test、add、replace、remove。默认预览，apply=true 整批提交。自动合并不冲突的并发修改，冲突时请重新读取。")]
+    public Task<string> Patch(string revision, JsonArray changes, CancellationToken cancellationToken, bool apply = false, int? tab = null) =>
         runtime.RunAsync(() =>
         {
-            var vm = runtime.Active;
+            var vm = runtime.Target(tab);
+            var original = runtime.PatchBase(vm, revision);
             var current = vm.CurrentDocument;
-            var root = JsonNode.Parse(new JsonDocumentSerializer().SerializeToJson(current))!;
-            ModelPatch.Apply(root, changes);
+            var serializer = new JsonDocumentSerializer();
+            var root = JsonNode.Parse(serializer.SerializeToJson(current))!;
+            ModelPatch.Apply(root, changes, original is null ? null : JsonNode.Parse(serializer.SerializeToJson(original)));
             var updated = files.ParseJson(root.ToJsonString());
             var baseline = validator.Validate(current).Where(d => d.Severity == DiagnosticSeverity.Error)
                 .Select(d => (d.Code, d.TargetObjectId, d.Message)).ToHashSet();
             var errors = updated.Diagnostics.Concat(validator.Validate(updated.Document)).Where(d =>
                 d.Severity == DiagnosticSeverity.Error && !baseline.Contains((d.Code, d.TargetObjectId, d.Message))).ToArray();
             if (errors.Length > 0) throw new McpException("变更未应用。 " + string.Join(" / ", errors.Take(4).Select(d => d.Message)));
-            if (apply) vm.ApplyAutomationChanges(updated.Document);
-            return Task.FromResult<JsonNode?>(new JsonObject { ["applied"] = apply, ["changes"] = changes.Count, ["state"] = runtime.Status() });
-        }, cancellationToken, revision);
+            if (apply) runtime.ApplyPatch(vm, updated.Document);
+            return Task.FromResult<JsonNode?>(new JsonObject { ["applied"] = apply, ["changes"] = changes.Count, ["state"] = runtime.Status(vm) });
+        }, cancellationToken);
 
     [McpServerTool(Name = "workbench_set", ReadOnly = false, Destructive = true, OpenWorld = false)]
     [Description("修改 workbench_inspect 标记为 editable 的工作台输入。input 为 {value:标量} 或 {ref:路径}，例如 path=active, name=SelectedDiagramTab, input={ref:active.Diagrams.1}。")]

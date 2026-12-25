@@ -12,7 +12,8 @@
     <ProjectReference Include="../Modeling.Database/Modeling.Database.csproj" />
     <ProjectReference Include="../Modeling.ModelXml/Modeling.ModelXml.csproj" />
     <PackageReference Include="AtomUI.Desktop.Controls.Themes.AntDesign" Version="$(AtomUIVersion)" />
-    <PackageReference Include="AtomUI.Fonts.AlibabaPuHuiTi" Version="$(AtomUIVersion)" />
+    <PackageReference Include="AtomUI.Fonts.AlibabaPuHuiTi" Version="$(AtomUIFontsVersion)" />
+    <PackageReference Include="AtomUI.Fonts.AlibabaSans" Version="$(AtomUIFontsVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>

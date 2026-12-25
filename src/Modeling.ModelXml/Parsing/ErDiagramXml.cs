@@ -50,7 +50,8 @@ internal static class ErDiagramXml
         var edgeTemplates = fallback.EdgeSymbols.ToDictionary(e => e.ModelRelationId);
         var templateNodes = fallback.NodeSymbols.ToDictionary(n => n.Id);
         var defaultId = Reference(model, "DefaultDiagram");
-        foreach (XElement definition in definitions.OrderByDescending(d => (string?)d.Attribute("Id") == defaultId))
+        // 默认打开的图纸与对象浏览器中的排列顺序相互独立。
+        foreach (XElement definition in definitions)
         {
             Diagram diagram = new()
             {
@@ -62,6 +63,7 @@ internal static class ErDiagramXml
             };
             ErEntityAttributeDisplayXml.Read(definition, diagram.DisplayPreferences);
             document.Diagrams.Add(diagram);
+            if ((string?)definition.Attribute("Id") == defaultId) document.DefaultDiagramId = diagram.Id;
             var symbols = definition.Element(C + "Symbols")?.Elements().ToList() ?? [];
             Dictionary<string, DiagramNodeSymbol> nodes = new(StringComparer.Ordinal);
             foreach (XElement symbol in symbols.Where(s => s.Name == O + "EntitySymbol" || s.Name == O + "InheritanceSymbol"))
@@ -231,10 +233,13 @@ internal static class ErDiagramXml
         if (linkCollection.HasElements) yield return linkCollection;
         var diagramType = conceptual ? "ConceptualDiagram" : "LogicalDiagram";
         var diagrams = new XElement(C + (diagramType + "s"));
-        foreach (Diagram diagram in document.Diagrams.Where(d => d.Kind == (conceptual ? DiagramKind.ConceptualEr : DiagramKind.LogicalEr)))
+        var kind = conceptual ? DiagramKind.ConceptualEr : DiagramKind.LogicalEr;
+        var preferred = document.Diagrams.FirstOrDefault(d => d.Kind == kind && d.Id == document.DefaultDiagramId)
+            ?? document.Diagrams.FirstOrDefault(d => d.Kind == kind);
+        foreach (Diagram diagram in document.Diagrams.Where(d => d.Kind == kind))
         {
             string diagramId = Next();
-            if (!diagrams.HasElements) yield return Ref("DefaultDiagram", diagramType, diagramId);
+            if (diagram == preferred) yield return Ref("DefaultDiagram", diagramType, diagramId);
             var origin = diagram.PageOrigin ?? new DiagramPoint();
             var symbols = new XElement(C + "Symbols");
             Dictionary<string, (string Type, string Id)> endpoints = new(StringComparer.Ordinal);
