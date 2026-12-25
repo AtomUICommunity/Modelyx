@@ -55,7 +55,11 @@ public sealed partial class WorkbenchViewModel
     [ObservableProperty] private ForeignKeyItemViewModel? _selectedInspectorReference;
 
     /// <summary>获取包含未过滤计数的最近一次检查统计，即使结果为空仍可确认检查已执行。</summary>
-    [ObservableProperty] private string _checkResultSummary = "尚未检查";
+    public string CheckResultSummary => _checkCounts is { } counts
+        ? Localization.UiText.Format("DiagnosticCounts", counts.Errors, counts.Warnings, counts.Total)
+        : Localization.UiText.Get("NoChecksYet");
+
+    private (int Errors, int Warnings, int Total)? _checkCounts;
 
     /// <summary>按上次确定的参数重新创建草稿。另一个窗口占用工作台时不处理全局 F4。</summary>
     [RelayCommand]
@@ -192,16 +196,18 @@ public sealed partial class WorkbenchViewModel
             results.Add(DiagnosticItemViewModel.From(item, severity));
         }
         SetCheckResults(results);
-        StatusMessage = $"模型检查完成 · {CheckResultSummary}";
-        if (corrected > 0) StatusMessage += $" · 已自动更正 {corrected} 项";
-        if (automatic.Count > 0 && corrected == 0 && IsCheckReadOnly) StatusMessage += " · 当前模型只读，未执行自动更正";
+        StatusMessage = Localization.UiText.Format("ModelChecked", CheckResultSummary);
+        if (corrected > 0) StatusMessage += " · " + Localization.UiText.Format("AutoCorrected", corrected);
+        if (automatic.Count > 0 && corrected == 0 && IsCheckReadOnly) StatusMessage += " · " + Localization.UiText.Get("CheckReadOnly");
     }
 
     /// <summary>把手动检查或实际数据库生成的可定位问题发布到同一结果窗口。</summary>
     private void SetCheckResults(IEnumerable<DiagnosticItemViewModel> results)
     {
         _lastCheck = results.OrderByDescending(r => r.Severity).ThenBy(r => r.Code, StringComparer.Ordinal).ToList();
-        CheckResultSummary = $"{_lastCheck.Count(r => r.Severity == DiagnosticSeverity.Error)} 错误 / {_lastCheck.Count(r => r.Severity == DiagnosticSeverity.Warning)} 警告 / {_lastCheck.Count} 总计";
+        _checkCounts = (_lastCheck.Count(r => r.Severity == DiagnosticSeverity.Error),
+            _lastCheck.Count(r => r.Severity == DiagnosticSeverity.Warning), _lastCheck.Count);
+        OnPropertyChanged(nameof(CheckResultSummary));
         RefreshCheckFilter();
         IsBottomDrawerVisible = true;
         SelectedBottomTabIndex = CheckResultsTabIndex;
@@ -241,7 +247,8 @@ public sealed partial class WorkbenchViewModel
         CheckResults.Clear();
         SelectedCheckResult = null;
         CheckResultFilter = 0;
-        CheckResultSummary = "尚未检查";
+        _checkCounts = null;
+        OnPropertyChanged(nameof(CheckResultSummary));
         IsCheckModelOpen = false;
         RestorePersistedCheckSettings();
     }

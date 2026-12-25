@@ -8,7 +8,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
     /// <summary>组织单元是泳道和编排/交谈参与者的业务对象，不与同名图符重复创建。</summary>
     private void LoadParticipant(ModelDocument doc, BpmLane lane)
     {
-        Title = "组织单元属性 - " + lane.Name;
+        Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate("组织单元"), lane.Name);
         Add("Name", "名称", lane.Name);
         Add("Code", "代码", lane.Code);
         Add("Stereotype", "组织类型", lane.Stereotype, choices:
@@ -43,7 +43,7 @@ public sealed partial class ExtendedObjectPropertiesViewModel
             "Sequence" => "顺序流", "Resource" => "资源流", "Message" or "MessageFlow" => "消息流",
             "Conversation" or "ConversationLink" => "交谈连接", "ExtendedDependency" => "扩展依赖", var other => other
         };
-        Title = type + "属性 - " + flow.Label;
+        Title = Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate(type), flow.Label);
         RelationEndpoints = $"{Endpoint(flow.SourceNodeId) ?? flow.SourceNodeId}　→　{Endpoint(flow.TargetNodeId) ?? flow.TargetNodeId}　（{type}）";
         Add("Label", "名称", flow.Label);
         Add("ConditionExpression", "条件表达式", flow.ConditionExpression, true);

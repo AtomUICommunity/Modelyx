@@ -3,6 +3,7 @@
     <AvaloniaUseCompiledBindingsByDefault>True</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Localization/Strings.tsv" LogicalName="Modelyx.Strings.tsv" />
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
   <ItemGroup>

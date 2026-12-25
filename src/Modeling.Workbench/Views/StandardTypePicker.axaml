@@ -3,7 +3,7 @@
     x:DataType="vm:ConceptualAttributeDraftViewModel" KeyboardNavigation.TabNavigation="Cycle" Background="#660F172A">
     <Border x:Name="PanelBody" CornerRadius="8" Padding="18" Margin="12" MaxWidth="780" MaxHeight="630" VerticalAlignment="Center">
         <Grid RowDefinitions="Auto,*,Auto,Auto,Auto" RowSpacing="10">
-            <TextBlock Text="标准数据类型" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="{DynamicResource Ui.StandardDataType}" FontSize="17" FontWeight="SemiBold"/>
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto">
                 <Grid ColumnDefinitions="180,285,200" ColumnSpacing="12">
                     <StackPanel x:Name="Numbers"/>
@@ -13,24 +13,24 @@
             </ScrollViewer>
             <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="10">
                 <StackPanel Width="320" Spacing="4" IsVisible="{Binding SelectedType.IsCustom}">
-                    <TextBlock Text="自定义类型名称"/>
+                    <TextBlock Text="{DynamicResource Ui.CustomTypeName}"/>
                     <TextBox Text="{Binding CustomType, Mode=TwoWay}" PlaceholderText="dbo.MyType"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Width="108" Spacing="4" IsVisible="{Binding SelectedType.HasLength}">
-                    <TextBlock Text="长度"/><TextBox Text="{Binding Length, Mode=TwoWay}"/>
+                    <TextBlock Text="{DynamicResource Ui.Length}"/><TextBox Text="{Binding Length, Mode=TwoWay}"/>
                 </StackPanel>
                 <CheckBox Grid.Column="2" Content="MAX" VerticalAlignment="Bottom" IsVisible="{Binding SelectedType.SupportsMax}" IsChecked="{Binding IsMax, Mode=TwoWay}"/>
                 <StackPanel Grid.Column="3" Width="108" Spacing="4" IsVisible="{Binding SelectedType.HasPrecision}">
-                    <TextBlock Text="总位数"/><TextBox Text="{Binding Precision, Mode=TwoWay}"/>
+                    <TextBlock Text="{DynamicResource Ui.TotalDigits}"/><TextBox Text="{Binding Precision, Mode=TwoWay}"/>
                 </StackPanel>
                 <StackPanel Grid.Column="4" Width="120" Spacing="4" IsVisible="{Binding SelectedType.HasScale}">
-                    <TextBlock Text="小数位（可空）"/><TextBox Text="{Binding Scale, Mode=TwoWay}"/>
+                    <TextBlock Text="{DynamicResource Ui.ScaleOptional}"/><TextBox Text="{Binding Scale, Mode=TwoWay}"/>
                 </StackPanel>
             </Grid>
             <TextBlock Grid.Row="3" x:Name="Message" TextWrapping="Wrap" Foreground="#DC2626"/>
             <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
-                <Button Content="取消" Click="Cancel" MinWidth="86" HorizontalContentAlignment="Center"/>
-                <Button Content="确定" Click="Accept" MinWidth="86" Background="#1769E0" Foreground="White" HorizontalContentAlignment="Center"/>
+                <Button Content="{DynamicResource Ui.Cancel}" Click="Cancel" MinWidth="86" HorizontalContentAlignment="Center"/>
+                <Button Content="{DynamicResource Ui.OK}" Click="Accept" MinWidth="86" Background="#1769E0" Foreground="White" HorizontalContentAlignment="Center"/>
             </StackPanel>
         </Grid>
     </Border>

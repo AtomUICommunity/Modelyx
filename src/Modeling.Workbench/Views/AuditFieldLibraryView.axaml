@@ -10,30 +10,30 @@
                 BorderThickness="1" CornerRadius="6" Padding="16">
             <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="10">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="审计字段库" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" />
-                    <Button x:Name="AddFieldButton" Grid.Column="1" Content="添加字段" IsEnabled="{Binding CanEditAuditFieldLibrary}" Command="{Binding AddAuditFieldDraftCommand}" />
+                    <TextBlock Text="{DynamicResource Ui.AuditFieldLibrary}" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" />
+                    <Button x:Name="AddFieldButton" Grid.Column="1" Content="{DynamicResource Ui.AddField}" IsEnabled="{Binding CanEditAuditFieldLibrary}" Command="{Binding AddAuditFieldDraftCommand}" />
                 </Grid>
                 <Grid Grid.Row="1" ColumnDefinitions="*,*,285,94,76,46,54" ColumnSpacing="6" Margin="0,0,6,0">
-                    <TextBlock Text="名称" /><TextBlock Grid.Column="1" Text="字段代码" />
-                    <TextBlock Grid.Column="2" Text="类型" /><TextBlock Grid.Column="3" Text="长度 / 总位数" /><TextBlock Grid.Column="4" Text="小数位" /><TextBlock Grid.Column="5" Text="必填" />
+                    <TextBlock Text="{DynamicResource Ui.Name2}" /><TextBlock Grid.Column="1" Text="{DynamicResource Ui.FieldCode}" />
+                    <TextBlock Grid.Column="2" Text="{DynamicResource Ui.Type}" /><TextBlock Grid.Column="3" Text="{DynamicResource Ui.LengthPrecision}" /><TextBlock Grid.Column="4" Text="{DynamicResource Ui.Scale}" /><TextBlock Grid.Column="5" Text="{DynamicResource Ui.Required}" />
                 </Grid>
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding AuditFieldDrafts}" IsEnabled="{Binding CanEditAuditFieldLibrary}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:AuditFieldViewModel">
                                 <Grid ColumnDefinitions="*,*,285,94,76,46,54" ColumnSpacing="6" Margin="0,2,6,2">
-                                    <TextBox AutomationProperties.Name="字段名称" Text="{Binding Name, Mode=TwoWay}" />
-                                    <TextBox Grid.Column="1" AutomationProperties.Name="字段代码" Text="{Binding Code, Mode=TwoWay}" />
+                                    <TextBox AutomationProperties.Name="{DynamicResource Ui.FieldName}" Text="{Binding Name, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="1" AutomationProperties.Name="{DynamicResource Ui.FieldCode}" Text="{Binding Code, Mode=TwoWay}" />
                                     <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                        <ComboBox AutomationProperties.Name="字段类型" HorizontalAlignment="Stretch"
+                                        <ComboBox AutomationProperties.Name="{DynamicResource Ui.FieldType}" HorizontalAlignment="Stretch"
                                                   ItemsSource="{x:Static vm:ConceptualAttributeDraftViewModel.Types}" SelectedItem="{Binding Editor.SelectedType, Mode=TwoWay}" />
                                         <views:StandardTypeButton Grid.Column="1" ToolTip.Tip="{Binding TypeLabel}" />
                                     </Grid>
-                                    <TextBox Grid.Column="3" AutomationProperties.Name="字段长度" IsVisible="{Binding Editor.SelectedType.HasLength}" Text="{Binding Editor.Length, Mode=TwoWay}" />
-                                    <TextBox Grid.Column="3" AutomationProperties.Name="总位数" IsVisible="{Binding Editor.SelectedType.HasPrecision}" Text="{Binding Editor.Precision, Mode=TwoWay}" />
-                                    <TextBox Grid.Column="4" AutomationProperties.Name="小数位" IsVisible="{Binding Editor.SelectedType.HasScale}" Text="{Binding Editor.Scale, Mode=TwoWay}" />
-                                    <CheckBox Grid.Column="5" AutomationProperties.Name="必填" HorizontalAlignment="Center" IsChecked="{Binding IsRequired, Mode=TwoWay}" />
-                                    <Button Grid.Column="6" Content="删除" CommandParameter="{Binding}" Click="OnDeleteFieldClick"
+                                    <TextBox Grid.Column="3" AutomationProperties.Name="{DynamicResource Ui.FieldLength}" IsVisible="{Binding Editor.SelectedType.HasLength}" Text="{Binding Editor.Length, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="3" AutomationProperties.Name="{DynamicResource Ui.TotalDigits}" IsVisible="{Binding Editor.SelectedType.HasPrecision}" Text="{Binding Editor.Precision, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="4" AutomationProperties.Name="{DynamicResource Ui.Scale}" IsVisible="{Binding Editor.SelectedType.HasScale}" Text="{Binding Editor.Scale, Mode=TwoWay}" />
+                                    <CheckBox Grid.Column="5" AutomationProperties.Name="{DynamicResource Ui.Required}" HorizontalAlignment="Center" IsChecked="{Binding IsRequired, Mode=TwoWay}" />
+                                    <Button Grid.Column="6" Content="{DynamicResource Ui.Delete2}" CommandParameter="{Binding}" Click="OnDeleteFieldClick"
                                             Command="{Binding $parent[views:AuditFieldLibraryView].((vm:WorkbenchViewModel)DataContext).RemoveAuditFieldDraftCommand}" />
                                 </Grid>
                             </DataTemplate>
@@ -43,8 +43,8 @@
                 <TextBlock Grid.Row="3" Text="{Binding AuditLibraryError}" TextWrapping="Wrap" Foreground="#DC2626"
                            IsVisible="{Binding AuditLibraryError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                    <atom:Button Content="取消" IsEnabled="{Binding !AuditLibraryBusy}" Command="{Binding CancelAuditFieldLibraryCommand}" />
-                    <atom:Button Content="保存字段库" ButtonType="Primary" IsEnabled="{Binding CanEditAuditFieldLibrary}" Command="{Binding SaveAuditFieldLibraryCommand}" />
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" IsEnabled="{Binding !AuditLibraryBusy}" Command="{Binding CancelAuditFieldLibraryCommand}" />
+                    <atom:Button Content="{DynamicResource Ui.SaveLibrary}" ButtonType="Primary" IsEnabled="{Binding CanEditAuditFieldLibrary}" Command="{Binding SaveAuditFieldLibraryCommand}" />
                 </StackPanel>
             </Grid>
         </Border>

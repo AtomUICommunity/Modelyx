@@ -23,6 +23,9 @@ public sealed class DesktopProjectDirectory : ISelectedProjectDirectory
     /// <inheritdoc/>
     public IReadOnlyList<string> FilePaths { get; }
 
+    /// <summary>取得索引中的工程路径，用于计算新成员的相对引用，不改变只读导入的保存方式。</summary>
+    internal string ProjectSourcePath(string relativePath) => _files[relativePath];
+
     /// <inheritdoc/>
     public Task<string> ReadTextAsync(string relativePath)
     {

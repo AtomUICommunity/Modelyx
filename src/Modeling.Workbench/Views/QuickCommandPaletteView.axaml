@@ -26,13 +26,13 @@
                         CornerRadius="3,3,0,0"
                         Background="{Binding SelectedTheme.HeaderBgBrush}">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="全局速搜与命令面板 (Ctrl+K)"
+                        <TextBlock Text="{DynamicResource Ui.GlobalSearchAndCommandsCtrlK}"
                                    FontSize="12"
                                    FontWeight="SemiBold"
                                    Foreground="{Binding SelectedTheme.HeaderFgBrush}"
                                    VerticalAlignment="Center" />
                         <Button Grid.Column="1"
-                                Content="关闭 (Esc)"
+                                Content="{DynamicResource Ui.CloseEsc}"
                                 FontSize="11"
                                 Padding="8,2"
                                 Command="{Binding CloseQuickPaletteCommand}" />
@@ -46,7 +46,7 @@
                         BorderBrush="{Binding SelectedTheme.BorderBrush}">
                     <TextBox x:Name="SearchInputBox"
                              Text="{Binding QuickPaletteQuery, Mode=TwoWay}"
-                             PlaceholderText="输入物理表名、字段列、图纸、主题（Classic/Dark/Light）或工程命令..."
+                             PlaceholderText="{DynamicResource Ui.SearchTablesColumnsDiagramsThemesOrCommands}"
                              KeyDown="OnSearchBoxKeyDown" />
                 </Border>
 
@@ -76,7 +76,7 @@
                                     <TextBlock Text="{Binding Subtitle}" FontSize="10.5" Opacity="0.72" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <Button Grid.Column="2"
-                                        Content="执行"
+                                        Content="{DynamicResource Ui.Run}"
                                         FontSize="11"
                                         Padding="8,2"
                                         VerticalAlignment="Center"
@@ -93,7 +93,7 @@
                         BorderThickness="0,1,0,0"
                         BorderBrush="{Binding SelectedTheme.BorderBrush}"
                         Background="{Binding SelectedTheme.SubBarBgBrush}">
-                    <TextBlock Text="↑ / ↓ 选择结果 · Enter 执行或跳转 · 双击直接定位 · Esc 退出"
+                    <TextBlock Text="{DynamicResource Ui.SelectEnterRunOrGoToDoubleClickLocateEscClose}"
                                FontSize="10.5"
                                Opacity="0.75" />
                 </Border>

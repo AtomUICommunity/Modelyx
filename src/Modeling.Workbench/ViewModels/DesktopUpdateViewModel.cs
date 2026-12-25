@@ -40,8 +40,13 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
     /// <summary>按声明文件长度计算的下载百分比。</summary>
     [ObservableProperty] private int _percent;
     /// <summary>面板底部明确标识当前进程版本和推送配置状态。</summary>
-    public string Summary => $"当前版本  {_client?.Current}{(_client?.IsPreview == true ? " 预览版" : "")}   ·   "
-        + (_client?.InvalidServer == true ? "推送地址无效" : _client?.Subscribed == true ? "已启用更新推送" : Environment.GetEnvironmentVariable("MODELYX_UPDATE_SERVER") == "off" ? "仅手动检查" : "启动时检查");
+    public string Summary => Localization.UiText.Format("CurrentVersion", _client?.Current,
+        _client?.IsPreview == true ? " " + Localization.UiText.Get("PreviewVersion") : "",
+        Localization.UiText.Get(_client?.InvalidServer == true ? "InvalidPush" : _client?.Subscribed == true
+            ? "PushEnabled" : Environment.GetEnvironmentVariable("MODELYX_UPDATE_SERVER") == "off" ? "ManualCheck" : "StartupCheck"));
+
+    /// <summary>刷新版本栏，保留检查和下载状态。</summary>
+    internal void RefreshLanguage() => OnPropertyChanged(nameof(Summary));
 
     /// <summary>由独立桌面入口注入个人路径与系统浏览器、目录打开委托。</summary>
     internal void Initialize(string settings, Func<bool> canExit, Action exit, Func<Uri, Task<bool>> openPage, Func<string, Task<bool>> openFolder)
@@ -108,21 +113,21 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
         if (release is null || !_client!.IsNewer(release.Version))
         {
             Title = release is null ? "暂无稳定发行" : "已是最新版本";
-            Message = release is null ? "GitHub 上还没有桌面稳定版。" : $"最新稳定版为 {release.Version}，当前无需更新。";
+            Message = release is null ? "GitHub 上还没有桌面稳定版。" : Localization.UiText.Format("LatestStable", release.Version);
             return;
         }
         _client.MarkSeen(release.Version);
-        Title = $"发现新版本  {release.Version}";
+        Title = Localization.UiText.Format("UpdateFound", release.Version);
         if (release.Package is not { } package)
         {
             Message = "此版本暂无适合当前平台且带 SHA-256 摘要的包，请查看发布页。";
             return;
         }
         CanDownload = true;
-        Message = $"{package.Name}   ·   {package.Size / 1048576d:0.##} MB\n下载后将校验 SHA-256。" +
-            (!OperatingSystem.IsWindows() ? "请手动解压到新目录。" : _client.IsInstalled
-                ? "保存工作后点击更新，程序将退出、安装并重启。"
-                : "保存工作后点击更新，程序将自动解压到新目录并启动新版，旧目录保留。");
+        Message = $"{package.Name}   ·   {package.Size / 1048576d:0.##} MB\n" + Localization.UiText.Get("VerifyDownload") + " " +
+            (!OperatingSystem.IsWindows() ? Localization.UiText.Get("ManualExtract") : _client.IsInstalled
+                ? Localization.UiText.Get("InstalledUpdate")
+                : Localization.UiText.Get("PortableUpdate"));
     }
 
     /// <summary>用户主动下载，失败可重试。仅在校验通过后给出实际保存位置。</summary>
@@ -164,13 +169,13 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
                 catch (Exception ex)
                 {
                     Title = "无法启动升级程序";
-                    Message = $"请保存模型后手动安装。{ex.Message}\n{_download}";
+                    Message = Localization.UiText.Get("UpdateManual") + $" {ex.Message}\n{_download}";
                     Saved = true;
                 }
                 return;
             }
             Title = "下载完成，SHA-256 校验通过";
-            Message = $"请解压到新目录，保存工作并退出旧版后启动新版。\n{_download}";
+            Message = Localization.UiText.Get("ExtractNew") + $"\n{_download}";
             Saved = true;
         }
         catch (Exception ex)
@@ -189,7 +194,7 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
         var url = _release?.Page ?? _client!.ReleasesPage;
         try { if (await _openPage!(url)) return; }
         catch (Exception) { }
-        Message = $"无法启动浏览器，请访问 {url}";
+        Message = Localization.UiText.Format("FailedBrowser", url);
     }
 
     /// <summary>打开已验证包所在目录，避免启动任何安装程序。</summary>
@@ -199,7 +204,7 @@ public sealed partial class DesktopUpdateViewModel : ObservableObject
         if (!Saved || _download is null) return;
         try { if (await _openFolder!(Path.GetDirectoryName(_download)!)) return; }
         catch (Exception) { }
-        Message = $"无法打开目录，请手动定位文件。\n{_download}";
+        Message = Localization.UiText.Get("FailedFolder") + $"\n{_download}";
     }
 
     /// <summary>关闭时取消未完成请求，不再自动提示同一版本，仍可手动进入。</summary>

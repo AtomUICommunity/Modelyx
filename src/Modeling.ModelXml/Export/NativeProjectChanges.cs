@@ -29,12 +29,30 @@ public static class NativeProjectChanges
             var node = old != null ? Find(old.SourceXmlId, old.Id) : new XElement(o + "ModelDocument", new XAttribute("Id", xml.NextId()));
             if (old == null)
             {
+                var parent = project;
+                foreach (string folder in item.FolderPath)
+                {
+                    var matches = parent.Elements(c + "Folders").Elements(o + "ProjectFolder")
+                        .Where(f => f.Attribute("Id") != null && PdmXmlNamespaces.GetAttributeText(f, "Name") == folder)
+                        .Take(2).ToArray();
+                    if (matches.Length != 1)
+                        throw new InvalidOperationException($"无法唯一定位项目目录“{folder}”，已停止保存。");
+                    parent = matches[0];
+                }
                 node.SetElementValue(a + "ObjectID", PdmXmlExporter.FormatObjectId(item.Id));
+                node.SetElementValue(a + "Name", item.Name);
+                node.SetElementValue(a + "Code", item.Name);
+                node.SetElementValue(a + "Location", item.Location);
                 node.SetElementValue(a + "Extension", Path.GetExtension(item.Location).TrimStart('.'));
-                Collection(project, c + "ModelsAndFiles").Add(node);
+                node.SetElementValue(a + "ModelDocument.ModelID", item.ModelId);
+                node.SetElementValue(a + "ModelClassID", item.ModelClassId);
+                Collection(parent, c + "ModelsAndFiles").Add(node);
             }
-            if (old?.Name != item.Name) node.SetElementValue(a + "Name", item.Name);
-            if (old?.Location != item.Location) node.SetElementValue(a + "Location", item.Location);
+            else
+            {
+                if (old.Name != item.Name) node.SetElementValue(a + "Name", item.Name);
+                if (old.Location != item.Location) node.SetElementValue(a + "Location", item.Location);
+            }
             memberIds.Add(item.Id, node.Attribute("Id")!.Value);
         }
         foreach (var item in before.ProjectDocuments.Where(item => !memberIds.ContainsKey(item.Id)))

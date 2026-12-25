@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
              xmlns:views="using:Modeling.Workbench.Views"
@@ -35,7 +35,7 @@
 
             <!-- 方案 2 左侧纵向导航 + 右侧分组卡片 -->
             <TabControl Grid.Row="1" Classes="splitNav" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" Margin="8,8,12,4">
-                <TabItem Header="常规信息">
+                <TabItem Header="{DynamicResource Ui.GeneralInformation}">
                     <ScrollViewer>
                         <Border Padding="14"
                                 CornerRadius="4"
@@ -43,29 +43,29 @@
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <Grid ColumnDefinitions="72,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="8">
-                                <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="基础标识与业务说明" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,2" />
-                                <TextBlock Grid.Row="1" Text="名称" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="{DynamicResource Ui.IdentifiersAndBusinessDescription}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,2" />
+                                <TextBlock Grid.Row="1" Text="{DynamicResource Ui.Name2}" FontSize="12" VerticalAlignment="Center" />
                                 <TextBox x:Name="EntityName" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Name, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="2" Text="代码" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="2" Text="{DynamicResource Ui.Code3}" FontSize="12" VerticalAlignment="Center" />
                                 <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Code, Mode=TwoWay}" IsReadOnly="{Binding LinkNameAndCode}" />
-                                <ToggleButton Grid.Row="2" Grid.Column="2" Content="=" IsChecked="{Binding LinkNameAndCode, Mode=TwoWay}" ToolTip.Tip="同步名称和代码" />
-                                <TextBlock Grid.Row="3" Text="注释" FontSize="12" VerticalAlignment="Top" Margin="0,6,0,0" />
-                                <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" MinHeight="110" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding Comment, Mode=TwoWay}" PlaceholderText="输入业务实体定义与使用说明..." />
-                                <CheckBox Grid.Row="4" Grid.Column="1" Content="生成物理表（Generate）" IsChecked="{Binding Generated, Mode=TwoWay}" />
+                                <ToggleButton Grid.Row="2" Grid.Column="2" Content="=" IsChecked="{Binding LinkNameAndCode, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Ui.SyncNameAndCode}" />
+                                <TextBlock Grid.Row="3" Text="{DynamicResource Ui.Comment}" FontSize="12" VerticalAlignment="Top" Margin="0,6,0,0" />
+                                <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" MinHeight="110" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding Comment, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.DescribeTheBusinessEntityAndItsUse}" />
+                                <CheckBox Grid.Row="4" Grid.Column="1" Content="{DynamicResource Ui.GeneratePhysicalTable}" IsChecked="{Binding Generated, Mode=TwoWay}" />
                             </Grid>
                         </Border>
                     </ScrollViewer>
                 </TabItem>
 
-                <TabItem Header="属性字段">
+                <TabItem Header="{DynamicResource Ui.Attributes2}">
                     <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8">
                         <!-- 顶部紧凑工具条 -->
                         <WrapPanel Grid.Row="0">
-                            <atom:Button SizeType="Small" ButtonType="Primary" Content="+ 插入行" Margin="0,0,5,2" Command="{Binding AddAttributeCommand}" CommandParameter="insert" />
-                            <atom:Button SizeType="Small" Content="+ 追加行" Margin="0,0,5,2" Command="{Binding AddAttributeCommand}" />
-                            <atom:Button SizeType="Small" Content="删除" IsDanger="True" Margin="0,0,8,2" Command="{Binding RemoveAttributeCommand}" IsEnabled="{Binding HasSelectedAttribute}" />
-                            <atom:Button SizeType="Small" Content="↑ 上移" Margin="0,0,4,2" Command="{Binding MoveAttributeCommand}" CommandParameter="up" IsEnabled="{Binding HasSelectedAttribute}" />
-                            <atom:Button SizeType="Small" Content="↓ 下移" Margin="0,0,4,2" Command="{Binding MoveAttributeCommand}" CommandParameter="down" IsEnabled="{Binding HasSelectedAttribute}" />
+                            <atom:Button SizeType="Small" ButtonType="Primary" Content="{DynamicResource Ui.InsertRow}" Margin="0,0,5,2" Command="{Binding AddAttributeCommand}" CommandParameter="insert" />
+                            <atom:Button SizeType="Small" Content="{DynamicResource Ui.AppendRow}" Margin="0,0,5,2" Command="{Binding AddAttributeCommand}" />
+                            <atom:Button SizeType="Small" Content="{DynamicResource Ui.Delete2}" IsDanger="True" Margin="0,0,8,2" Command="{Binding RemoveAttributeCommand}" IsEnabled="{Binding HasSelectedAttribute}" />
+                            <atom:Button SizeType="Small" Content="{DynamicResource Ui.MoveUp}" Margin="0,0,4,2" Command="{Binding MoveAttributeCommand}" CommandParameter="up" IsEnabled="{Binding HasSelectedAttribute}" />
+                            <atom:Button SizeType="Small" Content="{DynamicResource Ui.MoveDown}" Margin="0,0,4,2" Command="{Binding MoveAttributeCommand}" CommandParameter="down" IsEnabled="{Binding HasSelectedAttribute}" />
                         </WrapPanel>
 
                         <!-- 精细表头 -->
@@ -76,11 +76,11 @@
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <Grid ColumnDefinitions="*,*,234,48,88" ColumnSpacing="6">
-                                <TextBlock Text="字段名称" FontSize="11.5" FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="1" Text="物理代码" FontSize="11.5" FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="2" Text="数据类型" FontSize="11.5" FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="3" Text="必填" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Grid.Column="4" Text="主标识 (PK)" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="{DynamicResource Ui.FieldName}" FontSize="11.5" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" Text="{DynamicResource Ui.PhysicalCode2}" FontSize="11.5" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="2" Text="{DynamicResource Ui.DataType}" FontSize="11.5" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="3" Text="{DynamicResource Ui.Required}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Grid.Column="4" Text="{DynamicResource Ui.PrimaryIDPK}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" />
                             </Grid>
                         </Border>
 
@@ -108,12 +108,12 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ConceptualAttributeDraftViewModel">
                                         <Grid ColumnDefinitions="22,*,*,234,48,88" ColumnSpacing="6" GotFocus="SelectRowOnFocus">
-                                            <Border Background="Transparent" Cursor="SizeNorthSouth" ToolTip.Tip="拖动调整属性顺序"
+                                            <Border Background="Transparent" Cursor="SizeNorthSouth" ToolTip.Tip="{DynamicResource Ui.DragToReorderAttributes}"
                                                     PointerPressed="BeginAttributeDrag">
                                                 <TextBlock Text="≡" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="属性名称" />
-                                            <TextBox Grid.Column="2" Text="{Binding Code, Mode=TwoWay}" PlaceholderText="属性代码" />
+                                            <TextBox Grid.Column="1" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.AttributeName2}" />
+                                            <TextBox Grid.Column="2" Text="{Binding Code, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.AttributeCode}" />
                                             <Grid Grid.Column="3" ColumnDefinitions="*,Auto" ColumnSpacing="4">
                                                 <ComboBox HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:ConceptualAttributeDraftViewModel.Types}" SelectedItem="{Binding SelectedType, Mode=TwoWay}" />
                                                 <views:StandardTypeButton Grid.Column="1" />
@@ -135,22 +135,22 @@
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="当前字段详细参数" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
-                                <TextBox IsVisible="{Binding SelectedAttribute.SelectedType.IsCustom}" Text="{Binding SelectedAttribute.CustomType, Mode=TwoWay}" PlaceholderText="自定义类型，如 dbo.MyType" />
+                                <TextBlock Text="{DynamicResource Ui.ColumnDetails}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                <TextBox IsVisible="{Binding SelectedAttribute.SelectedType.IsCustom}" Text="{Binding SelectedAttribute.CustomType, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.CustomTypeEGDboMyType}" />
                                 <Grid ColumnDefinitions="Auto,1.7*,Auto,*,Auto,*,Auto,2.2*" ColumnSpacing="6">
-                                    <TextBlock Text="长度" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Ui.Length}" FontSize="11.5" VerticalAlignment="Center" />
                                     <DockPanel Grid.Column="1">
                                         <CheckBox DockPanel.Dock="Right" Content="MAX" Margin="4,0,0,0"
                                                   IsVisible="{Binding SelectedAttribute.SelectedType.SupportsMax}"
                                                   IsChecked="{Binding SelectedAttribute.IsMax, Mode=TwoWay}" />
-                                        <TextBox IsEnabled="{Binding SelectedAttribute.SelectedType.HasLength}" Text="{Binding SelectedAttribute.Length, Mode=TwoWay}" PlaceholderText="如 64" />
+                                        <TextBox IsEnabled="{Binding SelectedAttribute.SelectedType.HasLength}" Text="{Binding SelectedAttribute.Length, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.EG64}" />
                                     </DockPanel>
-                                    <TextBlock Grid.Column="2" Text="精度" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{DynamicResource Ui.Precision}" FontSize="11.5" VerticalAlignment="Center" />
                                     <TextBox Grid.Column="3" IsEnabled="{Binding SelectedAttribute.SelectedType.HasPrecision}" Text="{Binding SelectedAttribute.Precision, Mode=TwoWay}" PlaceholderText="18" />
-                                    <TextBlock Grid.Column="4" Text="小数位" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Text="{DynamicResource Ui.Scale}" FontSize="11.5" VerticalAlignment="Center" />
                                     <TextBox Grid.Column="5" IsEnabled="{Binding SelectedAttribute.SelectedType.HasScale}" Text="{Binding SelectedAttribute.Scale, Mode=TwoWay}" PlaceholderText="2" />
-                                    <TextBlock Grid.Column="6" Text="注释" FontSize="11.5" VerticalAlignment="Center" />
-                                    <TextBox Grid.Column="7" Text="{Binding SelectedAttribute.Comment, Mode=TwoWay}" PlaceholderText="字段业务说明" />
+                                    <TextBlock Grid.Column="6" Text="{DynamicResource Ui.Comment}" FontSize="11.5" VerticalAlignment="Center" />
+                                    <TextBox Grid.Column="7" Text="{Binding SelectedAttribute.Comment, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.ColumnDescription}" />
                                 </Grid>
                                 <TextBlock IsVisible="{Binding MissingItemNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding MissingItemNotice}" TextWrapping="Wrap" FontSize="11" Opacity="0.78" />
                             </StackPanel>
@@ -158,9 +158,9 @@
 
                         <!-- 复用共享数据项栏 -->
                         <Grid Grid.Row="4" ColumnDefinitions="Auto,2*,3*,Auto" ColumnSpacing="8">
-                            <TextBlock Text="复用已有数据项" FontSize="12" VerticalAlignment="Center" Opacity="0.82" />
-                            <TextBox Grid.Column="1" Text="{Binding ReuseSearch, Mode=TwoWay}" PlaceholderText="搜名称或物理代码" AutomationProperties.Name="检索已有数据项"/>
-                            <ComboBox Grid.Column="2" PlaceholderText="无匹配数据项" ItemsSource="{Binding ReusableItems}" SelectedItem="{Binding SelectedDataItem, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                            <TextBlock Text="{DynamicResource Ui.ReuseDataItem}" FontSize="12" VerticalAlignment="Center" Opacity="0.82" />
+                            <TextBox Grid.Column="1" Text="{Binding ReuseSearch, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.SearchByNameOrCode}" AutomationProperties.Name="{DynamicResource Ui.FindDataItems}"/>
+                            <ComboBox Grid.Column="2" PlaceholderText="{DynamicResource Ui.NoMatchingDataItems}" ItemsSource="{Binding ReusableItems}" SelectedItem="{Binding SelectedDataItem, Mode=TwoWay}" HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:DataType="domain:DataItem">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -170,7 +170,7 @@
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
-                            <atom:Button Grid.Column="3" SizeType="Small" Content="{Binding ReuseLabel}" Command="{Binding ReuseDataItemCommand}" IsEnabled="{Binding CanReuseItem}" />
+                            <atom:Button Grid.Column="3" SizeType="Small" Content="{loc:Translate {Binding ReuseLabel}}" Command="{Binding ReuseDataItemCommand}" IsEnabled="{Binding CanReuseItem}" />
                         </Grid>
                     </Grid>
                 </TabItem>
@@ -186,9 +186,9 @@
                     BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-                    <atom:Button Content="应用" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
-                    <atom:Button Content="取消" Command="{Binding CancelCommand}" />
-                    <atom:Button x:Name="AcceptButton" ButtonType="Primary" Content="确定" Command="{Binding AcceptCommand}" IsDefault="True" />
+                    <atom:Button Content="{DynamicResource Ui.Apply}" Command="{Binding ApplyCommand}" Click="KeepFocusOnApply" />
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelCommand}" />
+                    <atom:Button x:Name="AcceptButton" ButtonType="Primary" Content="{DynamicResource Ui.OK}" Command="{Binding AcceptCommand}" IsDefault="True" />
                 </StackPanel>
             </Border>
         </Grid>

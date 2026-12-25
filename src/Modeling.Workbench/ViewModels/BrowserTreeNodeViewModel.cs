@@ -82,6 +82,15 @@ public sealed partial class BrowserTreeNodeViewModel : ObservableObject
     /// <summary>工程成员的完整登记路径，供悬停查看，避免长路径挤占模型名的位置。</summary>
     public string? ProjectLocation { get; internal set; }
 
+    /// <summary>项目树中对应的原生虚拟目录，工程根对应空路径。</summary>
+    internal string[] ProjectFolderPath { get; init; } = [];
+
+    /// <summary>仅在可编辑的本地项目及其原生目录中提供添加入口。</summary>
+    public bool CanAddProjectMember => Category is "Model" or "ProjectFolder" && Owner is { CanAddProjectMember: true };
+
+    /// <summary>右键菜单直接使用所属项目会话，避免误改当前激活的其他模型。</summary>
+    public System.Windows.Input.ICommand? AddProjectMemberCommand => CanAddProjectMember ? Owner?.AddProjectMemberCommand : null;
+
     /// <summary>引用行仅在提示中显示路径，模型行仍显示数据库等简短副标题。</summary>
     public bool HasSubtitle => Category != "ProjectDocument" && !string.IsNullOrWhiteSpace(Subtitle);
 

@@ -1,27 +1,27 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
              xmlns:vm="using:Modeling.Workbench.ViewModels"
              x:Class="Modeling.Workbench.Views.CheckResultsView" x:DataType="vm:WorkbenchViewModel">
     <Grid RowDefinitions="Auto,*" Margin="4" RowSpacing="4">
         <WrapPanel Orientation="Horizontal">
-            <Button Content="更正" ToolTip.Tip="打开所选问题对象" Command="{Binding CorrectCheckResultCommand}" />
-            <Button Content="自动更正" IsEnabled="{Binding SelectedCheckResult.SupportsAutoCorrection, FallbackValue=False, TargetNullValue=False}"
+            <Button Content="{DynamicResource Ui.Fix}" ToolTip.Tip="{DynamicResource Ui.OpenSelectedObject}" Command="{Binding CorrectCheckResultCommand}" />
+            <Button Content="{DynamicResource Ui.AutoCorrect}" IsEnabled="{Binding SelectedCheckResult.SupportsAutoCorrection, FallbackValue=False, TargetNullValue=False}"
                     Command="{Binding AutoCorrectCheckResultCommand}" />
-            <Button Content="再次检查" Command="{Binding CheckAgainCommand}" />
-            <Button Content="参数…" Command="{Binding OpenCheckModelCommand}" />
-            <Button Content="首项" Command="{Binding NavigateCheckResultCommand}" CommandParameter="first" />
-            <Button Content="上一项" Command="{Binding NavigateCheckResultCommand}" CommandParameter="previous" />
-            <Button Content="下一项" Command="{Binding NavigateCheckResultCommand}" CommandParameter="next" />
-            <Button Content="末项" Command="{Binding NavigateCheckResultCommand}" CommandParameter="last" />
-            <ComboBox AutomationProperties.Name="显示级别" SelectedIndex="{Binding CheckResultFilter, Mode=TwoWay}">
-                <ComboBoxItem Content="全部" /><ComboBoxItem Content="错误" />
-                <ComboBoxItem Content="警告" /><ComboBoxItem Content="提示" />
+            <Button Content="{DynamicResource Ui.CheckAgain}" Command="{Binding CheckAgainCommand}" />
+            <Button Content="{DynamicResource Ui.Parameters}" Command="{Binding OpenCheckModelCommand}" />
+            <Button Content="{DynamicResource Ui.First}" Command="{Binding NavigateCheckResultCommand}" CommandParameter="first" />
+            <Button Content="{DynamicResource Ui.Previous}" Command="{Binding NavigateCheckResultCommand}" CommandParameter="previous" />
+            <Button Content="{DynamicResource Ui.Next}" Command="{Binding NavigateCheckResultCommand}" CommandParameter="next" />
+            <Button Content="{DynamicResource Ui.Last}" Command="{Binding NavigateCheckResultCommand}" CommandParameter="last" />
+            <ComboBox AutomationProperties.Name="{DynamicResource Ui.Severity}" SelectedIndex="{Binding CheckResultFilter, Mode=TwoWay}">
+                <ComboBoxItem Content="{DynamicResource Ui.All}" /><ComboBoxItem Content="{DynamicResource Ui.Errors}" />
+                <ComboBoxItem Content="{DynamicResource Ui.Warnings}" /><ComboBoxItem Content="{DynamicResource Ui.Info}" />
             </ComboBox>
             <TextBlock Text="{Binding CheckResultSummary}" Margin="6,0" VerticalAlignment="Center" />
         </WrapPanel>
         <ListBox Grid.Row="1" ItemsSource="{Binding CheckResults}" SelectedItem="{Binding SelectedCheckResult, Mode=TwoWay}"
-                 AutomationProperties.Name="模型检查结果">
+                 AutomationProperties.Name="{DynamicResource Ui.ModelCheckResults}">
             <ListBox.KeyBindings>
                 <KeyBinding Gesture="Enter" Command="{Binding CorrectCheckResultCommand}" />
             </ListBox.KeyBindings>
@@ -30,12 +30,12 @@
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" DoubleTapped="OpenResult">
                         <Grid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="更正" Tag="open" Click="ExecuteResultAction" />
-                                <MenuItem Header="自动更正" Tag="auto" IsEnabled="{Binding SupportsAutoCorrection}" Click="ExecuteResultAction" />
-                                <MenuItem Header="再次检查" Tag="check" Click="ExecuteResultAction" />
+                                <MenuItem Header="{DynamicResource Ui.Fix}" Tag="open" Click="ExecuteResultAction" />
+                                <MenuItem Header="{DynamicResource Ui.AutoCorrect}" Tag="auto" IsEnabled="{Binding SupportsAutoCorrection}" Click="ExecuteResultAction" />
+                                <MenuItem Header="{DynamicResource Ui.CheckAgain}" Tag="check" Click="ExecuteResultAction" />
                             </ContextMenu>
                         </Grid.ContextMenu>
-                        <atom:Tag Text="{Binding SeverityLabel}" TagColor="{Binding TagColor}" VerticalAlignment="Center" />
+                        <atom:Tag Text="{loc:Translate {Binding SeverityLabel}}" TagColor="{Binding TagColor}" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding Suggestion}" TextWrapping="Wrap" FontSize="11" Opacity="0.75" />

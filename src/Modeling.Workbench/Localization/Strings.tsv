@@ -1,0 +1,1324 @@
+Key	zh-CN	en-US	ja-JP
+File	文件(_F)	_File	ファイル(_F)
+NewModel	新建模型…	New Model…	モデルを新規作成…
+Open	打开…	Open…	開く…
+OpenProjectFolder	打开工程目录…	Open Project Folder…	プロジェクトフォルダーを開く…
+OpenWorkspaceSws	打开工作空间 (.sws)…	Open Workspace (.sws)…	ワークスペースを開く (.sws)…
+SaveWorkspaceSws	保存工作空间 (.sws)…	Save Workspace (.sws)…	ワークスペースを保存 (.sws)…
+CloseModel	关闭模型	Close Model	モデルを閉じる
+Save	保存	Save	保存
+SaveAsXMLModel	另存为 XML 模型…	Save as XML Model…	XML モデルとして保存…
+SaveAs	另存为…	Save As…	名前を付けて保存…
+ImportXMLModelPdmCdmLdmPrj	导入 XML 模型 (.pdm / .cdm / .ldm / .prj)…	Import XML Model (.pdm / .cdm / .ldm / .prj)…	XML モデルをインポート (.pdm / .cdm / .ldm / .prj)…
+ImportThirdPartyModelErwinDBML	导入第三方模型 (.erwin / DBML)…	Import Third-Party Model (.erwin / DBML)…	他の形式からインポート (.erwin / DBML)…
+ImportTablesFromExcelCSV	导入 Excel / CSV 表结构…	Import Tables from Excel / CSV…	Excel / CSV からテーブルをインポート…
+ExportExcelDataDictionaryXls	导出 Excel 多工作表字典 (.xls)…	Export Excel Data Dictionary (.xls)…	データ辞書を Excel にエクスポート (.xls)…
+ExportPhysicalModelPdm	导出物理模型 (.pdm)…	Export Physical Model (.pdm)…	物理モデルをエクスポート (.pdm)…
+OtherExportFormats	导出其他模型格式	Other Export Formats	その他の形式でエクスポート
+ExportConceptualModelCdm	导出概念模型 (.cdm)…	Export Conceptual Model (.cdm)…	概念モデルをエクスポート (.cdm)…
+ExportLogicalModelLdm	导出逻辑模型 (.ldm)…	Export Logical Model (.ldm)…	論理モデルをエクスポート (.ldm)…
+ExportBusinessProcessBpm	导出业务流程 (.bpm)…	Export Business Process (.bpm)…	ビジネスプロセスをエクスポート (.bpm)…
+ExportObjectOrientedModelOom	导出面向对象 (.oom)…	Export Object-Oriented Model (.oom)…	オブジェクト指向モデルをエクスポート (.oom)…
+ExportProjectDependenciesPrj	导出项目依赖 (.prj)…	Export Project Dependencies (.prj)…	プロジェクト依存関係をエクスポート (.prj)…
+ExportDiagramAsSVG	导出矢量图纸 (.svg)…	Export Diagram as SVG…	図を SVG でエクスポート…
+PrintPreview	打印预览…	Print Preview…	印刷プレビュー…
+ApplyPageSetupToAllDiagrams	批量应用页面设置到全部图纸	Apply Page Setup to All Diagrams	ページ設定をすべての図に適用
+Edit	编辑(_E)	_Edit	編集(_E)
+Undo	撤销	Undo	元に戻す
+Redo	重做	Redo	やり直す
+ObjectProperties	对象属性…	Object Properties…	オブジェクトのプロパティ…
+View	视图(_V)	_View	表示(_V)
+ObjectBrowser	对象浏览器	Object Browser	オブジェクトブラウザー
+Toolbox	工具箱	Toolbox	ツールボックス
+Properties	属性面板	Properties	プロパティ
+Output	输出窗口	Output	出力ウィンドウ
+RelationshipStyle	关系线风格	Relationship Style	関連線のスタイル
+CrowSFootCircleBarFork	乌鸦脚（圆圈、短杠、三叉）	Crow’s Foot (circle, bar, fork)	鳥の足記法（丸・線・三つ又）
+ArrowsWithLabels	箭头（文字标签）	Arrows with labels	矢印とラベル
+Straight	直线	Straight	直線
+OrthogonalKeepBends	折线（保留折点）	Orthogonal (keep bends)	折れ線（屈曲点を保持）
+SearchAndCommandPalette	全局速搜与命令面板…	Search and Command Palette…	検索とコマンドパレット…
+Model	模型(_M)	_Model	モデル(_M)
+NewDiagram	新建图纸	New Diagram	図を新規作成
+PhysicalDiagram	物理图	Physical Diagram	物理データモデル図
+ConceptualDiagram	概念图	Conceptual Diagram	概念データモデル図
+LogicalDiagram	逻辑图	Logical Diagram	論理データモデル図
+BusinessProcessDiagram	业务流程图	Business Process Diagram	ビジネスプロセス図
+BPMNChoreography	BPMN 编排图	BPMN Choreography	BPMN コレオグラフィ図
+BPMNConversation	BPMN 会话图	BPMN Conversation	BPMN 会話図
+ClassDiagram	类图	Class Diagram	クラス図
+UseCaseDiagram	用例图	Use Case Diagram	ユースケース図
+SequenceDiagram	时序图	Sequence Diagram	シーケンス図
+StateDiagram	状态图	State Diagram	状態遷移図
+XMLSchemaDiagram	XML 模式图	XML Schema Diagram	XML スキーマ図
+EnterpriseArchitectureDiagram	企业架构图	Enterprise Architecture Diagram	エンタープライズアーキテクチャ図
+UMLActivityDiagram	UML 活动图	UML Activity Diagram	UML アクティビティ図
+UMLComponentDiagram	UML 组件图	UML Component Diagram	UML コンポーネント図
+UMLDeploymentDiagram	UML 部署图	UML Deployment Diagram	UML 配置図
+DataMovementAndETLDMM	数据移动与 ETL 图 (DMM)	Data Movement and ETL (DMM)	データ移動と ETL 図 (DMM)
+FreeformDiagramFEM	自由建模图 (FEM)	Freeform Diagram (FEM)	自由形式の図 (FEM)
+NewTable	新建表	New Table	テーブルを新規作成
+NewPhysicalPackage	新建物理包…	New Physical Package…	物理パッケージを新規作成…
+NewView	新建视图	New View	ビューを新規作成
+NewStoredProcedure	新建存储过程	New Stored Procedure	ストアドプロシージャを新規作成
+Symbol	符号(_S)	_Symbol	シンボル(_S)
+AutoLayout	自动布局	Auto Layout	自動配置
+AlignLeft	左对齐	Align Left	左揃え
+AlignTop	顶对齐	Align Top	上揃え
+Database	数据库(_D)	_Database	データベース(_D)
+ChangeDBMS	更改当前 DBMS	Change DBMS	DBMS を変更
+TableSQLPreviewSQLServer	单表 SQL 预览格式（SQL Server）	Table SQL Preview (SQL Server)	テーブル SQL プレビュー形式 (SQL Server)
+AlignColumns	对齐	Align columns	列を揃える
+Lowercase	小写	Lowercase	小文字
+IncludeDboSchema	显式指定 dbo 架构	Include dbo schema	dbo スキーマを明示
+TableComments	表描述	Table comments	テーブルの説明
+ColumnComments	列描述	Column comments	列の説明
+Indexes	索引	Indexes	インデックス
+GenerateDatabase	生成数据库…	Generate Database…	データベースを生成…
+ImportFromDatabaseOrSQL	从数据库或 SQL 导入…	Import from Database or SQL…	データベースまたは SQL からインポート…
+Report	报告(_R)	_Report	レポート(_R)
+ModelReport	模型报告…	Model Report…	モデルレポート…
+ExportWordReportDocx	导出原生 Word 报告 (.docx)…	Export Word Report (.docx)…	Word レポートをエクスポート (.docx)…
+ExportComparisonReportHtml	导出模型比较报告 (.html)…	Export Comparison Report (.html)…	比較レポートをエクスポート (.html)…
+Tools	工具(_T)	_Tools	ツール(_T)
+ModelOptions	模型选项	Model Options	モデルオプション
+AllowReuse	允许复用	Allow reuse	再利用を許可
+UniqueCodes	代码唯一	Unique codes	コードの一意性
+AuditFields	审计字段库…	Audit Fields…	監査フィールドライブラリ…
+GeneratePhysicalDataModelPDM	生成物理数据模型 (PDM)…	Generate Physical Data Model (PDM)…	物理データモデルを生成 (PDM)…
+GenerateLogicalDataModelLDM	生成逻辑数据模型 (LDM)…	Generate Logical Data Model (LDM)…	論理データモデルを生成 (LDM)…
+GenerateObjectOrientedModelOOM	生成面向对象模型 (OOM)…	Generate Object-Oriented Model (OOM)…	オブジェクト指向モデルを生成 (OOM)…
+ReverseSyncPDMLDMCDM	反向同步 PDM → LDM → CDM	Reverse Sync PDM → LDM → CDM	逆同期 PDM → LDM → CDM
+CheckModel	检查模型…	Check Model…	モデルをチェック…
+CompareModelsJSON	比较模型 (JSON)…	Compare Models (JSON)…	モデルを比較 (JSON)…
+TransformationAndImpactAnalysis	转换与影响分析…	Transformation and Impact Analysis…	変換と影響分析…
+EditRunScript	执行自动化脚本 (Edit/Run Script)…	Edit / Run Script…	スクリプトの編集と実行…
+ReverseEngineerSourceToOOM	源代码逆向生成 OOM 类图…	Reverse Engineer Source to OOM…	ソースから OOM クラス図を生成…
+AdvancedPDMObjectsAndTeamRepository	PDM 高级对象与团队仓库…	Advanced PDM Objects and Team Repository…	PDM 詳細オブジェクトとチームリポジトリ…
+MCPService	MCP 服务…	MCP Service…	MCP サービス…
+Team	团队	Team	チーム
+TeamWorkspace	团队工作区…	Team Workspace…	チームワークスペース…
+CommitCurrentModel	提交当前模型…	Commit Current Model…	現在のモデルをコミット…
+Window	窗口(_W)	_Window	ウィンドウ(_W)
+NextModel	下一个模型	Next Model	次のモデル
+CloseCurrentModel	关闭当前模型	Close Current Model	現在のモデルを閉じる
+Settings	设置	Settings	設定
+AppearanceAndLanguage	外观与语言…	Appearance and Language…	外観と言語…
+CheckForUpdates	检查更新…	Check for Updates…	更新を確認…
+NewModelCtrlN	新建模型 (Ctrl+N)	New model (Ctrl+N)	モデルを新規作成 (Ctrl+N)
+New	新建	New	新規
+OpenModelCtrlO	打开模型 (Ctrl+O)	Open model (Ctrl+O)	モデルを開く (Ctrl+O)
+Open2	打开	Open	開く
+SaveModelCtrlS	保存模型 (Ctrl+S)	Save model (Ctrl+S)	モデルを保存 (Ctrl+S)
+UndoCtrlZ	撤销 (Ctrl+Z)	Undo (Ctrl+Z)	元に戻す (Ctrl+Z)
+RedoCtrlY	重做 (Ctrl+Y)	Redo (Ctrl+Y)	やり直す (Ctrl+Y)
+CheckAllModelRulesF4	全模型规则检查 (F4)	Check all model rules (F4)	モデル全体をチェック (F4)
+CheckF4	检查模型 (F4)	Check (F4)	検証 (F4)
+TargetDB	目标数据库	Target DB	対象 DB
+ChangeSQLDialectForThisPDM	切换此 PDM 的 SQL 方言	Change SQL dialect for this PDM	この PDM の SQL 方言を変更
+GenerateDatabaseScriptCtrlG	生成目标数据库脚本 (Ctrl+G)	Generate database script (Ctrl+G)	データベーススクリプトを生成 (Ctrl+G)
+GenerateDDL	生成 DDL	Generate DDL	DDL 生成
+GenerateAPhysicalModelCtrlShiftP	一步生成物理数据模型 (Ctrl+Shift+P)	Generate a physical model (Ctrl+Shift+P)	物理データモデルを生成 (Ctrl+Shift+P)
+GeneratePDM	生成 PDM	Generate PDM	PDM 生成
+ArrangeObjectsOnAGridByDependency	自动拓扑网格布局	Arrange objects on a grid by dependency	依存関係に基づきグリッドに配置
+ToggleTheObjectBrowser	显示或隐藏左侧对象浏览器	Toggle the object browser	オブジェクトブラウザーを表示・非表示
+Objects	对象树	Objects	オブジェクト
+ToggleTheToolbox	显示或隐藏右侧工具箱	Toggle the toolbox	ツールボックスを表示・非表示
+ToggleThePropertiesPanel	显示或隐藏属性检查器	Toggle the properties panel	プロパティを表示・非表示
+SearchObjectsAndCommandsCtrlK	打开全局对象与命令速搜面板 (Ctrl+K)	Search objects and commands (Ctrl+K)	オブジェクトとコマンドを検索 (Ctrl+K)
+SearchCtrlK	速搜 Ctrl+K	Search Ctrl+K	検索 Ctrl+K
+StartModeling	开始建模	Start modeling	モデリングを開始
+OpenModel	打开模型…	Open Model…	モデルを開く…
+Folder	+目录	+Folder	＋追加
+CreateAFolderHereOrInTheWorkspace	在工作区或当前目录下新建文件夹	Create a folder here or in the workspace	この場所またはワークスペースにフォルダーを作成
+Rename	改名	Rename	名前変更
+RenameTheSelectedFolderModelDiagramOrObjectF2	重命名选中目录、模型、图纸或对象 (F2)	Rename the selected folder, model, diagram or object (F2)	選択項目の名前を変更 (F2)
+SearchFoldersDiagramsTablesEntities	搜索工作区、目录、图纸、表、实体...	Search folders, diagrams, tables, entities…	フォルダー、図、テーブル、エンティティを検索…
+NewFolder	新建目录 (New Folder)	New Folder	新規フォルダー
+NewModelHere	在此新建模型…	New Model Here…	ここにモデルを作成…
+AddProjectMember	添加现有模型…	Add Existing Model…	既存のモデルを追加…
+ProjectFileReadOnly	“{0}”是只读文件。请在版本管理工具中签出该文件后重试保存，或用“文件 → 另存为 XML 模型”保存项目副本。	“{0}” is read-only. Check it out in source control and retry, or use File → Save as XML Model to save a project copy.	「{0}」は読み取り専用です。バージョン管理ツールでチェックアウトしてから再度保存するか、「ファイル → XML モデルとして保存」でプロジェクトのコピーを保存してください。
+ProjectMemberAdded	已将“{0}”添加到“{1}”。请保存项目以保留引用。	Added “{0}” to “{1}”. Save the project to keep the reference.	「{0}」を「{1}」に追加しました。参照を保持するにはプロジェクトを保存してください。
+ProjectMemberExists	项目中已存在“{0}”的引用。	This project already references “{0}”.	このプロジェクトには「{0}」への参照が既にあります。
+SelectNativeMember	请选择 CDM、PDM 等受支持的原生模型文件。	Select a supported native model file such as CDM or PDM.	CDM や PDM など、対応しているネイティブモデルファイルを選択してください。
+GeneratePhysicalDataModelCtrlShiftP	生成物理数据模型 (PDM)… (Ctrl+Shift+P)	Generate Physical Data Model… (Ctrl+Shift+P)	物理データモデルを生成… (Ctrl+Shift+P)
+RenameF2	重命名… (F2)	Rename… (F2)	名前の変更… (F2)
+OpenProjectItem	打开项目成员	Open Project Item	プロジェクト項目を開く
+PropertiesAltEnter	属性 (Alt+Enter)	Properties (Alt+Enter)	プロパティ (Alt+Enter)
+DeleteRelationshipFromModelDelete	从模型删除关系… (Delete)	Delete Relationship from Model… (Delete)	モデルから関連を削除… (Delete)
+DeleteEmptyPackage	删除空包	Delete Empty Package	空のパッケージを削除
+DeleteClose	删除 / 关闭	Delete / Close	削除 / 閉じる
+NoMatchingObjects	未找到匹配的对象	No matching objects	一致するオブジェクトがありません
+RenameModelF2	重命名模型… (F2)	Rename Model… (F2)	モデル名の変更… (F2)
+CloseThisModel	关闭此模型	Close This Model	このモデルを閉じる
+CreateADiagramInThisModel	在当前模型中新建一张图纸	Create a diagram in this model	現在のモデルに図を追加
+Delete	删图纸	Delete	図を削除
+DeleteCurrentDiagram	删除当前图纸	Delete current diagram	現在の図を削除
+AlignRight	右对齐	Align Right	右揃え
+CenterHorizontally	水平居中	Center Horizontally	左右中央揃え
+DistributeHorizontally	水平分布	Distribute Horizontally	左右に均等配置
+DistributeVertically	垂直分布	Distribute Vertically	上下に均等配置
+PreviousViewF9	视图后退 (F9)	Previous view (F9)	前の表示 (F9)
+NextViewShiftF9	视图前进 (Shift+F9)	Next view (Shift+F9)	次の表示 (Shift+F9)
+Attributes	属性显示	Attributes	属性表示
+ChooseWhichAttributeColumnsToDisplay	设置此图纸显示哪些实体属性列	Choose which attribute columns to display	表示するエンティティ属性の列を選択
+Name	名称 (Name)	Name	名前
+Code	代码 (Code)	Code	コード
+DataType	数据类型	Data type	データ型
+PrimaryIdentifierPI	主标识 (PI)	Primary identifier (PI)	主識別子 (PI)
+MandatoryM	必填 (M)	Mandatory (M)	必須 (M)
+NameCode	名/码	Name/Code	名前/コード
+SwitchBetweenDisplayNamesAndPhysicalCodes	切换业务显示名与物理 Code	Switch between display names and physical codes	表示名と物理コードを切り替え
+Type	类型	Type	型
+ToggleColumnDataTypes	显示或隐藏列数据类型	Toggle column data types	列のデータ型を表示・非表示
+QuickRename	快速改名...	Quick rename…	名前を変更…
+PointerEsc	切回指针 (Esc)	Pointer (Esc)	ポインター (Esc)
+Properties2	属性	Properties	プロパティ
+DeleteSymbolOrLink	删除图元或连线	Delete Symbol or Link	シンボルまたは接続線を削除
+RemoveLinkFromThisDiagramOnly	仅从本图移除连线（保留关系）	Remove Link from This Diagram Only	この図からのみ接続線を削除（関連は保持）
+ReturnToPointerEsc	返回指针选择工具 (Esc)	Return to pointer (Esc)	ポインターに戻る (Esc)
+NewPhysicalTable	新建物理表 (Table)	New Physical Table	物理テーブルを作成
+DuplicateTableEntityCtrlD	克隆选中表/实体副本 (Ctrl+D)	Duplicate Table / Entity (Ctrl+D)	テーブル / エンティティを複製 (Ctrl+D)
+ShowProperties	切换至属性检查器	Show Properties	プロパティを表示
+AutoArrangeDiagram	自动网格布局当前图纸	Auto Arrange Diagram	図を自動配置
+PrintPagesExportPDF	分页打印 / 导出 PDF	Print Pages / Export PDF	ページ印刷 / PDF 出力
+CheckModelF4	检查模型… (F4)	Check Model… (F4)	モデルをチェック… (F4)
+ZoomOutF7	缩小视图 (F7)	Zoom out (F7)	縮小 (F7)
+ActualSizeF5	恢复 100% (F5)	Actual size (F5)	100% に戻す (F5)
+ZoomInF6	放大视图 (F6)	Zoom in (F6)	拡大 (F6)
+Fit	全图	Fit	全体
+FitToViewF8	适配全图 (F8)	Fit to view (F8)	全体を表示 (F8)
+Grid	网格	Grid	グリッド
+ToggleDrawingGrid	切换 CAD 制图网格	Toggle drawing grid	グリッドを表示・非表示
+Pages	分页	Pages	改ページ
+TogglePageBreaksF10	切换打印分页虚线 (F10)	Toggle page breaks (F10)	改ページ線を表示・非表示 (F10)
+Minimap	鹰眼	Minimap	ミニマップ
+ToggleMinimap	切换右下角缩略图鹰眼	Toggle minimap	ミニマップを表示・非表示
+SwitchRelationshipStyle	切换关系线风格	Switch relationship style	関連線のスタイルを切り替え
+SwitchBetweenCrowSFootAndArrows	切换当前图纸的关系线风格：乌鸦脚 / 箭头	Switch between crow’s foot and arrows	鳥の足記法と矢印を切り替え
+OutputModelAnalysis	Output Bar · 工程输出与模型分析	Output · Model Analysis	出力 · モデル分析
+Diagnostics	校验与诊断	Diagnostics	検証と診断
+Locate	定位	Locate	移動
+DDLCodeXSD	DDL · 代码 · XSD	DDL · Code · XSD	DDL · コード · XSD
+Copy	复制	Copy	コピー
+ExportSql	导出.sql	Export .sql	.sql 出力
+RoundTripCheck	往返验证	Round-trip check	往復検証
+OOMSource	OOM 源码	OOM source	OOM ソース
+Export	导出	Export	出力
+ExportXsd	导出.xsd	Export .xsd	.xsd 出力
+CompareAndMigrate	差异比较与迁移SQL	Compare and Migrate	比較と移行 SQL
+ApplySelectedChanges	应用选中变更	Apply selected changes	選択した変更を適用
+ModifyDatabaseALTERScript	Modify Database · 增量 ALTER 脚本	Modify Database · ALTER script	データベース変更 · ALTER スクリプト
+CopyMigrationSQL	复制迁移SQL	Copy migration SQL	移行 SQL をコピー
+ExportMigrationSql	导出迁移.sql	Export migration .sql	移行 .sql 出力
+ReportHtml	比较报告.html	Report .html	比較 .html
+ReportMd	比较报告.md	Report .md	比較 .md
+ImpactAnalysis	转换与影响分析	Impact Analysis	変換と影響分析
+1CDMLDMResolveMN	⚡ 1. CDM → LDM（拆解 M:N）	⚡ 1. CDM → LDM (resolve M:N)	⚡ 1. CDM → LDM（多対多を分解）
+2LDMPDMTables	⚡ 2. LDM → PDM（生成物理表）	⚡ 2. LDM → PDM (tables)	⚡ 2. LDM → PDM（テーブル生成）
+3PDMOOMUMLClasses	⚡ 3. PDM → OOM（生成 UML 类）	⚡ 3. PDM → OOM (UML classes)	⚡ 3. PDM → OOM（UML クラス生成）
+ReverseSyncPDMLDMCDM2	⇄ 反向同步 PDM → LDM → CDM	⇄ Reverse sync PDM → LDM → CDM	⇄ 逆同期 PDM → LDM → CDM
+ImpactAnalysisTarget	影响分析焦点	Impact analysis target	影響分析の対象
+ImportAndExport	导入·导出与逆向	Import and Export	入出力とリバース生成
+ImportPdmCdmLdmPrj	导入 .pdm/.cdm/.ldm/.prj	Import .pdm/.cdm/.ldm/.prj	.pdm/.cdm/.ldm/.prj 取込
+ExportPdm	导出.pdm	Export .pdm	.pdm 出力
+ExportCdm	导出.cdm	Export .cdm	.cdm 出力
+ExportLdm	导出.ldm	Export .ldm	.ldm 出力
+ExportBpm	导出.bpm	Export .bpm	.bpm 出力
+ExportOom	导出.oom	Export .oom	.oom 出力
+ExportPrj	导出.prj	Export .prj	.prj 出力
+PDMSample	PDM样例	PDM sample	PDM 例
+CDMSample	CDM样例	CDM sample	CDM 例
+PRJSample	PRJ样例	PRJ sample	PRJ 例
+BrokenReferenceSample	坏引用样例	Broken reference sample	参照エラー例
+ImportSql	打开.sql逆向	Import .sql	.sql 取込
+ParseSQLBelow	解析下方SQL	Parse SQL below	下の SQL を解析
+SchemaOrDatabase	架构或库名	Schema or database	スキーマまたは DB 名
+ReadOnlyConnectionStringDesktopOrGatewayKeyWebCl	桌面填只读连接串，网页填网关密钥（读取后清空）	Read-only connection string (desktop) or gateway key (web). Cleared after use.	デスクトップでは読み取り専用接続文字列、Web ではゲートウェイキーを入力（読込後に消去）
+ReadDatabase	扫描实库	Read database	DB 読込
+PasteCREATETABLEALTERTABLEScriptsForSQLServerPos	在此粘贴 SQL Server / PostgreSQL / MySQL / SQL Anywhere 的 CREATE TABLE / ALTER TABLE 脚本进行逆向解析...	Paste CREATE TABLE / ALTER TABLE scripts for SQL Server, PostgreSQL, MySQL or SQL Anywhere…	SQL Server、PostgreSQL、MySQL、SQL Anywhere の CREATE TABLE / ALTER TABLE スクリプトを貼り付け…
+RequirementsRQM	需求矩阵 (RQM)	Requirements (RQM)	要件マトリックス (RQM)
+RequirementTitle	需求标题	Requirement title	要件名
+AcceptanceCriteriaForTheSelectedObject	验收说明（自动关联当前选中模型对象）	Acceptance criteria for the selected object	受け入れ条件（選択対象に自動リンク）
+Owner	负责人	Owner	担当者
+Requirement	+ 添加需求	+ Requirement	＋要件を追加
+Del	删	Del	削除
+DBMSAndVersions	DBMS配置与仓库版本	DBMS and Versions	DBMS 設定と履歴
+NamingTemplatesAndLogicalToPhysicalTypeMappings	方言命名模板与逻辑→物理类型映射	Naming templates and logical to physical type mappings	命名テンプレートと論理型から物理型へのマッピング
+SaveSettings	保存配置	Save settings	設定を保存
+ProfileName	配置名称	Profile name	設定名
+PrimaryKeyTemplatePKTable	主键模板 PK_{Table}	Primary key template PK_{Table}	主キーテンプレート PK_{Table}
+ForeignKeyTemplateFKChildParent	外键模板 FK_{Child}_{Parent}	Foreign key template FK_{Child}_{Parent}	外部キーテンプレート FK_{Child}_{Parent}
+OneTypeMappingPerLineEGBigIntegerBIGINT	每行一条类型映射，如：BigInteger=BIGINT	One type mapping per line, e.g. BigInteger=BIGINT	型マッピングを 1 行ずつ入力（例 BigInteger=BIGINT）
+BranchName	分支名	Branch name	ブランチ名
+SwitchCreate	切/建分支	Switch / Create	切替 / 作成
+ThreeWayMerge	三方合并	Three-way merge	3 方向マージ
+DescribeThisCheckIn	本次签入变更说明...	Describe this check-in…	変更内容を入力…
+Author	作者	Author	作成者
+CheckIn	签入版本	Check in	チェックイン
+Compare	对比	Compare	比較
+RollBack	回滚	Roll back	ロールバック
+Reports	报表中心	Reports	レポート
+Format	报表格式:	Format	形式
+CopyReport	复制报表	Copy report	コピー
+ExportMdHtml	导出 .md / .html 文件	Export .md / .html	.md / .html 出力
+SummarizesCDMLDMPDMBPMOOMXSMEAMRQMAndDiagnostics	自动汇总 CDM / LDM / PDM / BPM / OOM / XSM / EAM / RQM 与校验诊断	Summarizes CDM, LDM, PDM, BPM, OOM, XSM, EAM, RQM and diagnostics	CDM、LDM、PDM、BPM、OOM、XSM、EAM、RQM と診断結果を自動集計
+CheckResults	检查模型结果	Check Results	チェック結果
+GlossaryExtensionsGTL	词汇表·扩展·GTL	Glossary · Extensions · GTL	用語集・拡張・GTL
+GLMBusinessGlossary	GLM 业务词汇表	GLM Business Glossary	GLM 業務用語集
+StandardizeNames	⚡ 一键标准化命名	⚡ Standardize names	⚡ 名前を標準化
+ChineseTerm	中文术语	Chinese term	中国語の用語
+StandardCode	标准编码	Standard code	標準コード
+XemExtensionsAndSequences	.xem 扩展 & 物理序列	.xem extensions and sequences	.xem 拡張とシーケンス
+ExtensionName	扩展名	Extension name	拡張名
+Stereotype	构造型	Stereotype	ステレオタイプ
+Extension	+扩展	+ Extension	＋拡張
+NewSequenceNameSEQ	新物理序列名 (SEQ_...)	New sequence name (SEQ_…)	新しいシーケンス名 (SEQ_…)
+Sequence	+ 序列	+ Sequence	＋シーケンス
+GTLTemplateEngine	GTL 模板引擎	GTL Template Engine	GTL テンプレートエンジン
+RunTemplate	运行模板	Run template	実行
+ScriptsAndReverseEngineering	自动化脚本·源码逆向	Scripts and Reverse Engineering	スクリプトとリバース生成
+EditRunScriptAutomation	Edit/Run Script · 跨平台自动化	Edit / Run Script · Automation	スクリプト編集・実行
+RunScript	运行脚本	Run script	実行
+SourceToOOMClassDiagram	源码逆向 → OOM 类图	Source to OOM class diagram	ソースから OOM クラス図を生成
+ImportSource	导入源码文件…	Import source…	ソースを読み込む…
+GenerateClassDiagram	逆向生成类图	Generate class diagram	クラス図を生成
+AdvancedObjectsDBMS	高级对象·DBMS库	Advanced Objects · DBMS	詳細オブジェクト・DBMS
+PDMSynonymsGrantsAndCubes	PDM 同义词 / 权限 / 多维立方体	PDM synonyms, grants and cubes	PDM シノニム・権限・キューブ
+Synonym	同义词名	Synonym	シノニム名
+TargetDboT	目标对象(dbo.T)	Target (dbo.T)	対象 (dbo.T)
+Synonym2	+同义词	+ Synonym	＋シノニム
+RoleUser	角色/用户	Role / user	ロール / ユーザー
+TargetTable	目标表	Target table	対象テーブル
+Grant	+授权	+ Grant	＋権限付与
+CubeName	立方体名称	Cube name	キューブ名
+Cube	+立方体	+ Cube	＋キューブ
+Synonyms	同义词：	Synonyms 	シノニム：
+Grants	 ｜ 权限授予：	 · Grants 	 ・権限：
+Cubes	 ｜ 多维立方体：	 · Cubes 	 ・キューブ：
+14EnterpriseXdbProfilesAndOfficeIntegration	14 套企业 .xdb 方言配置与 Office 互操作	14 enterprise .xdb profiles and Office integration	14 種の .xdb 設定と Office 連携
+LoadPreset	载入预设	Load preset	プリセット読込
+ExportWordDocx	导出 Word (.docx)	Export Word (.docx)	Word 出力 (.docx)
+ExportExcelXls	导出 Excel (.xls)	Export Excel (.xls)	Excel 出力 (.xls)
+ImportExcelCSV	导入 Excel/CSV	Import Excel/CSV	Excel/CSV 取込
+GoToATableByCodeOrGUIDAcrossDocuments	跨文档快捷方式跳转（表代码或 GUID）	Go to a table by code or GUID across documents	コードまたは GUID で別モデルのテーブルに移動
+GoToModel	跨模型跳转	Go to model	別モデルに移動
+Grid2	⊞ 网格	⊞ Grid	⊞ グリッド
+CompactIconGrid6Columns	紧凑图标网格视图（6 列布局）	Compact icon grid (6 columns)	アイコンを 6 列で表示
+List	☰ 列表	☰ List	☰ 一覧
+ListIconsAndNames	图标 + 中文名称列表视图	List icons and names	アイコンと名前を一覧表示
+Properties3	属性检查器 (Properties)	Properties	プロパティ
+Hide	收起 ×	Hide ×	閉じる ×
+ObjectProperties2	全模型上下文检查器	Object properties	オブジェクトのプロパティ
+DoubleClickATableEntityProcessNodeUMLClassOrNote	在画布双击任意 PDM 表、CDM 实体、BPM 节点、UML 类或自由批注便签，此处将自动切换对应属性编辑器。	Double-click a table, entity, process node, UML class or note on the canvas to edit its properties here.	キャンバスのテーブル、エンティティ、プロセスノード、UML クラス、メモをダブルクリックすると、ここでプロパティを編集できます。
+ReviewTableDeletion	表删除影响确认	Review table deletion	テーブル削除の影響を確認
+ConfirmCascadeDelete	确认级联删除	Confirm cascade delete	連鎖削除を確認
+Cancel	取消	Cancel	キャンセル
+PDMTableProperties	PDM 表属性编辑器	PDM Table Properties	PDM テーブルのプロパティ
+SaveTable	保存表	Save table	保存
+DeleteTable	删除表	Delete table	削除
+DisplayName	显示名	Display name	表示名
+PhysicalCode	物理标识符 (Code)	Physical code	物理コード
+Schema	架构 (Schema)	Schema	スキーマ
+TableComment	表注释	Table comment	テーブルコメント
+Columns	列设计	Columns	列の設計
+Column	+ 列	+ Column	＋列
+TogglePK	切换 PK	Toggle PK	主キー切替
+DropColumn	删列	Drop column	列を削除
+SelectedColumn	选中列详情	Selected column	選択した列の詳細
+SaveColumn	保存列	Save column	列を保存
+ColumnCode	列名 Code	Column code	列コード
+Length	长度	Length	長さ
+Precision	精度	Precision	精度
+Scale	小数位	Scale	小数桁数
+AllowNULL	允许 NULL	Allow NULL	NULL 許可
+Identity	自增	Identity	自動採番
+DefaultValue	默认值	Default value	既定値
+ColumnComment	列注释	Column comment	列コメント
+KeysAndIndexes	键与索引	Keys and indexes	キーとインデックス
+PrimaryAndUniqueKeys	主键与唯一键	Primary and unique keys	主キーと一意キー
+UniqueKey	+ 唯一键	+ Unique key	＋一意キー
+Unique	唯一	Unique	一意
+Index	+ 索引	+ Index	＋インデックス
+ForeignKeys	外键关系	Foreign keys	外部キー
+UseThisTableAsTheChildTable	以当前表为子表建立外键	Use this table as the child table	現在のテーブルを子とする外部キーを作成
+ConstraintNameOptional	约束名（留空自动生成）	Constraint name (optional)	制約名（省略時は自動生成）
+ForeignKeyCompositeOrCyclic	+ 建立外键（支持复合/循环）	+ Foreign key (composite or cyclic)	＋外部キー（複合・循環対応）
+CDMEntityProperties	CDM 概念实体编辑器	CDM Entity Properties	CDM エンティティのプロパティ
+Delete2	删除	Delete	削除
+EntityName	实体名称	Entity name	エンティティ名
+EntityCode	实体编码	Entity code	エンティティコード
+BusinessDescription	业务描述注释	Business description	業務上の説明
+CreateAndLinkASharedDataItem	新增共享数据项 (DataItem) 并绑定	Create and link a shared data item	共有データ項目を作成して関連付け
+DataItemName	数据项名称	Data item name	データ項目名
+Code2	编码 Code	Code	コード
+CreateAndLinkDataItem	+ 创建并绑定 DataItem	+ Create and link data item	＋データ項目を作成・関連付け
+EditAttributesIdentifiersAndMore	编辑属性（必填、主标识、删除）…	Edit attributes, identifiers and more…	属性・必須・主識別子を編集…
+ConceptualRelationshipSupportsMN	建立概念关系（支持 M:N 多对多）	Conceptual relationship (supports M:N)	概念関連を作成（多対多対応）
+RelationshipNameOptional	关系名称（留空自动生成）	Relationship name (optional)	関連名（省略時は自動生成）
+ManyToManyCreatesAJunctionTableInLDM	多对多关系 (M:N，转 LDM 时自动拆解中间表)	Many-to-many (creates a junction table in LDM)	多対多（LDM 変換時に中間テーブルを生成）
+CreateRelationship	+ 建立概念关系连线	+ Create relationship	＋関連を作成
+BPMProcessNode	BPM 流程节点编辑器	BPM Process Node	BPM プロセスノード
+NodeName	节点名称	Node name	ノード名
+RolePerformer	责任岗位 / 执行者	Role / performer	担当 / 実行者
+OrganizationLane	归属组织泳道	Organization lane	組織レーン
+NodeDescription	节点业务说明	Node description	ノードの説明
+OutgoingFlow	从此节点拉出流程连线	Outgoing flow	このノードからのフロー
+FlowLabelOrConditionEGApproved	流转标签/决策条件（如“审批通过”）	Flow label or condition (e.g. Approved)	フロー名または条件（例 承認済み）
+ResourceDataFlowDashed	资源/数据读写流（虚线）	Resource / data flow (dashed)	リソース・データフロー（破線）
+AddFlow	+ 添加流程连线	+ Add flow	＋フローを追加
+OOMUMLClass	OOM UML 类编辑器	OOM UML Class	OOM UML クラス
+ClassName	类名	Class name	クラス名
+Namespace	命名空间	Namespace	名前空間
+TypeComment	类型注释	Type comment	型のコメント
+AddAnAttributeOrOperation	添加成员属性 / 操作方法	Add an attribute or operation	属性または操作を追加
+AttributeName	属性名	Attribute name	属性名
+TypeEGString	类型 (如 string)	Type (e.g. string)	型（例 string）
+AttributeEnumValue	+ 添加属性/枚举项	+ Attribute / enum value	＋属性 / 列挙値
+MethodName	方法名	Method name	メソッド名
+ReturnType	返回类型	Return type	戻り値の型
+Operation	+ 添加操作方法	+ Operation	＋操作
+UMLRelationshipInheritanceRealizationComposition	建立 UML 关系（继承/实现/组合/聚合/依赖）	UML relationship (inheritance, realization, composition, aggregation or dependency)	UML 関係（継承・実現・合成・集約・依存）
+UMLRelationship	+ 建立 UML 连线	+ UML relationship	＋UML 関係
+ShapesAndNotes	自由符号与批注检查器	Shapes and Notes	図形と注釈
+TitleLabel	标题 / 标签	Title / label	タイトル / ラベル
+TitleBlockOrNoteTitle	输入标题框名称或批注标题...	Title block or note title…	表題欄の名前または注釈タイトル…
+BodyMultiline	正文内容（支持多行）	Body (multiline)	本文（複数行）
+VersionAuthorDesignNotesOrReviewComments	输入版本、作者、模型设计说明或评审批注...	Version, author, design notes or review comments…	バージョン、作成者、設計の説明、レビューコメント…
+ColorPresets	样式预设（一键配色）	Color presets	配色プリセット
+SlateTitle	蓝灰标题框	Slate title	青灰色の表題欄
+AmberNote	琥珀便签	Amber note	琥珀色のメモ
+JadeNote	翡翠说明	Jade note	翡翠色の説明
+Outline	极简线框	Outline	枠線のみ
+FillHex	填充色 (Hex)	Fill (hex)	塗りつぶし色 (Hex)
+BorderHex	边框色 (Hex)	Border (hex)	枠線の色 (Hex)
+ViewCheckResultsF4	点击展开检查结果面板 (F4)	View check results (F4)	チェック結果を表示 (F4)
+AlsoDeleteSharedNotesAndAllTheirOtherLinks	一并删除共享批注及其所有其他关联	Also delete shared notes and all their other links	共有注釈とそのほかの関連もすべて削除
+SelectParentKey	选择父表目标键	Select parent key	親テーブルのキーを選択
+SelectChildColumn	选择子列	Select child column	子テーブルの列を選択
+Confirm	确认	Confirm	確認
+AuditFieldLibrary	审计字段库	Audit Field Library	監査フィールドライブラリ
+AddField	添加字段	Add field	フィールドを追加
+Name2	名称	Name	名前
+FieldCode	字段代码	Field code	フィールドコード
+LengthPrecision	长度 / 总位数	Length / precision	長さ / 総桁数
+Required	必填	Required	必須
+FieldName	字段名称	Field name	フィールド名
+FieldType	字段类型	Field type	フィールド型
+FieldLength	字段长度	Field length	フィールド長
+TotalDigits	总位数	Total digits	総桁数
+SaveLibrary	保存字段库	Save library	ライブラリを保存
+ModelCheckSettings	检查模型参数	Model Check Settings	モデルチェック設定
+Options	选项	Options	オプション
+SelectAll	全选	Select all	すべて選択
+ClearSelection	清除选择	Clear selection	選択解除
+SetAsError	设为错误	Set as error	エラーに設定
+SetAsWarning	设为警告	Set as warning	警告に設定
+DefaultSeverity	默认级别	Default severity	既定レベル
+AutoCorrect	自动更正	Auto-correct	自動修正
+Select	选择	Select	選択
+UseDiagramSelection	使用图形选择	Use diagram selection	図の選択範囲を使用
+OK	确定	OK	OK
+Fix	更正	Fix	修正
+OpenSelectedObject	打开所选问题对象	Open selected object	該当オブジェクトを開く
+CheckAgain	再次检查	Check again	再チェック
+Parameters	参数…	Parameters…	パラメーター…
+First	首项	First	先頭
+Previous	上一项	Previous	前へ
+Next	下一项	Next	次へ
+Last	末项	Last	末尾
+Severity	显示级别	Severity	重要度
+All	全部	All	すべて
+Errors	错误	Errors	エラー
+Warnings	警告	Warnings	警告
+Info	提示	Info	情報
+ModelCheckResults	模型检查结果	Model check results	モデルのチェック結果
+GeneralInformation	常规信息	General information	基本情報
+IdentifiersAndBusinessDescription	基础标识与业务说明	Identifiers and business description	識別情報と業務説明
+Code3	代码	Code	コード
+SyncNameAndCode	同步名称和代码	Sync name and code	名前とコードを同期
+Comment	注释	Comment	コメント
+DescribeTheBusinessEntityAndItsUse	输入业务实体定义与使用说明...	Describe the business entity and its use…	エンティティの定義と用途を入力…
+GeneratePhysicalTable	生成物理表（Generate）	Generate physical table	物理テーブルを生成
+Attributes2	属性字段	Attributes	属性
+InsertRow	+ 插入行	+ Insert row	+ 行を挿入
+AppendRow	+ 追加行	+ Append row	+ 行を追加
+MoveUp	↑ 上移	↑ Move up	↑ 上へ
+MoveDown	↓ 下移	↓ Move down	↓ 下へ
+PhysicalCode2	物理代码	Physical code	物理コード
+PrimaryIDPK	主标识 (PK)	Primary ID (PK)	主識別子 (PK)
+DragToReorderAttributes	拖动调整属性顺序	Drag to reorder attributes	ドラッグして属性を並べ替え
+AttributeName2	属性名称	Attribute name	属性名
+AttributeCode	属性代码	Attribute code	属性コード
+ColumnDetails	当前字段详细参数	Column details	列の詳細
+CustomTypeEGDboMyType	自定义类型，如 dbo.MyType	Custom type, e.g. dbo.MyType	カスタム型（例 dbo.MyType）
+EG64	如 64	e.g. 64	例 64
+ColumnDescription	字段业务说明	Column description	列の説明
+ReuseDataItem	复用已有数据项	Reuse data item	既存のデータ項目を再利用
+SearchByNameOrCode	搜名称或物理代码	Search by name or code	名前または物理コードで検索
+FindDataItems	检索已有数据项	Find data items	既存のデータ項目を検索
+NoMatchingDataItems	无匹配数据项	No matching data items	一致するデータ項目がありません
+Apply	应用	Apply	適用
+GenerateDatabase2	生成数据库	Generate database	データベースを生成
+General	常规	General	全般
+OutputType	生成类型	Output type	生成形式
+ScriptSingleSQLFile	脚本生成（单个 SQL 文件）	Script (single SQL file)	スクリプト（単一 SQL ファイル）
+FileName	文件名	File name	ファイル名
+CheckModel2	检查模型	Check model	モデルをチェック
+RelationshipIndexesCanBeGeneratedWithoutForeignK	关闭外键仍可生成关系线索引。关闭键约束会同时关闭外键。	Relationship indexes can be generated without foreign keys. Disabling key constraints also disables foreign keys.	外部キーが無効でも関連のインデックスを生成できます。キー制約を無効にすると外部キーも無効になります。
+PrimaryAndUniqueKeys2	主键和唯一约束	Primary and unique keys	主キーと一意制約
+ForeignKeys2	外键约束	Foreign keys	外部キー制約
+StandaloneIndexesIncludingRelationships	独立索引（含关系线索引）	Standalone indexes (including relationships)	独立インデックス（関連を含む）
+CheckConstraints	检查约束（CHECK）	Check constraints	チェック制約（CHECK）
+ColumnDescriptions	字段描述	Column descriptions	列の説明
+Triggers	触发器	Triggers	トリガー
+Format2	格式	Format	書式
+OmitDboByDefaultAndRetainOtherSchemasWithGODescr	默认省略 dbo，其他架构名始终保留。使用 GO 时，未指定架构的表和字段按 PowerDesigner 格式用 @CurrentUser 写入描述。	Omit dbo by default and retain other schemas. With GO, descriptions for unqualified tables and columns use @CurrentUser in PowerDesigner format.	既定で dbo を省略し、他のスキーマ名は保持します。GO 使用時はスキーマ未指定のテーブルと列の説明に PowerDesigner 形式で @CurrentUser を使用します。
+LowercaseDDLKeywordsAndBuiltInTypes	小写建表关键字和内置类型	Lowercase DDL keywords and built-in types	テーブル作成のキーワードと組み込み型を小文字にする
+AlignNamesTypesAndNullability	对齐字段名、类型和可空性	Align names, types and nullability	列名、型、NULL 許可を揃える
+ShowTableAndIndexHeadings	显示表和索引分段标题	Show table and index headings	テーブルとインデックスの見出しを表示
+SeparateBatchesWithGOSSMSSqlcmd	使用 GO 分批（SSMS / sqlcmd）	Separate batches with GO (SSMS / sqlcmd)	GO でバッチを区切る（SSMS / sqlcmd）
+EncloseIdentifiersInBrackets	所有标识符使用方括号	Enclose identifiers in brackets	識別子を角かっこで囲む
+ExcludingATableAlsoExcludesItsIndexesReferencesA	取消表时，一并排除依赖该表的索引、引用和触发器。	Excluding a table also excludes its indexes, references and triggers.	テーブルを除外すると、依存するインデックス、参照、トリガーも除外されます。
+Preview	预览	Preview	プレビュー
+ModelyxDesktopUpdate	Modelyx  /  桌面更新	Modelyx  /  Desktop update	Modelyx  /  デスクトップ版の更新
+GitHubReleases	GitHub 发布页	GitHub releases	GitHub リリース
+Close	关闭	Close	閉じる
+OpenFolder	打开目录	Open folder	フォルダーを開く
+PrintPreview2	打印预览	Print preview	印刷プレビュー
+PageSetup	页面设置	Page setup	ページ設定
+Landscape	横向	Landscape	横向き
+PaperWidthMm	纸张宽度 (mm)	Paper width (mm)	用紙の幅 (mm)
+PaperWidth	纸张宽度	Paper width	用紙の幅
+PaperHeightMm	纸张高度 (mm)	Paper height (mm)	用紙の高さ (mm)
+PaperHeight	纸张高度	Paper height	用紙の高さ
+LeftMarginMm	左边距 (mm)	Left margin (mm)	左余白 (mm)
+LeftMargin	左边距	Left margin	左余白
+RightMarginMm	右边距 (mm)	Right margin (mm)	右余白 (mm)
+RightMargin	右边距	Right margin	右余白
+TopMarginMm	上边距 (mm)	Top margin (mm)	上余白 (mm)
+TopMargin	上边距	Top margin	上余白
+BottomMarginMm	下边距 (mm)	Bottom margin (mm)	下余白 (mm)
+BottomMargin	下边距	Bottom margin	下余白
+ShowPageBreaksOnCanvas	在画布显示分页线	Show page breaks on canvas	キャンバスに改ページ線を表示
+SavePageSetup	保存页面设置	Save page setup	ページ設定を保存
+PrintOptions	打印选项	Print options	印刷オプション
+PrintRange	打印范围	Print range	印刷範囲
+AllPages	全部页	All pages	すべてのページ
+PageRange	页码范围	Page range	ページ範囲
+SelectPages	手动选页	Select pages	ページを選択
+From	起始页	From	開始ページ
+To	结束页	To	終了ページ
+SelectedSymbolsOnly	仅选中符号	Selected symbols only	選択したシンボルのみ
+Scale2	打印比例 (%)	Scale (%)	倍率 (%)
+PrintScale	打印比例	Print scale	印刷倍率
+FitToPages	适配页数	Fit to pages	ページ数に合わせる
+MaxColumns	最大列数	Max columns	最大列数
+MaxRows	最大行数	Max rows	最大行数
+CenterOnPage	页内居中	Center on page	ページ中央に配置
+Monochrome	黑白	Monochrome	白黒
+Border	边框	Border	枠線
+CropMarks	裁切角线	Crop marks	トンボ
+PreviousPage	上一页	Previous page	前のページ
+NextPage	下一页	Next page	次のページ
+PageDetails	单页细节	Page details	ページの詳細
+ToggleCurrentPage	勾选或取消当前页	Toggle current page	現在のページの選択を切り替え
+HeaderAndFooter	页眉和页脚	Header and footer	ヘッダーとフッター
+Header	页眉	Header	ヘッダー
+Footer	页脚	Footer	フッター
+PageNumberFormat	页码格式	Page number format	ページ番号の書式
+InsertHeaderOrFooterVariable	插入页眉或页脚变量	Insert header or footer variable	ヘッダーまたはフッターの変数を挿入
+Date	日期	Date	日付
+Time	时间	Time	時刻
+CurrentPage	当前页	Current page	現在のページ
+LastPage	末页	Last page	最終ページ
+Diagram	图纸	Diagram	ダイアグラム
+FileLocation	文件位置	File location	ファイルの場所
+Model2	模型	Model	モデル
+Package	包	Package	パッケージ
+ModelType	模型类型	Model type	モデルの種類
+ApplicationName	应用名	Application name	アプリ名
+InsertPageNumberVariable	插入页码格式变量	Insert page number variable	ページ番号の変数を挿入
+RowNumber	行号	Row number	行番号
+ColumnNumber	列号	Column number	列番号
+PageNumber	页号	Page number	ページ番号
+PrintPagePreview	打印页预览	Print page preview	印刷ページのプレビュー
+CancelExport	取消导出	Cancel export	エクスポートを中止
+ExportPDF	导出 PDF	Export PDF	PDF を出力
+GenerationSettings	生成设置	Generation settings	生成設定
+GenerateParentEntity	生成父实体	Generate parent entity	親エンティティを生成
+GenerateChildEntities	生成子实体	Generate child entities	子エンティティを生成
+InheritAllAttributes	继承全部属性	Inherit all attributes	すべての属性を継承
+InheritPrimaryIDOnly	仅继承主标识属性	Inherit primary ID only	主識別子の属性のみ継承
+SelectionsSyncWithEntityPropertiesAMixedSelectio	生成勾选与实体属性同步。子实体半选时保留各自的设置。	Selections sync with entity properties. A mixed selection preserves individual child settings.	選択はエンティティのプロパティと同期します。一部選択の場合、子ごとの設定を保持します。
+CardinalityPresets	快捷基数预设：	Cardinality presets	多重度のプリセット
+1NOneToMany	1 : N 一对多	1 : N One to many	1 : N 一対多
+11OneToOne	1 : 1 一对一	1 : 1 One to one	1 : 1 一対一
+MNManyToMany	M : N 多对多	M : N Many to many	M : N 多対多
+DependentIdentifying	设为依赖 / 标识	Dependent / identifying	依存 / 識別関連
+IdentifiersAndProperties	基础标识与配置属性	Identifiers and properties	識別情報とプロパティ
+ChooseAModelTypeAndProjectTemplate	选择模型类型与预置工程模板	Choose a model type and project template	モデルの種類とプロジェクトテンプレートを選択
+SearchModelTypesPDMCDMOOM	搜索模型类型 (PDM / CDM / OOM)...	Search model types (PDM / CDM / OOM)…	モデルの種類を検索 (PDM / CDM / OOM)…
+Categories	模型分类	Categories	モデル分類
+ModelName	模型名称	Model name	モデル名
+EnterAModelName	输入新模型名称...	Enter a model name…	新しいモデル名を入力…
+TargetDatabaseDBMS	目标数据库管理系统 (DBMS)	Target database (DBMS)	対象データベース (DBMS)
+ProjectTemplatesAndXemExtensions	预置工程模板与 .xem 扩展包	Project templates and .xem extensions	プロジェクトテンプレートと .xem 拡張
+CreateModel	创建模型	Create model	モデルを作成
+ChooseAProjectToOpen	选择要打开的工程	Choose a project to open	開くプロジェクトを選択
+OpenProject	打开工程	Open project	プロジェクトを開く
+DonTSave	不保存	Don't save	保存しない
+LogicalEntityDefinition	逻辑实体基础定义	Logical entity definition	論理エンティティの定義
+NoMatchingAttributes	无匹配属性	No matching attributes	一致する属性がありません
+ReuseAttribute	复用属性	Reuse attribute	属性を再利用
+Add	+ 新增	+ Add	+ 追加
+PrimaryIdentifierPK	主标识（主键）	Primary identifier (PK)	主識別子（主キー）
+IdentifiersAndKeys	主标识与键	Identifiers and keys	識別子とキー
+AddIdentifier	+ 新增标识符	+ Add identifier	+ 識別子を追加
+Primary	[主标识]	[Primary]	[主識別子]
+AddAttribute	加入属性	Add attribute	属性を追加
+RemoveAttribute	移除属性	Remove attribute	属性を除外
+ModelyxCrossPlatformDataModelingWorkbench	Modelyx · 跨平台数据建模工作台	Modelyx · Cross-platform data modeling workbench	Modelyx · クロスプラットフォーム データモデリング環境
+GenerationMode	生成目标方式	Generation mode	生成方法
+UseASeparateFileClearToSyncInThisDocument	使用独立模型文件（取消勾选将在当前文档内同步）	Use a separate file (clear to sync in this document)	別ファイルを使用（オフの場合は現在の文書内で同期）
+ReviewChangesAgainstTheOriginalApplySelectedChan	按原模型预览差异，勾选并应用后再保存。保留目标的数据库和图纸布局。	Review changes against the original, apply selected changes and save. The target database and layout are preserved.	元のモデルとの差分を確認し、選択した変更を適用して保存します。対象のデータベースと配置は保持されます。
+TargetModelName	目标模型名称	Target model name	生成先のモデル名
+EnterTheTargetModelName	输入新生成的模型名称...	Enter the target model name…	生成先のモデル名を入力…
+PhysicalModelPDMOptions	物理模型 (PDM) 转换选项	Physical model (PDM) options	物理モデル (PDM) の変換設定
+UsePhysicalTableAndInheritanceGenerationSettings	按实体的「生成物理表」和继承关系的「生成」设置转换。	Use physical table and inheritance generation settings.	エンティティの物理テーブル生成設定と継承の生成設定に従います。
+ManageColumnLibrary	管理字段库…	Manage column library…	列ライブラリを管理…
+FitDiagramAfterGenerationPreserveLayout	生成后适配当前图纸（保留源图布局）	Fit diagram after generation (preserve layout)	生成後に全体を表示（元の配置を保持）
+NewName	新名称	New name	新しい名前
+EnterANewNameAndPressEnter	输入新名称后按 Enter 确认...	Enter a new name and press Enter…	新しい名前を入力し Enter で確定…
+OrganizationSwimlane	组织泳道	Organization swimlane	組織スイムレーン
+Performer	执行角色	Performer	実行ロール
+LinkedDataObject	关联数据对象	Linked data object	関連データオブジェクト
+Number	编号	Number	番号
+AbstractClass	抽象类	Abstract class	抽象クラス
+Description	说明	Description	説明
+AttachedActivity	附着活动	Attached activity	接続先アクティビティ
+ThisEventIsSharedEditTheAttachedActivityOnItsEve	此事件由多个活动共用，可在对应事件流中修改附着活动。	This event is shared. Edit the attached activity on its event flow.	複数のアクティビティで共有中です。該当するイベントフローで接続先を変更できます。
+TargetObjectID	目标 ObjectID	Target ObjectID	対象 ObjectID
+Initiator	发起参与方	Initiator	開始側参加者
+Responder	响应参与方	Responder	応答側参加者
+ClassAttributes	类属性	Class attributes	クラス属性
+ClassOperations	类操作	Class operations	クラス操作
+PreconditionsAndPostconditions	前后置条件	Preconditions and postconditions	事前条件と事後条件
+Preconditions	前置条件	Preconditions	事前条件
+PreconditionsContainComplexFormattingAndAreReadO	前置条件包含复杂富文本，当前为只读状态。	Preconditions contain complex formatting and are read-only.	事前条件に複雑な書式が含まれるため読み取り専用です。
+Postconditions	后置条件	Postconditions	事後条件
+PostconditionsContainComplexFormattingAndAreRead	后置条件包含复杂富文本，当前为只读状态。	Postconditions contain complex formatting and are read-only.	事後条件に複雑な書式が含まれるため読み取り専用です。
+FileContents	文件内容	File contents	ファイル内容
+ExtendedAttributes	扩展属性	Extended attributes	拡張属性
+Add2	新增	Add	追加
+MoveUp2	上移	Move up	上へ
+MoveDown2	下移	Move down	下へ
+Visibility	可见性	Visibility	可視性
+Static	静态	Static	静的
+Abstract	抽象	Abstract	抽象
+GlobalSearchAndCommandsCtrlK	全局速搜与命令面板 (Ctrl+K)	Global search and commands (Ctrl+K)	全体検索とコマンド (Ctrl+K)
+CloseEsc	关闭 (Esc)	Close (Esc)	閉じる (Esc)
+SearchTablesColumnsDiagramsThemesOrCommands	输入物理表名、字段列、图纸、主题（Classic/Dark/Light）或工程命令...	Search tables, columns, diagrams, themes or commands…	テーブル、列、ダイアグラム、テーマ、コマンドを検索…
+Run	执行	Run	実行
+SelectEnterRunOrGoToDoubleClickLocateEscClose	↑ / ↓ 选择结果 · Enter 执行或跳转 · 双击直接定位 · Esc 退出	↑ / ↓ Select · Enter Run or go to · Double-click Locate · Esc Close	↑ / ↓ 選択 · Enter 実行または移動 · ダブルクリックで表示 · Esc 閉じる
+StandardDataType	标准数据类型	Standard data type	標準データ型
+CustomTypeName	自定义类型名称	Custom type name	カスタム型名
+ScaleOptional	小数位（可空）	Scale (optional)	小数桁数（任意）
+AdminSubscriptions	后台管理  /  订阅管理	Admin  /  Subscriptions	管理  /  サブスクリプション
+ModelyxCloudTeamPlans	Modelyx 云团队套餐	Modelyx Cloud team plans	Modelyx クラウドチームプラン
+BackToMyTeams	返回我的团队	Back to my teams	マイチームに戻る
+PricedPerTeamAdminsOccupyASeatCloudStorageInclud	按团队计价，管理员占一个席位。云空间包含工程和版本历史，可另行扩容。	Priced per team. Admins occupy a seat. Cloud storage includes projects and version history and can be expanded.	チーム単位の料金です。管理者も 1 席を使用します。プロジェクトと履歴を含むクラウド容量は追加できます。
+Monthly	每月	Monthly	月払い
+Yearly	每年	Yearly	年払い
+SelfHostedCustomersProvideStorageExistingSeatsAn	自部署由客户提供存储。已有订阅的席位和容量以本期授权为准。	Self-hosted customers provide storage. Existing seats and storage follow the current license.	セルフホストのストレージはお客様が用意します。既存契約の席数と容量は当期のライセンスに従います。
+RefreshPrices	刷新报价	Refresh prices	料金を更新
+CurrencyCode	货币代码	Currency code	通貨コード
+EGCNY	如 CNY	e.g. CNY	例 CNY
+FullMonthlyOrYearlyPricePerTeam	每个团队的整月或整年价格	Full monthly or yearly price per team	チームあたりの月額または年額
+Seats	人数	Seats	人数
+StorageTB	空间 (TB)	Storage (TB)	容量 (TB)
+Monthly2	月价	Monthly	月額
+PromoMo	月优惠价	Promo/mo	月額割引後
+Yearly2	年价	Yearly	年額
+PromoYr	年优惠价	Promo/yr	年額割引後
+StorageTB2	空间 TB	Storage TB	容量 TB
+Unavailable	未开放	Unavailable	未提供
+None	无	None	なし
+LeaveTheRegularPriceBlankToDisableAPeriodDiscoun	原价留空时该周期不开放。优惠价需低于原价，清空优惠价即可恢复原价。	Leave the regular price blank to disable a period. Discounts must be lower. Clear the discount to restore the regular price.	通常価格を空欄にするとその期間は無効です。割引価格は通常価格未満に設定し、元に戻すには空欄にします。
+NewPricesTakeEffectImmediatelyCurrentLicensesSta	发布后新报价立即生效，已签发的本期授权保持不变。	New prices take effect immediately. Current licenses stay unchanged.	公開後すぐに新料金が適用されます。発行済みの当期ライセンスは変わりません。
+PublishPlans	发布套餐	Publish plans	プランを公開
+DiscardAndReload	放弃修改并重新加载	Discard and reload	変更を破棄して再読み込み
+AppendRow2	追加行	Append row	行を追加
+DeleteRow	删除行	Delete row	行を削除
+SelectTableColumns	选择表中的列	Select table columns	テーブルの列を選択
+AddColumn	添加列	Add column	列を追加
+Descending	降序	Descending	降順
+RemoveColumn	移除列	Remove column	列を除外
+PhysicalTableMetadata	物理表基础元数据	Physical table metadata	物理テーブルの基本情報
+Owner2	所有者	Owner	所有者
+Columns2	列字段	Columns	列
+ReuseDefinition	复用定义	Reuse definition	定義を再利用
+KeepIndependent	保持独立	Keep independent	独立したままにする
+CreateKey	创建键	Create key	キーを作成
+CreateIndex	创建索引	Create index	インデックスを作成
+ColumnName	列名称	Column name	列名
+PhysicalDataType	物理数据类型	Physical data type	物理データ型
+PrimaryKey	主键	Primary key	主キー
+PPrimaryKeyColumn	P · 主键列	P · Primary key column	P · 主キー列
+DragToReorderColumns	拖动调整字段顺序	Drag to reorder columns	ドラッグして列を並べ替え
+KeyConstraints	键约束	Key constraints	キー制約
+PhysicalIndexes	物理索引	Physical indexes	物理インデックス
+AddTrigger	+ 新增触发器	+ Add trigger	+ トリガーを追加
+DeleteTrigger	删除触发器	Delete trigger	トリガーを削除
+TriggerName	触发器名称	Trigger name	トリガー名
+TriggerSQLBody	触发器 SQL 正文	Trigger SQL body	トリガーの SQL 本文
+PhysicalOptions	物理选项	Physical options	物理オプション
+ModelPackage	所属模型包	Model package	所属パッケージ
+EGSalesOrders	如 核心交易/订单域	e.g. Sales/Orders	例 販売/注文
+Tablespace	物理表空间	Tablespace	表領域
+EGTSDATA01	如 TS_DATA_01	e.g. TS_DATA_01	例 TS_DATA_01
+PartitionClause	分区子句	Partition clause	パーティション句
+EGPARTITIONBYRANGECreatedAt	如 PARTITION BY RANGE (CreatedAt)	e.g. PARTITION BY RANGE (CreatedAt)	例 PARTITION BY RANGE (CreatedAt)
+TableChecksCHECK	表级检查约束 (CHECK)	Table checks (CHECK)	テーブルのチェック制約 (CHECK)
+AddCheck	+ 新增检查约束	+ Add check	+ チェック制約を追加
+DeleteSelected	删除选中	Delete selected	選択項目を削除
+ConstraintNameCK	约束名 CK_...	Constraint name CK_…	制約名 CK_…
+ExpressionEGAmount0	检查表达式，如 Amount >= 0	Expression, e.g. Amount >= 0	検査式（例 Amount >= 0）
+SQLPreview	SQL 预览	SQL preview	SQL プレビュー
+RefreshTableDDL	刷新单表 DDL 预览	Refresh table DDL	テーブル DDL を更新
+ExportSQL	导出 SQL…	Export SQL…	SQL を出力…
+HTTPSURLOfModelyxCloudOrASelfHostedTeamService	Modelyx 云或自建团队服务的 HTTPS 地址	HTTPS URL of Modelyx Cloud or a self-hosted team service	Modelyx クラウドまたは自社チームサービスの HTTPS アドレス
+TeamServiceURL	团队服务地址	Team service URL	チームサービス URL
+CloudWorkspace	云工作区	Cloud workspace	クラウドワークスペース
+EnterWorkspace	进入工作区	Enter workspace	ワークスペースへ
+ModelyxAccount	Modelyx 账号	Modelyx account	Modelyx アカウント
+ExistingWorkspace	原有工作区	Existing workspace	既存のワークスペース
+SwitchServiceOrTeam	切换服务或团队	Switch service or team	サービスまたはチームを切り替え
+SignInOrCreateAModelyxAccount	登录或注册 Modelyx 账号	Sign in or create a Modelyx account	Modelyx にログインまたは登録
+RegistrationIsFreeSignInToAcceptInvitationsATeam	注册无需订阅。登录后可接受邀请，开通团队订阅后可创建团队。	Registration is free. Sign in to accept invitations. A team subscription is required to create teams.	登録に契約は不要です。ログイン後に招待を承認できます。チームの作成には契約が必要です。
+Username240Characters	账号（2–40 个字符）	Username (2–40 characters)	アカウント名（2～40 文字）
+PasswordAtLeast10CharactersToRegister	密码（注册时至少 10 个字符）	Password (at least 10 characters to register)	パスワード（登録時は 10 文字以上）
+AccountPassword	账号密码	Account password	アカウントのパスワード
+SignIn	登录账号	Sign in	ログイン
+Register	注册账号	Register	新規登録
+MyTeams	我的团队	My teams	マイチーム
+PlansAndPricing	套餐与价格	Plans and pricing	プランと料金
+Admin	后台管理	Admin	管理
+RefreshSubscription	刷新订阅	Refresh subscription	契約情報を更新
+SignOut	退出账号	Sign out	ログアウト
+YouHaveNoActiveTeams	暂未加入任何有效团队	You have no active teams	有効なチームに参加していません
+EnterTeam	进入团队	Enter team	チームへ
+SingleUseInviteCode	一次性邀请码	Single-use invite code	ワンタイム招待コード
+TeamInviteCode	团队邀请码	Team invite code	チーム招待コード
+AcceptInvitation	接受邀请	Accept invitation	招待を承認
+MyTeamSubscriptions	我的团队订阅	My team subscriptions	チームの契約
+NewTeamName	新团队名称	New team name	新しいチーム名
+CreateTeam	创建团队	Create team	チームを作成
+CreateYourTeamAndItsFirstAdministratorToGetStart	首次使用时，创建团队及首任管理员账号。	Create your team and its first administrator to get started.	初回はチームと最初の管理者アカウントを作成します。
+TeamName	团队名称	Team name	チーム名
+AdministratorAccount	管理员账号	Administrator account	管理者アカウント
+SetPasswordAtLeast10Characters	设置密码（至少 10 个字符）	Set password (at least 10 characters)	パスワードを設定（10 文字以上）
+SetAdminPassword	设置管理员密码	Set admin password	管理者パスワードを設定
+ServerSetupCode	服务端初始化码	Server setup code	サーバー初期化コード
+InitializeTeam	初始化团队	Initialize team	チームを初期化
+TeamAccount	团队账号	Team account	チームアカウント
+Password	密码	Password	パスワード
+TeamPassword	团队密码	Team password	チームパスワード
+SignIn2	登录	Sign in	ログイン
+JoinWithAnInviteCode	使用邀请码加入	Join with an invite code	招待コードで参加
+JoinTeam	加入团队	Join team	チームに参加
+BackToSignIn	返回登录	Back to sign in	ログインに戻る
+SignOut2	退出登录	Sign out	ログアウト
+TeamMembersCanOpenThisVersionOnceSubmitted	提交后，团队成员可以打开这个版本。	Team members can open this version once submitted.	送信後、チームメンバーがこのバージョンを開けます。
+TeamPathOptionalEGSalesModelsOrdersMdlJson	团队目录位置（可选，例如 销售/模型/订单.mdl.json）	Team path (optional, e.g. Sales/Models/Orders.mdl.json)	チーム内のパス（任意、例 販売/モデル/注文.mdl.json）
+TeamFilePath	团队文件路径	Team file path	チームのファイルパス
+EnterACommitMessage	填写提交说明	Enter a commit message	コミットメッセージを入力
+CommitMessage	提交说明	Commit message	コミットメッセージ
+CommitVersion	提交版本	Commit version	バージョンをコミット
+SubmitForReview	送审	Submit for review	レビューを依頼
+BackToSharedModels	返回共享模型	Back to shared models	共有モデルに戻る
+NewSharedModel	新建共享模型	New shared model	共有モデルを作成
+CommitCurrentModel2	提交当前模型	Commit current model	現在のモデルをコミット
+ImportProjectFolder	导入工程目录	Import project folder	プロジェクトフォルダーを読み込む
+Refresh	刷新	Refresh	更新
+ImportTheseModelsIntoTheCurrentTeamPreservingFol	将以下模型导入当前团队，保留目录和工程引用	Import these models into the current team, preserving folders and project references	フォルダーとプロジェクト参照を保持して現在のチームに以下のモデルを読み込みます
+FilesToImport	待导入的文件	Files to import	読み込むファイル
+ConfirmImport	确认导入	Confirm import	読み込みを確定
+SharedModels	共享模型	Shared models	共有モデル
+SharedProjectFolder	共享工程目录	Shared project folder	共有プロジェクトフォルダー
+OpenLatestVersion	打开最新版本	Open latest version	最新版を開く
+ViewHistory	查看版本历史	View history	履歴を表示
+VersionHistory	版本历史	Version history	バージョン履歴
+OpenReadOnly	只读打开	Open read-only	読み取り専用で開く
+RestoreAsNewVersion	恢复为新版本	Restore as new version	新しいバージョンとして復元
+ViewReviews	查看送审	View reviews	レビューを表示
+ApproveRelease	批准发布	Approve release	公開を承認
+Reject	拒绝	Reject	却下
+TeamMembers	团队成员	Team members	チームメンバー
+TeamMemberList	团队成员列表	Team member list	チームメンバー一覧
+Administrator	管理员	Administrator	管理者
+SetMemberPermissionsFileOverridesFolder	对选中成员设置文件权限（文件优先于目录）	Set member permissions (file overrides folder)	選択メンバーの権限を設定（ファイル優先）
+ApplyToTheParentFolderAndItsSubfoldersInstead	改为设置此文件所在目录及子目录	Apply to the parent folder and its subfolders instead	親フォルダーとそのサブフォルダーに適用
+Hidden	不可见	Hidden	非表示
+ReadOnly	只读	Read-only	読み取り専用
+ReviewRequired	须送审	Review required	レビュー必須
+CanCommit	可提交	Can commit	コミット可能
+RestoreInheritance	恢复继承	Restore inheritance	継承に戻す
+RemoveMember	移除选中成员	Remove member	選択メンバーを削除
+GenerateInviteCode	生成邀请码	Generate invite code	招待コードを生成
+CopyTheInviteCodeForMembers	复制生成的邀请码给成员	Copy the invite code for members	招待コードをコピーして共有
+GeneratedInviteCode	生成的邀请码	Generated invite code	生成された招待コード
+SelectAThemeToPreviewItChangeItLaterInSettingsAp	选择主题即可预览。以后可以在「设置 → 外观与语言」中更改。	Select a theme to preview it. Change it later in Settings → Appearance & Language.	テーマを選択してプレビューします。後で「設定 → 外観と言語」から変更できます。
+WorkbenchTheme	工作台主题	Workbench theme	テーマ
+AIMCPServer	AI · MCP 服务	AI · MCP server	AI · MCP サーバー
+ClosePanel	关闭面板	Close panel	パネルを閉じる
+AfterUpdatingAndRestartingReEnableTheServerAndRe	更新重启后，请重新启用服务并在 AI 客户端重新连接。程序路径未变时，无需重新配置。	After updating and restarting, re-enable the server and reconnect your AI client. No reconfiguration is needed if the app path is unchanged.	更新後の再起動時にサーバーを再度有効にし、AI クライアントを再接続してください。アプリのパスが同じなら再設定は不要です。
+OnlyTheCurrentLocalUserCanConnectLocalAICanReadA	仅本机当前用户可连接。启用后，本机 AI 可以读取授权目录和本窗口所有打开的本地模型，包括未保存的内容。请先关闭敏感文件。	Only the current local user can connect. Local AI can read authorized folders and all local models open in this window, including unsaved edits. Close sensitive files first.	接続はこの端末の現在のユーザーに限られます。有効にするとローカル AI は許可したフォルダーとこのウィンドウの全ローカルモデル（未保存の変更を含む）を読み取れます。機密ファイルは先に閉じてください。
+SelectModelFolder	选择模型目录…	Select model folder…	モデルフォルダーを選択…
+AllowModelEditsWorkbenchCommandsAndSavingNewFile	允许编辑模型、执行工作台命令及在授权目录另存新文件	Allow model edits, workbench commands and saving new files in authorized folders	モデル編集、コマンド実行、許可済みフォルダーへの別名保存を許可
+AllowAccessToTheSignedInTeamIncludingCommitsAndA	允许访问已登录团队，编辑开启时可提交及执行有权限的管理操作	Allow access to the signed-in team, including commits and authorized admin actions when editing is enabled	ログイン中のチームへのアクセスを許可（編集有効時はコミットと権限内の管理操作を含む）
+EnableMCP	启用 MCP	Enable MCP	MCP を有効化
+StopAndDisconnect	停止服务并断开连接	Stop and disconnect	停止して切断
+ConfigureAIClient	配置 AI 客户端	Configure AI client	AI クライアントを設定
+CopySetupPrompt	复制安装提示词	Copy setup prompt	設定プロンプトをコピー
+Welcome	欢迎使用 Modelyx	Welcome to Modelyx	Modelyx へようこそ
+AppearanceSettings	设置 · 外观与语言	Appearance and Language	外観と言語
+GetStarted	开始使用	Get started	始める
+FinishSettings	完成	Done	完了
+InterfaceLanguage	界面语言 / Language	Language	表示言語 / Language
+ClassicCad	经典精密 CAD	Classic CAD	クラシック CAD
+ClassicCadDescription	经典工程制图风：精密主次网格、冷钢蓝灰骨架与 2px 锐利实体卡片。	Fine grid, steel blue frames and crisp entity cards.	精密なグリッド、ブルーグレーの枠とシャープなカード。
+DaylightPro	现代浅色 Pro	Daylight Pro	ライト Pro
+DaylightProDescription	Ant Design 现代浅色工程风：清爽点阵画布、纯白轻阴影卡片与科技蓝强调色。	Dotted canvas, white cards with subtle shadows and blue accents.	ドットのキャンバス、薄い影の白いカードと青のアクセント。
+DarkIde	深空暗夜 IDE	Dark IDE	ダーク IDE
+DarkIdeDescription	低眩光深空研发 IDE 风格：深炭画布、石墨侧栏、电光蓝焦点强调与护眼暗夜表卡片。	Low-glare charcoal canvas, graphite panels and vivid blue highlights.	まぶしさを抑えた濃灰色のキャンバスと鮮やかな青の強調表示。
+HighContrast	高对比度	High contrast	ハイコントラスト
+HighContrastDescription	极致清晰高对比度主题：纯黑底色、高可见度白边与金青双色焦点提示。	Black background, white borders and gold and cyan highlights.	黒の背景、白の枠線、金色とシアンの強調表示。
+ThemeStatus	主题: {0}	Theme: {0}	テーマ: {0}
+ZoomStatus	缩放 {0}	Zoom {0}	ズーム {0}
+Ready	就绪	Ready	準備完了
+DiagnosticCounts	{0} 错误 / {1} 警告 / {2} 总计	Errors {0} / Warnings {1} / Total {2}	エラー {0} / 警告 {1} / 合計 {2}
+SequencesCount	已登记物理序列数：{0}（自动输出 CREATE SEQUENCE）	Sequences: {0} (CREATE SEQUENCE included)	登録済みシーケンス数 {0}（CREATE SEQUENCE を出力）
+AuditFieldCount	生成审计字段（{0}）	Generate audit columns ({0})	監査列を生成（{0}）
+PricingRevision	报价版本 {0}	Price list {0}	料金表バージョン {0}
+TeamSeats	{0} 人团队	Team of {0}	{0} 人チーム
+CloudSpace	{0} TB 云空间	{0} TB cloud storage	クラウド容量 {0} TB
+CrowFoot	连线：乌鸦脚	Crow’s foot	鳥の足
+Arrows	连线：箭头	Arrows	矢印
+TreeRoot	工作区	Workspace	ワークスペース
+ModelCount	{0} 模型	Models: {0}	モデル {0}
+ObjectCount	{0} 图元	Symbols: {0}	シンボル {0}
+ColumnCount	{0} 列	Columns: {0}	列 {0}
+AttributeCount	{0} 属性	Attributes: {0}	属性 {0}
+DiagramGroup	可视化图纸	Diagrams	ダイアグラム
+TableGroup	PDM 物理表	PDM tables	PDM テーブル
+ForeignKeyGroup	外键引用	Foreign keys	外部キー参照
+DomainGroup	数据域	Domains	ドメイン
+SequenceGroup	数据库序列	Database sequences	データベースシーケンス
+ConceptGroup	CDM 概念实体	CDM entities	CDM エンティティ
+LogicalGroup	LDM 逻辑实体	LDM entities	LDM エンティティ
+ProcessGroup	BPM 业务流程	BPM processes	BPM ビジネスプロセス
+ObjectGroup	OOM 面向对象	OOM classifiers	OOM 分類子
+SchemaGroup	XSM XML 模式	XSM schemas	XSM スキーマ
+EnterpriseGroup	EAM 企业架构	EAM architecture	EAM アーキテクチャ
+RequirementGroup	RQM 需求矩阵	RQM requirements	RQM 要件マトリックス
+ViewGroup	数据库视图	Database views	データベースビュー
+ProcedureGroup	存储过程	Stored procedures	ストアドプロシージャ
+MovementGroup	DMM 数据移动	DMM data movement	DMM データ移動
+RelationGroup	模型关系	Relationships	モデルの関連
+CdmRelation	CDM 关系	CDM relationship	CDM 関連
+Undrawn	未上图	Not on diagram	図に未配置
+DataItemsGroup	Data Items	Data Items	データ項目
+InheritanceGroup	Inheritances	Inheritances	継承
+TargetGroup	Target Models	Target Models	対象モデル
+AllModels	全部模型	All models	全モデル
+DataModels	数据模型	Data models	データモデル
+ProcessModels	流程与需求	Process & reqs	プロセスと要件
+UmlModels	UML 与架构	UML & design	UML と設計
+NewModelTitle	新建模型	New model	新規モデル
+PhysicalType	物理数据模型	Physical data model	物理データモデル
+PhysicalHint	面向目标 DBMS 表、外键、索引与 DDL	Tables, keys, indexes and DDL	テーブル、外部キー、インデックス、DDL
+ConceptualType	概念数据模型	Conceptual data model	概念データモデル
+ConceptualHint	业务实体、共享数据项与关系抽象	Entities, data items and relationships	エンティティ、共通データ項目、関連
+LogicalType	逻辑数据模型	Logical data model	論理データモデル
+LogicalHint	独立于数据库的规范化逻辑实体	DBMS-independent entities	DBMS に依存しない論理エンティティ
+ProcessType	业务流程模型	Business process model	ビジネスプロセスモデル
+ProcessHint	组织泳道、流程活动、网关与 BPMN	Swimlanes, activities and BPMN	スイムレーン、アクティビティ、BPMN
+ObjectType	面向对象模型	Object-oriented model	オブジェクト指向モデル
+ObjectHint	UML 类图、用例、时序与代码生成	UML diagrams and code generation	UML 図とコード生成
+ProjectType	项目	Project	プロジェクト
+ProjectHint	多模型协同与跨模型依赖矩阵	Cross-model dependencies	複数モデルの連携と依存関係
+RequirementsType	需求模型	Requirements model	要件モデル
+RequirementsHint	层级需求文档与设计对象追溯矩阵	Requirements and traceability	階層要件とトレーサビリティ
+SchemaType	XML 模式模型	XML schema model	XML スキーマモデル
+SchemaHint	W3C XSD 元素、复杂类型与报文结构	XSD elements and complex types	XSD 要素、複合型とメッセージ構造
+ArchitectureType	企业架构模型	Enterprise architecture	エンタープライズアーキテクチャ
+ArchitectureHint	业务/应用/技术/基础架构分层蓝图	Business, applications and IT layers	業務、アプリ、技術、インフラの設計
+MovementType	数据移动模型	Data movement model	データ移動モデル
+MovementHint	数据仓库 ETL 源、转换与目标流向	ETL sources, transforms and targets	ETL ソース、変換、出力先
+BlankTemplate	空白模型 (Blank)	Blank model	空のモデル
+BlankHint	仅创建一张空白图纸，不预置默认域或扩展。	One empty diagram without domains or extensions.	ドメインや拡張を含まない空の図を 1 枚作成します。
+AuditTemplate	企业审计标准模板（含通用域）	Enterprise audit (common domains)	企業監査（共通ドメイン付き）
+AuditHint	预置企业主键、时间戳与审计人标准数据域，便于统一建表规范。	Standard domains for keys, timestamps and auditors.	主キー、タイムスタンプ、監査担当者の標準ドメインを含みます。
+GovernanceTemplate	数据治理扩展模板（预加载 .xem）	Data governance (.xem)	データガバナンス拡張 (.xem)
+GovernanceHint	预加载数据敏感度分级、PII 合规与主数据归属元模型扩展（.xem）。	Includes sensitivity, PII compliance and master data ownership extensions.	機密度、PII コンプライアンス、マスターデータ所有者の拡張を読み込みます。
+PreviewDiff	预览差异	Preview changes	差分を確認
+RunGeneration	开始生成	Generate	生成
+GeneratePhysicalTitle	生成物理数据模型 (Generate PDM · Ctrl+Shift+P)	Generate PDM (Ctrl+Shift+P)	物理データモデルを生成 (Ctrl+Shift+P)
+GenerateLogicalTitle	生成逻辑数据模型 (Generate LDM · Ctrl+Shift+L)	Generate LDM (Ctrl+Shift+L)	論理データモデルを生成 (Ctrl+Shift+L)
+GenerateObjectTitle	生成面向对象模型 (Generate OOM · Ctrl+Shift+O)	Generate OOM (Ctrl+Shift+O)	オブジェクト指向モデルを生成 (Ctrl+Shift+O)
+RenameModel	重命名模型	Rename model	モデル名の変更
+RenameDiagram	重命名图纸	Rename diagram	ダイアグラム名の変更
+RenameTable	重命名物理表	Rename table	テーブル名の変更
+RenamePackage	重命名物理包	Rename package	パッケージ名の変更
+RenameFolder	重命名工作区目录	Rename workspace folder	ワークスペースフォルダー名の変更
+RenameConcept	重命名概念实体	Rename conceptual entity	概念エンティティ名の変更
+RenameLogical	重命名逻辑实体	Rename logical entity	論理エンティティ名の変更
+ToolZoomToArea	框选缩放	Zoom to area	範囲拡大
+ToolZoomToAreaHint0	拖拽框选区域快速放大画布	Drag a rectangle to zoom into an area	範囲をドラッグして拡大
+ToolArea	架构分区	Area	領域
+ToolAreaHint1	在画布上放置分组分区框 (Area)	Place an area to group objects	グループ化する領域を配置
+ToolSelect	指针选择	Select	選択
+ToolSelectHint2	选择、框选、拖拽与缩放图元 (Esc 返回)	Select, drag or resize symbols (Esc)	シンボルを選択、移動、サイズ変更 (Esc)
+ToolPan	抓手平移	Pan	移動
+ToolPanHint3	拖拽平移画布视口 (或按住空格/中键)	Drag to pan (Space or middle mouse button)	ドラッグで移動（スペースまたはマウス中央ボタン）
+ToolZoomIn	放大	Zoom in	拡大
+ToolZoomInHint4	点击画布逐步放大视图	Click to zoom in	クリックして拡大
+ToolZoomOut	缩小	Zoom out	縮小
+ToolZoomOutHint5	点击画布逐步缩小视图	Click to zoom out	クリックして縮小
+ToolProperties	属性探针	Properties	プロパティ
+ToolPropertiesHint6	点击图元立即打开并聚焦右侧属性面板	Click a symbol to open its properties	シンボルをクリックしてプロパティを開く
+ToolDelete	剪刀删除	Delete	削除
+ToolDeleteHint7	点击任意图元、批注或连线直接移除	Click to remove a symbol, note or link	シンボル、メモ、リンクをクリックして削除
+ToolFileObject	文件对象	File object	ファイル
+ToolFileObjectHint8	放置外部规范或文档附件符号 (File Object)	Add an external document	外部文書を追加
+ToolNote	注释便签	Note	メモ
+ToolNoteHint9	点击画布放置黄色便签注释 (Note)	Click to add a sticky note	クリックして付箋を追加
+ToolNoteLink	批注连线	Note link	メモリンク
+ToolNoteLinkHint10	拖拽连接便签与表、节点或关系连线 (Note Link)	Drag from a note to a table, node or link	メモからテーブル、ノード、リンクにドラッグ
+ToolTitleBlock	标题块	Title block	表題欄
+ToolTitleBlockHint11	放置图纸元数据标题块 (Title)	Place a title block with diagram metadata	図の情報を含む表題欄を配置
+ToolText	自由文本	Text	テキスト
+ToolTextHint12	放置自由文字说明 (Text)	Text	テキスト
+ToolLineHint13	放置自由矢量直线 (Line)	Line	直線
+ToolArc	弧线	Arc	円弧
+ToolArcHint14	放置自由矢量弧线 (Arc)	Arc	円弧
+ToolRectangle	矩形	Rectangle	長方形
+ToolRectangleHint15	放置自由矢量矩形 (Rectangle)	Rectangle	長方形
+ToolEllipse	椭圆	Ellipse	楕円
+ToolEllipseHint16	放置自由矢量椭圆 (Ellipse)	Ellipse	楕円
+ToolRoundedRectangle	圆角矩形	Rounded rectangle	角丸長方形
+ToolRoundedRectangleHint17	放置自由矢量圆角矩形 (Rounded Rectangle)	Rounded rectangle	角丸長方形
+ToolPolyline	多段折线	Polyline	折れ線
+ToolPolylineHint18	放置自由矢量折线 (Polyline)	Polyline	折れ線
+ToolAuditTable	标准审计表	Audit table	監査テーブル
+ToolAuditTableHint19	一键放置带 Id/BizCode/CreatedAt/UpdatedAt/IsDeleted 的企业审计表	Add a table with standard audit columns	標準監査列を含むテーブルを追加
+ToolSubsystemPackage	子系统包框	Subsystem package	サブシステムパッケージ
+ToolSubsystemPackageHint20	放置标准包/主题域容器框 (Package)	Subsystem package	サブシステムパッケージ
+ToolTitleFrame	标准图签框	Title frame	表題枠
+ToolTitleFrameHint21	放置图纸标准版本与日期图签框	Title frame	表題枠
+ToolPackage	包 (Package)	Package	パッケージ
+ToolPackageHint22	在画布放置概念主题包框	Package	パッケージ
+ToolEntity	概念实体	Entity	エンティティ
+ToolEntityHint23	点击画布放置 CDM 概念实体	Click to add a CDM entity	クリックして CDM エンティティを追加
+Tool1NRelationship	1:N 关系	1:N relationship	1 対多の関連
+Tool1NRelationshipHint24	从实体拖拽至另一实体建立 1:N 概念关系	Drag between entities to create a 1:N relationship	エンティティ間をドラッグして 1 対多の関連を作成
+ToolMNRelationship	M:N 多对多	M:N relationship	多対多の関連
+ToolMNRelationshipHint25	拖拽建立多对多概念关系（转 LDM 自动拆表）	Drag to create an M:N relationship (split in LDM)	ドラッグして多対多の関連を作成（LDM で分割）
+ToolInheritance	继承 (Inheritance)	Inheritance	継承
+ToolInheritanceHint26	从子实体拖拽至父实体建立继承；拖至已有 ISA 枢纽可追加多子类	Drag from child to parent or an existing ISA node	子から親または既存の ISA ノードへドラッグ
+ToolPackageHint27	在画布放置逻辑主题包框	Package	パッケージ
+ToolLogicalEntity	逻辑实体	Logical entity	論理エンティティ
+ToolLogicalEntityHint28	点击画布放置 LDM 逻辑实体	Click to add an LDM entity	クリックして LDM エンティティを追加
+ToolLogicalRelationship	逻辑关系	Logical relationship	論理関連
+ToolLogicalRelationshipHint29	从子实体拖拽至父实体建立逻辑外键关系	Drag from child to parent to create a logical foreign key	子から親へドラッグして論理外部キーを作成
+ToolInheritanceHint30	从子逻辑实体拖拽至父实体建立继承；拖至已有 ISA 枢纽可追加多子类	Drag from child to parent or an existing ISA node	子から親または既存の ISA ノードへドラッグ
+ToolSwimlaneHint31	点击画布新增横向组织泳道 (Swimlane)	Swimlane	スイムレーン
+ToolStartEvent	开始事件	Start event	開始イベント
+ToolStartEventHint32	放置 BPM 流程开始事件节点	Start event	開始イベント
+ToolActivity	流程活动	Activity	アクティビティ
+ToolActivityHint33	放置 BPM 标准业务流程节点	Activity	アクティビティ
+ToolSubprocess	复合子流程	Subprocess	サブプロセス
+ToolSubprocessHint34	放置双边框 BPM 复合子流程节点	Subprocess	サブプロセス
+ToolDecisionGateway	决策网关	Decision gateway	分岐ゲートウェイ
+ToolDecisionGatewayHint35	放置菱形条件分支决策网关	Decision gateway	分岐ゲートウェイ
+ToolParallelGateway	并行网关	Parallel gateway	並列ゲートウェイ
+ToolParallelGatewayHint36	放置加号菱形并行同步网关	Parallel gateway	並列ゲートウェイ
+ToolDataResource	数据资源	Data resource	データリソース
+ToolDataResourceHint37	放置圆柱形业务数据资源存储	Data resource	データリソース
+ToolEndEvent	结束事件	End event	終了イベント
+ToolEndEventHint38	放置双圆红框流程结束节点	End event	終了イベント
+ToolControlFlow	控制流	Control flow	制御フロー
+ToolControlFlowHint39	从一个流程节点拖拽至下一个节点创建控制流	Control flow	制御フロー
+ToolResourceFlow	资源流	Resource flow	リソースフロー
+ToolResourceFlowHint40	拖拽创建虚线数据读写资源流	Resource flow	リソースフロー
+ToolDataObject	数据对象	Data object	データオブジェクト
+ToolDataObjectHint41	点击图纸放置数据对象	Data object	データオブジェクト
+ToolFileObjectHint42	放置文件对象，在属性中编辑内嵌文本	File object	ファイル
+ToolExtendedObject	扩展对象	Extended object	拡張オブジェクト
+ToolExtendedObjectHint43	放置带构造型的扩展对象	Extended object	拡張オブジェクト
+ToolExtendedDependency	扩展依赖	Extended dependency	拡張依存関係
+ToolExtendedDependencyHint44	从文件、扩展对象或活动拖至其依赖对象	Extended dependency	拡張依存関係
+ToolMessageFormat	消息格式	Message format	メッセージ形式
+ToolMessageFormatHint45	点击图纸放置消息格式	Message format	メッセージ形式
+ToolParticipant	参与者	Participant	参加者
+ToolParticipantHint46	点击图纸放置参与者	Participant	参加者
+ToolConversation	会话	Conversation	会話
+ToolConversationHint47	点击图纸放置会话节点	Conversation	会話
+ToolChoreography	编排活动	Choreography	コレオグラフィ
+ToolChoreographyHint48	放置编排活动，在属性中指定发起和响应参与者	Choreography	コレオグラフィ
+ToolBoundaryEvent	边界事件	Boundary event	境界イベント
+ToolBoundaryEventHint49	点击已有活动，事件将附着在最近的边界	Boundary event	境界イベント
+ToolProcessShortcut	流程快捷方式	Process shortcut	プロセスショートカット
+ToolProcessShortcutHint50	先用指针选择目标活动，再点击图纸放置其快捷方式	Process shortcut	プロセスショートカット
+ToolMessageFlow	消息流	Message flow	メッセージフロー
+ToolMessageFlowHint51	从发送参与者或活动拖到接收参与者或活动	Message flow	メッセージフロー
+ToolConversationLink	会话连接	Conversation link	会話リンク
+ToolConversationLinkHint52	在参与者与会话节点之间拖拽连线	Conversation link	会話リンク
+ToolNamespace	命名空间包	Namespace	名前空間
+ToolNamespaceHint53	放置 UML Package 包框	Namespace	名前空間
+ToolClass	类 (Class)	Class	クラス
+ToolClassHint54	点击画布放置 UML 三段式类框	Class	クラス
+ToolInterface	接口	Interface	インターフェイス
+ToolInterfaceHint55	放置 <<interface>> UML 接口框	Interface	インターフェイス
+ToolAbstractClassHint56	放置 <<abstract>> 抽象基类框	Abstract class	抽象クラス
+ToolEnumeration	枚举	Enumeration	列挙型
+ToolEnumerationHint57	放置 <<enumeration>> 枚举框	Enumeration	列挙型
+ToolUmlInheritance	继承	Inheritance	継承
+ToolInheritanceHint58	从子类拖拽至父类建立 UML 继承关系	Drag from subclass to superclass	サブクラスからスーパークラスへドラッグ
+ToolRealization	实现	Realization	実現
+ToolRealizationHint59	从实现类拖拽至接口建立 UML 实现关系	Drag from class to interface	クラスからインターフェイスへドラッグ
+ToolComposition	组合	Composition	コンポジション
+ToolCompositionHint60	拖拽建立实心菱形组合关系	Drag to create a composition (filled diamond)	ドラッグしてコンポジションを作成（黒ひし形）
+ToolAggregation	聚合	Aggregation	集約
+ToolAggregationHint61	拖拽建立空心菱形聚合关系	Drag to create an aggregation (hollow diamond)	ドラッグして集約を作成（白ひし形）
+ToolAssociation	关联	Association	関連
+ToolAssociationHint62	拖拽建立类间关联关系	Association	関連
+ToolDependency	依赖	Dependency	依存関係
+ToolDependencyHint63	拖拽建立虚线依赖关系	Dependency	依存関係
+ToolActorHint64	点击画布放置 UML 用例图火柴人参与者 (Actor)	Actor	アクター
+ToolUseCase	用例	Use case	ユースケース
+ToolUseCaseHint65	点击画布放置椭圆业务用例 (Use Case)	Use case	ユースケース
+ToolAssociationHint66	拖拽连接参与者与用例	Association	関連
+ToolInclude	包含 «include»	Include	包含
+ToolIncludeHint67	从基本用例拖到被包含的用例	Include	包含
+ToolExtend	扩展 «extend»	Extend	拡張
+ToolExtendHint68	从扩展用例拖到被扩展的用例	Extend	拡張
+ToolDependencyHint69	从依赖方用例拖到供应方用例	Dependency	依存関係
+ToolLifeline	生命线	Lifeline	ライフライン
+ToolLifelineHint70	点击画布放置对象生命线 (Lifeline)	Lifeline	ライフライン
+ToolMessage	消息调用	Message	メッセージ
+ToolMessageHint71	从源生命线拖拽至目标生命线发送同步/异步消息	Message	メッセージ
+ToolInitialState	初始状态	Initial state	初期状態
+ToolInitialStateHint72	放置状态图实心黑圆起始点	Initial state	初期状態
+ToolState	业务状态	State	状態
+ToolStateHint73	放置状态图圆角状态节点	State	状態
+ToolFinalState	终止状态	Final state	終了状態
+ToolFinalStateHint74	放置状态图牛眼圆终止节点	Final state	終了状態
+ToolTransition	状态转换	Transition	遷移
+ToolTransitionHint75	拖拽建立状态间触发转换线 (Transition)	Transition	遷移
+ToolXmlElement	XML 元素	XML element	XML 要素
+ToolXmlElementHint76	放置 XSD Element 元素节点	XML element	XML 要素
+ToolComplexType	复合类型	Complex type	複合型
+ToolComplexTypeHint77	放置 XSD ComplexType 复合类型节点	Complex type	複合型
+ToolTypeReference	类型引用	Type reference	型参照
+ToolTypeReferenceHint78	拖拽建立元素到复合类型的引用连线	Type reference	型参照
+ToolArchitectureNode	架构节点	Architecture node	アーキテクチャノード
+ToolArchitectureNodeHint79	点击画布放置企业架构分层组件节点	Architecture node	アーキテクチャノード
+ToolSupportLink	架构支撑	Support link	サポート関係
+ToolSupportLinkHint80	拖拽建立业务/应用/数据/技术跨层支撑链路	Support link	サポート関係
+ToolStart	起始点	Start	開始
+ToolStartHint81	放置活动图起始节点	Start	開始
+ToolAction	活动动作	Action	アクション
+ToolActionHint82	点击画布放置活动动作节点 (Action)	Action	アクション
+ToolEnd	终止点	End	終了
+ToolEndHint83	放置活动图终止节点	End	終了
+ToolControlFlowHint84	拖拽建立活动转换连线	Control flow	制御フロー
+ToolComponent	系统组件	Component	コンポーネント
+ToolComponentHint85	放置带双端口的 UML 组件框 (Component)	Component	コンポーネント
+ToolSubsystem	子系统包	Subsystem	サブシステム
+ToolSubsystemHint86	放置子系统容器包	Subsystem	サブシステム
+ToolInterfaceDependency	接口依赖	Interface dependency	インターフェイス依存
+ToolInterfaceDependencyHint87	拖拽建立组件接口提供/依赖连线	Interface dependency	インターフェイス依存
+ToolDeploymentNode	部署节点	Deployment node	配置ノード
+ToolDeploymentNodeHint88	放置三维服务器/容器节点立方体 (Node)	Deployment node	配置ノード
+ToolArtifact	部署制品	Artifact	成果物
+ToolArtifactHint89	放置部署在节点中的组件或服务	Artifact	成果物
+ToolCommunicationPath	通信路径	Communication path	通信パス
+ToolCommunicationPathHint90	拖拽建立节点间网络通信路径	Communication path	通信パス
+ToolSource	数据源 (Source)	Source	データソース
+ToolSourceHint91	放置 ETL 上游数据源节点	Source	データソース
+ToolTransform	清洗转换	Transform	変換
+ToolTransformHint92	放置数据清洗/关联/聚合算子	Transform	変換
+ToolDataWarehouse	目标数仓	Data warehouse	データウェアハウス
+ToolDataWarehouseHint93	放置目标数据仓库/数据集市节点	Data warehouse	データウェアハウス
+ToolDataPipeline	数据流管道	Data pipeline	データパイプライン
+ToolDataPipelineHint94	拖拽建立 ETL 数据血缘流向	Data pipeline	データパイプライン
+ToolSubjectArea	主题分区	Subject area	主題領域
+ToolSubjectAreaHint95	放置自由模型分组区域框	Subject area	主題領域
+ToolModulePackage	模块包	Module package	モジュールパッケージ
+ToolModulePackageHint96	放置模块文件夹框	Module package	モジュールパッケージ
+ToolConnector	自由连线	Connector	コネクタ
+ToolConnectorHint97	拖拽连接任意两个自由图元	Connector	コネクタ
+ToolProjectGroup	项目分组	Project group	プロジェクトグループ
+ToolProjectGroupHint98	放置多模型项目分组框	Project group	プロジェクトグループ
+ToolDependencyLink	依赖连线	Dependency link	依存リンク
+ToolDependencyLinkHint99	拖拽建立多模型文档上下游血缘依赖	Dependency link	依存リンク
+ToolPackageHint100	点击画布放置物理模型包容器	Package	パッケージ
+ToolPhysicalArea	分区 (Area)	Area	領域
+ToolAreaHint101	点击画布放置物理表主题分区框	Area	領域
+ToolTable	物理表 (Table)	Table	テーブル
+ToolTableHint102	点击画布精确坐标放置新物理表（连续放置，右键/Esc 结束）	Click to place tables. Right-click or press Esc to stop.	クリックしてテーブルを配置。右クリックまたは Esc で終了
+ToolView	视图 (View)	View	ビュー
+ToolViewHint103	点击画布放置物理数据库视图	View	ビュー
+ToolForeignKeyHint104	从子表按住拖拽至父表自动迁移列并创建外键 (Reference)	Drag from child to parent to migrate columns and create a foreign key	子テーブルから親テーブルへドラッグして列を移行し外部キーを作成
+ToolStoredProcedureHint105	放置存储过程说明卡片并注册到模型	Place and register a stored procedure	ストアドプロシージャを配置して登録
+GroupStandard	Standard	Standard	標準
+GroupPredefinedSymbols	Predefined Symbols	Predefined Symbols	定義済みシンボル
+GroupConceptualDiagram	Conceptual Diagram	Conceptual Diagram	概念図
+GroupLogicalDiagram	Logical Diagram	Logical Diagram	論理図
+GroupBusinessProcessDiagram	Business Process Diagram	Business Process Diagram	ビジネスプロセス図
+GroupClassDiagram	Class Diagram	Class Diagram	クラス図
+GroupUseCaseDiagram	Use Case Diagram	Use Case Diagram	ユースケース図
+GroupSequenceDiagram	Sequence Diagram	Sequence Diagram	シーケンス図
+GroupStatechartDiagram	Statechart Diagram	Statechart Diagram	状態遷移図
+GroupXMLSchemaDiagram	XML Schema Diagram	XML Schema Diagram	XML スキーマ図
+GroupEnterpriseArchitecture	Enterprise Architecture	Enterprise Architecture	エンタープライズアーキテクチャ
+GroupActivityDiagram	Activity Diagram	Activity Diagram	アクティビティ図
+GroupComponentDiagram	Component Diagram	Component Diagram	コンポーネント図
+GroupDeploymentDiagram	Deployment Diagram	Deployment Diagram	配置図
+GroupDataMovementETL	Data Movement (ETL)	Data Movement (ETL)	データ移動 (ETL)
+GroupFreeModelDiagram	Free Model Diagram	Free Model Diagram	自由形式の図
+GroupProjectDiagram	Project Diagram	Project Diagram	プロジェクト図
+GroupPhysicalDiagram	Physical Diagram	Physical Diagram	物理図
+Modified	修改	Modified	変更
+Pending	待确认	Pending	要確認
+Changed	变更	Change	変更
+SaveChanges	保存修改	Save changes	変更を保存
+ConfirmSaveChanges	是否保存对“{0}”的修改？	Save changes to “{0}”?	「{0}」の変更を保存しますか？
+ModelSaved	已保存模型：{0}	Saved model “{0}”.	モデル「{0}」を保存しました。
+CreatedModel	已新建“{0}”。	Created “{0}”.	「{0}」を作成しました。
+OpenedModel	已打开“{0}”。	Opened “{0}”.	「{0}」を開きました。
+DiagramSwitched	已切换至图纸“{0}”（{1}）。	Switched to “{0}” ({1}).	「{0}」（{1}）に切り替えました。
+SymbolMoved	已移动图形符号至 ({0:0}, {1:0})。	Moved symbol to ({0:0}, {1:0}).	シンボルを ({0:0}, {1:0}) に移動しました。
+LoadedSample	已打开企业示例。可从文件菜单新建或打开其他模型。	Sample loaded. Use File to create or open another model.	サンプルを開きました。「ファイル」から別のモデルを作成または開けます。
+NewPackage	新建物理包	New physical package	物理パッケージの作成
+SourceModel	来源 {0} · 选择新建或更新目标	Source {0} · Create or update a target	変換元 {0} · 新規作成または更新
+SeparatePdm	另建独立 PDM	Create separate PDM	新しい PDM を作成
+UpdatePdm	更新 · {0}	Update · {0}	更新 · {0}
+ReopenPdm	重新打开并更新 · {0}	Reopen and update · {0}	開いて更新 · {0}
+CommandType	命令	Command	コマンド
+ChooseAppearance	预览并选择工作台主题和语言	Change the workbench theme and language	テーマと表示言語を選択
+McpFolder	授权 MCP 访问模型目录	Allow MCP to access a model folder	MCP にモデルフォルダーへのアクセスを許可
+ProjectFolderPicker	选择工程目录	Choose a project folder	プロジェクトフォルダーを選択
+FileExtension	{0} 文件	{0} file	{0} ファイル
+SettingsError	无法保存个人偏好，本次选择仍然有效。	Could not save settings. Your selection applies to this session.	設定を保存できませんでした。今回は選択した設定を使用します。
+CommandGeneratePdm	生成物理数据模型 (PDM · Ctrl+Shift+P)	Generate PDM (Ctrl+Shift+P)	PDM を生成 (Ctrl+Shift+P)
+HintGeneratePdm	从 CDM/LDM 一步生成独立 PDM 模型与表继承	Create a physical model from CDM or LDM	CDM または LDM から物理モデルを生成
+CommandGenerateLdm	生成逻辑数据模型 (LDM · Ctrl+Shift+L)	Generate LDM (Ctrl+Shift+L)	LDM を生成 (Ctrl+Shift+L)
+HintGenerateLdm	从 CDM 生成规范化逻辑数据模型	Normalize a conceptual model	CDM から正規化した論理モデルを生成
+CommandGenerateOom	生成面向对象模型 (OOM · Ctrl+Shift+O)	Generate OOM (Ctrl+Shift+O)	OOM を生成 (Ctrl+Shift+O)
+HintGenerateOom	从 PDM/LDM/CDM 生成 UML 类图模型	Create a UML class model from PDM, LDM or CDM	PDM、LDM、CDM から UML クラスモデルを生成
+CommandNewFolder	新建工作区目录 (New Folder)	New workspace folder	フォルダーの新規作成
+HintNewFolder	在 Object Browser 中创建多级模型分组目录	Group models in the object browser	オブジェクトブラウザーでモデルを整理
+HintCheckModel	运行全模型规则检查并定位违规对象	Check rules and locate issues	ルールを検証し問題の箇所を表示
+CommandGenerateDdl	生成数据库 DDL (Ctrl+G)	Generate DDL (Ctrl+G)	DDL を生成 (Ctrl+G)
+HintGenerateDdl	打开数据库脚本生成与预览对话框	Generate and preview database scripts	データベーススクリプトを生成して確認
+CommandAutoLayout	自动布局当前图纸	Auto-layout diagram	自動配置
+HintAutoLayout	按拓扑依赖自动排布全部实体与关系	Arrange entities and relationships by dependency	依存関係に従ってエンティティと関連を配置
+CommandFitAll	全图适配窗口 (F8)	Fit diagram (F8)	全体を表示 (F8)
+HintFitAll	缩放并居中显示当前图纸全部图元	Center and fit all symbols	シンボル全体を中央に表示
+CommandActualSize	恢复 100% 实际比例 (F5)	Actual size (F5)	実際のサイズ (F5)
+HintActualSize	将画布缩放置回 100%	Reset zoom to 100%	倍率を 100% に戻す
+CommandToggleGrid	切换制图网格显示	Toggle grid	グリッドの切り替え
+HintToggleGrid	开启或隐藏画布 CAD 工程网格线	Show or hide the drafting grid	製図グリッドを表示または非表示
+CommandTogglePageBreaks	切换打印分页线 (F10)	Toggle page breaks (F10)	改ページの切り替え (F10)
+HintTogglePageBreaks	开启或隐藏多页打印虚线分页边界	Show or hide print boundaries	印刷境界を表示または非表示
+CommandToggleMinimap	切换鹰眼缩略图	Toggle minimap	ミニマップの切り替え
+HintToggleMinimap	开启或隐藏右下角画布导航鹰眼	Show or hide the navigation map	ナビゲーションマップを表示または非表示
+CommandRunScript	打开脚本与逆向控制台	Scripts and reverse engineering	スクリプトとリバースエンジニアリング
+HintRunScript	进入自动化脚本与源码逆向面板	Open the automation and source code panel	自動化とソースコードのパネルを開く
+CommandExportWord	导出 Word (.docx) 设计说明书	Export Word report (.docx)	Word 設計書を出力 (.docx)
+HintExportWord	生成标准 OpenXML 工程数据字典文档	Create an OpenXML data dictionary	OpenXML データ辞書を生成
+CommandSaveWorkspace	保存工作空间 (.sws)	Save workspace (.sws)	ワークスペースを保存 (.sws)
+HintSaveWorkspace	持久化当前多文档工作区清单	Save the list of open models	開いているモデル一覧を保存
+CommandUndo	撤销上一步操作 (Ctrl+Z)	Undo (Ctrl+Z)	元に戻す (Ctrl+Z)
+HintUndo	回滚最近一次模型修改命令	Undo the most recent change	直前の変更を取り消す
+CommandRedo	重做操作 (Ctrl+Y)	Redo (Ctrl+Y)	やり直す (Ctrl+Y)
+HintRedo	恢复已撤销的模型修改命令	Restore an undone change	取り消した変更を復元
+SavePdfDialog	保存打印 PDF	Save printout as PDF	印刷結果を PDF で保存
+SaveJsonDialog	保存模型为 Modelyx JSON	Save model as Modelyx JSON	Modelyx JSON でモデルを保存
+SaveModelFile	保存模型文件	Save model file	モデルファイルの保存
+SaveXmlDialog	另存为 XML 模型	Save as XML model	XML モデルとして保存
+ImportWorkbookDialog	导入 Excel 工作簿或 CSV	Import Excel workbook or CSV	Excel または CSV の読み込み
+ImportThirdPartyDialog	导入第三方模型 (.erwin / DBML)	Import model (.erwin / DBML)	外部モデルを読み込む (.erwin / DBML)
+ExportWorkbookDialog	导出 Excel 工作簿 (.xls)	Export workbook (.xls)	Excel ブックを出力 (.xls)
+ExportXsdDialog	导出 W3C XML Schema (.xsd)	Export W3C XML Schema (.xsd)	W3C XML Schema を出力 (.xsd)
+ExportBpmDialog	导出业务流程模型 (.bpm)	Export business process model (.bpm)	ビジネスプロセスモデルを出力 (.bpm)
+ExportTableDialog	导出单表 SQL	Export table SQL	テーブル SQL を出力
+ExportMigrationDialog	导出增量迁移 SQL 脚本	Export migration SQL	差分移行 SQL を出力
+ExportCdmDialog	导出概念模型 (.cdm)	Export conceptual model (.cdm)	概念モデルを出力 (.cdm)
+ExportCompareHtml	导出模型比较报告 (HTML)	Export comparison (HTML)	モデル比較を出力 (HTML)
+ExportCompareMd	导出模型比较报告 (Markdown)	Export comparison (Markdown)	モデル比較を出力 (Markdown)
+ExportDesignDialog	导出模型设计说明书报表	Export model design report	モデル設計書を出力
+ExportPdmDialog	导出物理模型 (.pdm)	Export physical model (.pdm)	物理モデルを出力 (.pdm)
+ExportSvgDialog	导出矢量 SVG 图纸	Export SVG diagram	SVG 図を出力
+ExportLdmDialog	导出逻辑模型 (.ldm)	Export logical model (.ldm)	論理モデルを出力 (.ldm)
+ExportOomDialog	导出面向对象模型 (.oom)	Export object-oriented model (.oom)	オブジェクト指向モデルを出力 (.oom)
+ExportPrjDialog	导出项目模型 (.prj)	Export project (.prj)	プロジェクトを出力 (.prj)
+OpenSwsDialog	打开工作空间 (.sws)	Open workspace (.sws)	ワークスペースを開く (.sws)
+OpenModelDialog	打开模型或工作空间	Open model or workspace	モデルまたはワークスペースを開く
+GenerateScriptDialog	生成数据库脚本	Generate database script	データベーススクリプトを生成
+SelectDdlDialog	选择要逆向导入的 SQL DDL 脚本	Select SQL DDL for reverse engineering	リバースエンジニアリング用 SQL DDL を選択
+SelectSourceDialog	选择面向对象源代码文件	Choose source code file	ソースコードファイルを選択
+SaveColumnDialog	保存列属性	Save column properties	列プロパティの保存
+SaveModelDialog	保存模型	Save model	モデルの保存
+MergeDialog	合并模型差异	Merge model changes	モデル差分のマージ
+ExportWordDialog	导出 Word 报告 (.docx)	Export Word report (.docx)	Word レポートを出力 (.docx)
+ExportXmlDialog	导出 XML 模型	Export XML model	XML モデルの出力
+OpenDirectoryDialog	打开工程目录	Open project folder	プロジェクトフォルダーを開く
+AddAttributeDialog	添加概念实体属性	Add conceptual entity attribute	概念エンティティ属性の追加
+ReadCatalogDialog	读取数据库目录	Read database catalog	データベースカタログの読み込み
+OperationFailed	{0}失败	{0} failed	{0}に失敗しました
+PropertiesOf	{0}属性 - {1}	{0} properties - {1}	{0}のプロパティ - {1}
+EntityKind	实体	Entity	エンティティ
+TableKind	表	Table	テーブル
+RequirementKind	需求	Requirement	要件
+XmlKind	XML 模式对象	XML schema object	XML スキーマオブジェクト
+ArchitectureKind	企业架构对象	Architecture object	アーキテクチャオブジェクト
+MovementKind	数据移动节点	Data movement node	データ移動ノード
+ProjectMemberKind	项目文档	Project document	プロジェクト文書
+UnitKind	组织单元	Organization unit	組織単位
+ReferenceKind	引用	Reference	参照
+ConceptualRelationKind	概念关系	Conceptual relationship	概念関連
+ConceptualInheritanceKind	概念继承	Conceptual inheritance	概念継承
+LogicalInheritanceKind	逻辑继承	Logical inheritance	論理継承
+UmlRelationKind	UML 关系	UML relationship	UML 関連
+MovementFlowKind	数据移动流	Data flow	データフロー
+ArchitectureRelationKind	架构关系	Architecture relationship	アーキテクチャ関連
+ProjectDependencyKind	项目依赖	Project dependency	プロジェクトの依存関係
+ProcessKind	处理活动	Process	処理アクティビティ
+SubprocessKind	子流程	Subprocess	サブプロセス
+DecisionKind	决策	Decision	決定
+SyncKind	同步	Synchronization	同期
+ResourceKind	资源	Resource	リソース
+VariableKind	变量（数据对象）	Variable (data object)	変数（データオブジェクト）
+ChoreographyTaskKind	编排任务	Choreography task	コレオグラフィタスク
+ConversationNodeKind	交谈节点	Conversation node	会話ノード
+ClassKind	类	Class	クラス
+SequenceFlowKind	顺序流	Sequence flow	シーケンスフロー
+ConversationLinkKind	交谈连接	Conversation link	会話リンク
+ReplaceInvalid	替换无效引用	Replace invalid reference	無効な参照を置換
+ReuseItem	复用数据项	Reuse data item	データ項目を再利用
+MissingModelName	请选择模型类型并填写模型名称。	Choose a model type and enter a name.	モデルの種類を選択し、名前を入力してください。
+InvalidScriptName	请输入有效的脚本文件名。	Enter a valid script file name.	有効なスクリプトファイル名を入力してください。
+SelectObject	请选择至少一个要生成的数据库对象。	Select at least one database object to generate.	生成するデータベースオブジェクトを選択してください。
+SavingCancelled	已取消保存脚本。	Script save canceled.	スクリプトの保存をキャンセルしました。
+TeamWorkspaceTitle	团队工作区	Team workspace	チームワークスペース
+TeamConnect	连接团队服务	Connect to team service	チームサービスに接続
+TeamRecheck	重新检查团队订阅	Recheck subscription	チーム契約を再確認
+MemberLabel	成员	Member	メンバー
+TeamHttps	请输入团队站点的 HTTPS 地址。本机开发也可使用 HTTP 环回地址。	Enter the team site's HTTPS URL. HTTP loopback is supported for local development.	チームサイトの HTTPS URL を入力してください。ローカル開発では HTTP ループバックも使用できます。
+TeamOpenFirst	请先新建或打开一个模型。	Create or open a model first.	先にモデルを作成するか開いてください。
+TeamMessage	请填写 1–250 个字符的提交说明。	Enter a commit message of 1–250 characters.	コミットメッセージを 1～250 文字で入力してください。
+McpVersion	内置 MCP {0} · 随桌面版一起更新	Built-in MCP {0} · Updates with the desktop app	内蔵 MCP {0} · デスクトップ版と一緒に更新
+McpDisabled	未启用	Disabled	無効
+McpWaiting	已启用 · 等待 AI 连接	Enabled · Waiting for AI client	有効 · AI クライアントの接続待ち
+McpConnected	已连接 · 本机 AI 客户端	Connected · Local AI client	接続中 · ローカル AI クライアント
+McpInterrupted	连接中断，请停止后重新启用。	Disconnected. Stop and restart the server.	接続が切れました。停止後に再度有効にしてください。
+McpChoose	请先选择一个已有的模型目录。	Choose an existing model folder first.	既存のモデルフォルダーを選択してください。
+McpFailed	无法启用，请检查其他窗口是否已启用 MCP。{0}	Could not start. Check whether MCP is enabled in another window. {0}	開始できません。他のウィンドウで MCP が有効か確認してください。{0}
+McpCopied	已复制。请粘贴给支持 MCP 的 AI 客户端。	Copied. Paste into an AI client that supports MCP.	コピーしました。MCP 対応の AI クライアントに貼り付けてください。
+McpCopyFailed	复制失败，请手动选择提示词。	Copy failed. Select the prompt manually.	コピーできません。プロンプトを手動で選択してください。
+McpPrompt	请在你自己的 MCP 配置中添加或更新名为 modelyx 的本地 stdio 服务。程序路径为「{0}」，唯一参数为 --mcp-stdio。请将路径作为完整的单个可执行文件名，保留其他服务，不下载额外软件，也不申请管理员权限。重新加载配置后，列出工具并调用 workbench_status 验证能连接到当前 Modelyx 窗口。若客户端不支持自动配置，请给我对应的手动配置步骤。	Add or update the local stdio server named modelyx in your MCP configuration. Use “{0}” as a single executable path with --mcp-stdio as the only argument. Keep other servers unchanged. Do not download software or request admin rights. Reload the configuration, list tools and call workbench_status to verify the connection to the current Modelyx window. If automatic setup is unavailable, give me manual setup instructions.	MCP 設定に modelyx というローカル stdio サーバーを追加または更新してください。「{0}」を単一の実行ファイルパスとして使用し、引数は --mcp-stdio のみにしてください。他のサーバーは変更せず、ソフトウェアのダウンロードや管理者権限の要求はしないでください。設定の再読み込み後、ツール一覧を取得し workbench_status で現在の Modelyx ウィンドウへの接続を確認してください。自動設定ができない場合は手動設定の手順を教えてください。
+RestartUpdate	更新并重启	Update and restart	更新して再起動
+DownloadUpdate	下载更新	Download update	更新をダウンロード
+CurrentVersion	当前版本  {0}{1}   ·   {2}	Current version  {0}{1}   ·   {2}	現在のバージョン  {0}{1}   ·   {2}
+PreviewVersion	预览版	Preview	プレビュー版
+InvalidPush	推送地址无效	Invalid update URL	更新 URL が無効です
+PushEnabled	已启用更新推送	Update notifications enabled	更新通知が有効
+ManualCheck	仅手动检查	Manual checks only	手動でのみ確認
+StartupCheck	启动时检查	Check on startup	起動時に確認
+CheckingUpdates	正在检查更新	Checking for updates	更新を確認中
+GettingRelease	正在获取 GitHub Releases 中的稳定版本…	Fetching the stable release from GitHub…	GitHub から安定版を取得中…
+CheckFailed	检查更新失败	Update check failed	更新の確認に失敗しました
+NoStable	暂无稳定发行	No stable release	安定版なし
+Latest	已是最新版本	Up to date	最新版です
+NoStableDesktop	GitHub 上还没有桌面稳定版。	No stable desktop release is available on GitHub yet.	GitHub にデスクトップ安定版はまだありません。
+LatestStable	最新稳定版为 {0}，当前无需更新。	The latest stable version is {0}. No update is needed.	最新の安定版は {0} です。更新は不要です。
+UpdateFound	发现新版本  {0}	Version {0} available	バージョン {0} が利用できます
+NoPackage	此版本暂无适合当前平台且带 SHA-256 摘要的包，请查看发布页。	No package with a SHA-256 checksum is available for this platform. See the release page.	この環境に対応する SHA-256 チェックサム付きパッケージはありません。リリースページをご確認ください。
+VerifyDownload	下载后将校验 SHA-256。	The SHA-256 checksum will be verified after download.	ダウンロード後に SHA-256 を確認します。
+ManualExtract	请手动解压到新目录。	Extract to a new folder.	新しいフォルダーに展開してください。
+InstalledUpdate	保存工作后点击更新，程序将退出、安装并重启。	Save your work before updating. The app will close, install the update and restart.	作業を保存してから更新してください。アプリが終了し、更新後に再起動します。
+PortableUpdate	保存工作后点击更新，程序将自动解压到新目录并启动新版，旧目录保留。	Save your work before updating. The new version will start in a new folder. The old folder will be kept.	作業を保存してから更新してください。新しいフォルダーに展開して起動します。以前のフォルダーは残ります。
+SaveFirst	请先关闭更新面板，保存全部模型并结束编辑，再检查更新。	Close this panel, save all models and finish editing before checking again.	このパネルを閉じ、すべてのモデルを保存し編集を終了してから再度確認してください。
+Verifying	正在下载并校验	Downloading and verifying	ダウンロードして検証中
+PausedUpdate	已暂停更新，请先保存模型并结束编辑。	Update paused. Save your models and finish editing first.	更新を一時停止しました。モデルを保存して編集を終了してください。
+WaitingSave	等待保存	Waiting for save	保存待ち
+FailedUpdater	无法启动升级程序	Could not start updater	更新プログラムを起動できません
+UpdateManual	请保存模型后手动安装。	Save your models and install manually.	モデルを保存して手動でインストールしてください。
+Verified	下载完成，SHA-256 校验通过	Download complete. SHA-256 verified.	ダウンロード完了。SHA-256 を検証しました。
+ExtractNew	请解压到新目录，保存工作并退出旧版后启动新版。	Extract to a new folder. Save your work and close the old version before starting the new one.	新しいフォルダーに展開し、作業を保存して旧版を終了後、新版を起動してください。
+FailedDownload	下载失败	Download failed	ダウンロードに失敗しました
+FailedBrowser	无法启动浏览器，请访问 {0}	Could not open the browser. Visit {0}	ブラウザーを起動できません。{0} にアクセスしてください
+FailedFolder	无法打开目录，请手动定位文件。	Could not open the folder. Locate the file manually.	フォルダーを開けません。ファイルを手動で確認してください。
+FieldSqlBody	SQL 主体	SQL body	SQL 本文
+FieldParentUnit	上级组织	Parent unit	上位組織
+FieldPriority	优先级	Priority	優先度
+FieldUseConstraint	使用约束	Use constraint	使用制約
+FieldDependency	依赖关系	Dependency	依存関係
+FieldDependentEnd	依赖的一端	Dependent end	依存側
+FieldDependencyType	依赖类型	Dependency type	依存の種類
+FieldRelationType	关系类型	Relationship type	関連の種類
+FieldOnDelete	删除规则	Delete rule	削除規則
+FieldNativeSql	原生 SQL 定义	Native SQL definition	ネイティブ SQL 定義
+FieldNativeType	原生对象类别	Native object kind	ネイティブオブジェクトの種類
+FieldParameters	参数	Parameters	パラメーター
+FieldRoleToParent	子 → 父 角色	Child → parent role	子 → 親のロール
+FieldChildCardinality	子端基数	Child cardinality	子側の多重度
+FieldChildAuto	子端基数（空值自动推导）	Child cardinality (blank for auto)	子側の多重度（空欄で自動判定）
+FieldExclusive	子类型互斥	Disjoint subtypes	排他的なサブタイプ
+FieldComplete	完整继承	Complete inheritance	完全継承
+FieldForwardCount	实体一 → 二 基数	Entity 1 → 2 cardinality	エンティティ 1 → 2 の多重度
+FieldForwardRole	实体一 → 二 角色	Entity 1 → 2 role	エンティティ 1 → 2 のロール
+FieldBackwardCount	实体二 → 一 基数	Entity 2 → 1 cardinality	エンティティ 2 → 1 の多重度
+FieldBackwardRole	实体二 → 一 角色	Entity 2 → 1 role	エンティティ 2 → 1 のロール
+FieldLocalReference	引用本模型声明	Reference local declaration	モデル内の宣言を参照
+FieldQualifiedName	引用限定名	Qualified reference name	参照の修飾名
+FieldUnit	所属组织单元	Organization unit	所属組織単位
+FieldScope	所属范围	Scope	スコープ
+FieldOnUpdate	更新规则	Update rule	更新規則
+FieldMaxOccurs	最多出现次数	Maximum occurrences	最大出現回数
+FieldMinOccurs	最少出现次数	Minimum occurrences	最小出現回数
+FieldModelType	本模型类型	Local model type	モデル内の型
+FieldCondition	条件表达式	Condition	条件式
+FieldArchitecture	架构层	Architecture layer	アーキテクチャ層
+FieldQuery	查询语句	Query	クエリ
+FieldIdentifying	标识关系	Identifying relationship	識別関連
+FieldSourceMultiplicity	源端多重性	Source multiplicity	ソース側の多重度
+FieldRoleToChild	父 → 子 角色	Parent → child role	親 → 子のロール
+FieldSupertype	父实体（超类型）	Parent entity (supertype)	親エンティティ（スーパータイプ）
+FieldParent	父对象	Parent object	親オブジェクト
+FieldParentCount	父端基数	Parent cardinality	親側の多重度
+FieldStatus	状态	Status	状態
+FieldTargetMultiplicity	目标端多重性	Target multiplicity	ターゲット側の多重度
+FieldManager	直接经理	Direct manager	直属の上司
+FieldCategory	类别	Category	分類
+FieldConstraintCode	约束代码	Constraint code	制約コード
+FieldComposition	组合方式	Composition	組み合わせ
+FieldUnitType	组织类型	Organization type	組織の種類
+FieldInheritance	继承名称	Inheritance name	継承名
+FieldRole	职责说明	Responsibilities	職務内容
+FieldTransform	转换规则或来源说明	Transformation rules or source	変換規則またはソース説明
+FieldTrace	追溯对象	Trace target	追跡対象
+FieldRequirement	需求描述	Requirement description	要件の説明
+FieldRisk	风险	Risk	リスク
+NoChecksYet	尚未检查	Not checked yet	未チェック
+ModelChecked	模型检查完成 · {0}	Model check complete · {0}	モデルチェック完了 · {0}
+AutoCorrected	已自动更正 {0} 项	Auto-corrections: {0}	自動修正 {0} 件
+CheckReadOnly	当前模型只读，未执行自动更正	Read-only model. Auto-correction skipped.	読み取り専用のため自動修正をスキップしました。
+ScriptCreated	已生成脚本 {0} · {1}	Generated {0} · {1}	{0} を生成しました · {1}
+ScriptFailed	生成数据库脚本失败。{0}	Could not generate the database script. {0}	データベーススクリプトの生成に失敗しました。{0}
+DbFailed	数据库脚本生成失败。	Database script generation failed.	データベーススクリプトの生成に失敗しました。
+DbStopped	已停止数据库生成 · {0}	Database generation stopped · {0}	データベース生成を停止しました · {0}

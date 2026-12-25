@@ -72,7 +72,7 @@ public sealed partial class ModelObjectPropertiesViewModel : ObservableObject
         OomClassifierKind.Actor => "参与者", OomClassifierKind.UseCase => "用例", _ => "类"
     };
     /// <summary>标题包含实际对象名称和类别。</summary>
-    public string Title => $"{ObjectType}属性 - {(_node?.Name ?? _classifier?.DisplayName)}";
+    public string Title => Localization.UiText.Format("PropertiesOf", Localization.UiText.Translate(ObjectType), _node?.Name ?? _classifier?.DisplayName);
     /// <summary>类的有序字段或枚举值。</summary>
     public OomMemberListViewModel ClassAttributes { get; }
     /// <summary>类或接口的有序操作。</summary>

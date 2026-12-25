@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:atom="https://atomui.net"
              xmlns:bpm="using:Modeling.Domain.BusinessProcess"
@@ -170,92 +170,92 @@
           <StackPanel>
             <Border BorderThickness="0,0,0,1" BorderBrush="{Binding SelectedTheme.BorderBrush}" Background="{Binding SelectedTheme.ToolbarBgBrush}">
             <Menu Foreground="{Binding SelectedTheme.PrimaryTextBrush}">
-              <MenuItem Header="文件(_F)">
-                <MenuItem Header="新建模型…" InputGesture="Ctrl+N" Command="{Binding ShowNewModelCommand}"/>
-                <MenuItem Header="打开…" InputGesture="Ctrl+O" Command="{Binding OpenJsonModelCommand}"/>
-                <MenuItem Header="打开工程目录…" IsVisible="{Binding CanOpenProjectDirectory}"
+              <MenuItem Header="{DynamicResource Ui.File}">
+                <MenuItem Header="{DynamicResource Ui.NewModel}" InputGesture="Ctrl+N" Command="{Binding ShowNewModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.Open}" InputGesture="Ctrl+O" Command="{Binding OpenJsonModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.OpenProjectFolder}" IsVisible="{Binding CanOpenProjectDirectory}"
                           IsEnabled="{Binding !Workspace.IsOpeningProjectDirectory}" Command="{Binding OpenProjectDirectoryCommand}"/>
-                <MenuItem Header="打开工作空间 (.sws)…" Command="{Binding OpenWorkspaceSwsCommand}"/>
-                <MenuItem Header="保存工作空间 (.sws)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveWorkspaceSwsCommand}"/>
-                <MenuItem Header="关闭模型" InputGesture="Ctrl+Alt+F4" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding CloseModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.OpenWorkspaceSws}" Command="{Binding OpenWorkspaceSwsCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.SaveWorkspaceSws}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveWorkspaceSwsCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.CloseModel}" InputGesture="Ctrl+Alt+F4" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding CloseModelCommand}"/>
                 <Separator/>
-                <MenuItem Header="保存" InputGesture="Ctrl+S" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveJsonModelCommand}"/>
-                <MenuItem Header="另存为 XML 模型…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportNativeModelCommand}"/>
-                <MenuItem Header="另存为…" InputGesture="Ctrl+Shift+S" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveModelAsCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.Save}" InputGesture="Ctrl+S" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveJsonModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.SaveAsXMLModel}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportNativeModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.SaveAs}" InputGesture="Ctrl+Shift+S" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveModelAsCommand}"/>
                 <Separator/>
-                <MenuItem Header="导入 XML 模型 (.pdm / .cdm / .ldm / .prj)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ImportPdmFileCommand}"/>
-                <MenuItem Header="导入第三方模型 (.erwin / DBML)…" Command="{Binding ImportThirdPartyModelCommand}"/>
-                <MenuItem Header="导入 Excel / CSV 表结构…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ImportExcelOrCsvCommand}"/>
-                <MenuItem Header="导出 Excel 多工作表字典 (.xls)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportExcelWorkbookCommand}"/>
-                <MenuItem Header="导出物理模型 (.pdm)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportPdmXmlCommand}"/>
-                <MenuItem Header="导出其他模型格式" IsEnabled="{Binding Workspace.HasDocuments}">
-                    <MenuItem Header="导出概念模型 (.cdm)…" Command="{Binding ExportCdmXmlCommand}"/>
-                    <MenuItem Header="导出逻辑模型 (.ldm)…" Command="{Binding ExportLdmXmlCommand}"/>
-                    <MenuItem Header="导出业务流程 (.bpm)…" Command="{Binding ExportBpmXmlCommand}"/>
-                    <MenuItem Header="导出面向对象 (.oom)…" Command="{Binding ExportOomXmlCommand}"/>
-                    <MenuItem Header="导出项目依赖 (.prj)…" Command="{Binding ExportPrjXmlCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ImportXMLModelPdmCdmLdmPrj}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ImportPdmFileCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ImportThirdPartyModelErwinDBML}" Command="{Binding ImportThirdPartyModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ImportTablesFromExcelCSV}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ImportExcelOrCsvCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ExportExcelDataDictionaryXls}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportExcelWorkbookCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ExportPhysicalModelPdm}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportPdmXmlCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.OtherExportFormats}" IsEnabled="{Binding Workspace.HasDocuments}">
+                    <MenuItem Header="{DynamicResource Ui.ExportConceptualModelCdm}" Command="{Binding ExportCdmXmlCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.ExportLogicalModelLdm}" Command="{Binding ExportLdmXmlCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.ExportBusinessProcessBpm}" Command="{Binding ExportBpmXmlCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.ExportObjectOrientedModelOom}" Command="{Binding ExportOomXmlCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.ExportProjectDependenciesPrj}" Command="{Binding ExportPrjXmlCommand}"/>
                 </MenuItem>
-                <MenuItem Header="导出矢量图纸 (.svg)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportDiagramSvgCommand}"/>
-                <MenuItem Header="打印预览…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding OpenPrintPreviewCommand}"/>
-                <MenuItem Header="批量应用页面设置到全部图纸" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding BatchApplyPageSetupCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ExportDiagramAsSVG}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportDiagramSvgCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.PrintPreview}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding OpenPrintPreviewCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ApplyPageSetupToAllDiagrams}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding BatchApplyPageSetupCommand}"/>
               </MenuItem>
-              <MenuItem Header="编辑(_E)" IsEnabled="{Binding Workspace.HasDocuments}">
-                <MenuItem Header="撤销" InputGesture="Ctrl+Z" IsEnabled="{Binding CanUndo}" Command="{Binding UndoCommand}"/>
-                <MenuItem Header="重做" InputGesture="Ctrl+Y" IsEnabled="{Binding CanRedo}" Command="{Binding RedoCommand}"/>
+              <MenuItem Header="{DynamicResource Ui.Edit}" IsEnabled="{Binding Workspace.HasDocuments}">
+                <MenuItem Header="{DynamicResource Ui.Undo}" InputGesture="Ctrl+Z" IsEnabled="{Binding CanUndo}" Command="{Binding UndoCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.Redo}" InputGesture="Ctrl+Y" IsEnabled="{Binding CanRedo}" Command="{Binding RedoCommand}"/>
                 <Separator/>
-                <MenuItem Header="对象属性…" IsEnabled="{Binding CanShowObjectProperties}" Command="{Binding ShowSelectedTablePropertiesCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ObjectProperties}" IsEnabled="{Binding CanShowObjectProperties}" Command="{Binding ShowSelectedTablePropertiesCommand}"/>
               </MenuItem>
-              <MenuItem Header="视图(_V)" IsEnabled="{Binding Workspace.HasDocuments}">
-                <MenuItem Header="对象浏览器" Command="{Binding ToggleBrowserCommand}"/>
-                <MenuItem Header="工具箱" Command="{Binding ToggleToolboxCommand}"/>
-                <MenuItem Header="属性面板" Command="{Binding ToggleInspectorCommand}"/>
-                <MenuItem Header="输出窗口" Command="{Binding ToggleBottomDrawerCommand}"/>
-                <MenuItem Header="关系线风格" IsVisible="{Binding HasRelationshipNotation}">
-                  <MenuItem Header="乌鸦脚（圆圈、短杠、三叉）" ToggleType="Radio" GroupName="RelationshipEnds" IsChecked="{Binding UsesCrowFootNotation, Mode=OneWay}"
+              <MenuItem Header="{DynamicResource Ui.View}" IsEnabled="{Binding Workspace.HasDocuments}">
+                <MenuItem Header="{DynamicResource Ui.ObjectBrowser}" Command="{Binding ToggleBrowserCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.Toolbox}" Command="{Binding ToggleToolboxCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.Properties}" Command="{Binding ToggleInspectorCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.Output}" Command="{Binding ToggleBottomDrawerCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.RelationshipStyle}" IsVisible="{Binding HasRelationshipNotation}">
+                  <MenuItem Header="{DynamicResource Ui.CrowSFootCircleBarFork}" ToggleType="Radio" GroupName="RelationshipEnds" IsChecked="{Binding UsesCrowFootNotation, Mode=OneWay}"
                             Command="{Binding SetRelationshipNotationCommand}" CommandParameter="{x:Static diagrams:RelationshipNotation.CrowFoot}"/>
-                  <MenuItem Header="箭头（文字标签）" ToggleType="Radio" GroupName="RelationshipEnds" IsChecked="{Binding !UsesCrowFootNotation, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.ArrowsWithLabels}" ToggleType="Radio" GroupName="RelationshipEnds" IsChecked="{Binding !UsesCrowFootNotation, Mode=OneWay}"
                             Command="{Binding SetRelationshipNotationCommand}" CommandParameter="{x:Static diagrams:RelationshipNotation.Arrow}"/>
                   <Separator/>
-                  <MenuItem Header="直线" ToggleType="Radio" GroupName="RelationshipPaths" IsChecked="{Binding UsesDirectRelationshipLines, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.Straight}" ToggleType="Radio" GroupName="RelationshipPaths" IsChecked="{Binding UsesDirectRelationshipLines, Mode=OneWay}"
                             Command="{Binding SetRelationshipRoutingCommand}" CommandParameter="Direct"/>
-                  <MenuItem Header="折线（保留折点）" ToggleType="Radio" GroupName="RelationshipPaths" IsChecked="{Binding !UsesDirectRelationshipLines, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.OrthogonalKeepBends}" ToggleType="Radio" GroupName="RelationshipPaths" IsChecked="{Binding !UsesDirectRelationshipLines, Mode=OneWay}"
                             Command="{Binding SetRelationshipRoutingCommand}" CommandParameter="Orthogonal"/>
                 </MenuItem>
                 <Separator/>
-                <MenuItem Header="全局速搜与命令面板…" InputGesture="Ctrl+K" Command="{Binding OpenQuickPaletteCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.SearchAndCommandPalette}" InputGesture="Ctrl+K" Command="{Binding OpenQuickPaletteCommand}"/>
               </MenuItem>
-              <MenuItem Header="模型(_M)" IsEnabled="{Binding Workspace.HasDocuments}">
-                <MenuItem Header="新建图纸">
-                    <MenuItem Header="物理图" Command="{Binding AddDiagramCommand}"/>
-                    <MenuItem Header="概念图" Command="{Binding AddCdmDiagramCommand}"/>
-                    <MenuItem Header="逻辑图" Command="{Binding AddLdmDiagramCommand}"/>
-                    <MenuItem Header="业务流程图" Command="{Binding AddBpmDiagramCommand}"/>
-                    <MenuItem Header="BPMN 编排图" Command="{Binding AddChoreographyDiagramCommand}"/>
-                    <MenuItem Header="BPMN 会话图" Command="{Binding AddConversationDiagramCommand}"/>
-                    <MenuItem Header="类图" Command="{Binding AddOomDiagramCommand}"/>
-                    <MenuItem Header="用例图" Command="{Binding AddUseCaseDiagramCommand}"/>
-                    <MenuItem Header="时序图" Command="{Binding AddSequenceDiagramCommand}"/>
-                    <MenuItem Header="状态图" Command="{Binding AddStatechartDiagramCommand}"/>
-                    <MenuItem Header="XML 模式图" Command="{Binding AddXmlSchemaDiagramCommand}"/>
-                    <MenuItem Header="企业架构图" Command="{Binding AddEamDiagramCommand}"/>
-                    <MenuItem Header="UML 活动图" Command="{Binding AddActivityDiagramCommand}"/>
-                    <MenuItem Header="UML 组件图" Command="{Binding AddComponentDiagramCommand}"/>
-                    <MenuItem Header="UML 部署图" Command="{Binding AddDeploymentDiagramCommand}"/>
-                    <MenuItem Header="数据移动与 ETL 图 (DMM)" Command="{Binding AddDmmDiagramCommand}"/>
-                    <MenuItem Header="自由建模图 (FEM)" Command="{Binding AddFreeModelDiagramCommand}"/>
+              <MenuItem Header="{DynamicResource Ui.Model}" IsEnabled="{Binding Workspace.HasDocuments}">
+                <MenuItem Header="{DynamicResource Ui.NewDiagram}">
+                    <MenuItem Header="{DynamicResource Ui.PhysicalDiagram}" Command="{Binding AddDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.ConceptualDiagram}" Command="{Binding AddCdmDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.LogicalDiagram}" Command="{Binding AddLdmDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.BusinessProcessDiagram}" Command="{Binding AddBpmDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.BPMNChoreography}" Command="{Binding AddChoreographyDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.BPMNConversation}" Command="{Binding AddConversationDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.ClassDiagram}" Command="{Binding AddOomDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.UseCaseDiagram}" Command="{Binding AddUseCaseDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.SequenceDiagram}" Command="{Binding AddSequenceDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.StateDiagram}" Command="{Binding AddStatechartDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.XMLSchemaDiagram}" Command="{Binding AddXmlSchemaDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.EnterpriseArchitectureDiagram}" Command="{Binding AddEamDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.UMLActivityDiagram}" Command="{Binding AddActivityDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.UMLComponentDiagram}" Command="{Binding AddComponentDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.UMLDeploymentDiagram}" Command="{Binding AddDeploymentDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.DataMovementAndETLDMM}" Command="{Binding AddDmmDiagramCommand}"/>
+                    <MenuItem Header="{DynamicResource Ui.FreeformDiagramFEM}" Command="{Binding AddFreeModelDiagramCommand}"/>
                 </MenuItem>
-                <MenuItem Header="新建表" Command="{Binding AddTableCommand}"/>
-                <MenuItem Header="新建物理包…" IsVisible="{Binding CanOpenDatabaseGeneration}" Command="{Binding NewPhysicalPackageCommand}" />
-                <MenuItem Header="新建视图" Command="{Binding AddDatabaseViewCommand}"/>
-                <MenuItem Header="新建存储过程" Command="{Binding AddStoredProcedureCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.NewTable}" Command="{Binding AddTableCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.NewPhysicalPackage}" IsVisible="{Binding CanOpenDatabaseGeneration}" Command="{Binding NewPhysicalPackageCommand}" />
+                <MenuItem Header="{DynamicResource Ui.NewView}" Command="{Binding AddDatabaseViewCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.NewStoredProcedure}" Command="{Binding AddStoredProcedureCommand}"/>
               </MenuItem>
-              <MenuItem Header="符号(_S)" IsEnabled="{Binding Workspace.HasDocuments}">
-                <MenuItem Header="自动布局" Command="{Binding AutoLayoutActiveDiagramCommand}"/>
-                <MenuItem Header="左对齐" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Left"/>
-                <MenuItem Header="顶对齐" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Top"/>
+              <MenuItem Header="{DynamicResource Ui.Symbol}" IsEnabled="{Binding Workspace.HasDocuments}">
+                <MenuItem Header="{DynamicResource Ui.AutoLayout}" Command="{Binding AutoLayoutActiveDiagramCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.AlignLeft}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Left"/>
+                <MenuItem Header="{DynamicResource Ui.AlignTop}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Top"/>
               </MenuItem>
-              <MenuItem Header="数据库(_D)" IsVisible="{Binding CanOpenDatabaseGeneration}">
-                <MenuItem Header="更改当前 DBMS">
+              <MenuItem Header="{DynamicResource Ui.Database}" IsVisible="{Binding CanOpenDatabaseGeneration}">
+                <MenuItem Header="{DynamicResource Ui.ChangeDBMS}">
                   <MenuItem Header="Microsoft SQL Server" Command="{Binding ChangeDbmsCommand}" CommandParameter="SqlServer"/>
                   <MenuItem Header="PostgreSQL" Command="{Binding ChangeDbmsCommand}" CommandParameter="PostgreSql"/>
                   <MenuItem Header="MySQL" Command="{Binding ChangeDbmsCommand}" CommandParameter="MySql"/>
@@ -265,154 +265,156 @@
                   <MenuItem Header="IBM DB2 LUW" Command="{Binding ChangeDbmsCommand}" CommandParameter="Db2"/>
                   <MenuItem Header="SAP HANA" Command="{Binding ChangeDbmsCommand}" CommandParameter="SapHana"/>
                 </MenuItem>
-                <MenuItem Header="单表 SQL 预览格式（SQL Server）">
-                  <MenuItem Header="对齐" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.AlignColumns, Mode=OneWay}"
+                <MenuItem Header="{DynamicResource Ui.TableSQLPreviewSQLServer}">
+                  <MenuItem Header="{DynamicResource Ui.AlignColumns}" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.AlignColumns, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="AlignColumns"/>
-                  <MenuItem Header="小写" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.LowerCase, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.Lowercase}" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.LowerCase, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="LowerCase"/>
                   <MenuItem Header="GO" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.BatchSeparator, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="BatchSeparator"/>
-                  <MenuItem Header="显式指定 dbo 架构" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.IncludeDbo, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.IncludeDboSchema}" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.IncludeDbo, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="IncludeDbo"/>
-                  <MenuItem Header="表描述" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.TableComments, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.TableComments}" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.TableComments, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="TableComments"/>
-                  <MenuItem Header="列描述" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.ColumnComments, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.ColumnComments}" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.ColumnComments, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="ColumnComments"/>
-                  <MenuItem Header="索引" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.IncludeIndexes, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.Indexes}" ToggleType="CheckBox" IsChecked="{Binding Workspace.SqlPreviewFormat.IncludeIndexes, Mode=OneWay}"
                             Command="{Binding Workspace.ToggleSqlPreviewOptionCommand}" CommandParameter="IncludeIndexes"/>
                 </MenuItem>
-                <MenuItem Header="生成数据库…" InputGesture="Ctrl+G" Command="{Binding ExportDdlFileCommand}" IsEnabled="{Binding CanOpenDatabaseGeneration}"/>
-                <MenuItem Header="从数据库或 SQL 导入…" Command="{Binding ShowOutputPageCommand}" CommandParameter="4"/>
+                <MenuItem Header="{DynamicResource Ui.GenerateDatabase}" InputGesture="Ctrl+G" Command="{Binding ExportDdlFileCommand}" IsEnabled="{Binding CanOpenDatabaseGeneration}"/>
+                <MenuItem Header="{DynamicResource Ui.ImportFromDatabaseOrSQL}" Command="{Binding ShowOutputPageCommand}" CommandParameter="4"/>
               </MenuItem>
-              <MenuItem Header="报告(_R)" IsEnabled="{Binding Workspace.HasDocuments}">
-                <MenuItem Header="模型报告…" Command="{Binding ShowOutputPageCommand}" CommandParameter="7"/>
-                <MenuItem Header="导出原生 Word 报告 (.docx)…" Command="{Binding ExportWordDocxReportCommand}"/>
-                <MenuItem Header="导出模型比较报告 (.html)…" Command="{Binding ExportComparisonReportHtmlCommand}"/>
+              <MenuItem Header="{DynamicResource Ui.Report}" IsEnabled="{Binding Workspace.HasDocuments}">
+                <MenuItem Header="{DynamicResource Ui.ModelReport}" Command="{Binding ShowOutputPageCommand}" CommandParameter="7"/>
+                <MenuItem Header="{DynamicResource Ui.ExportWordReportDocx}" Command="{Binding ExportWordDocxReportCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ExportComparisonReportHtml}" Command="{Binding ExportComparisonReportHtmlCommand}"/>
               </MenuItem>
-              <MenuItem Header="工具(_T)">
-                <MenuItem Header="模型选项" IsVisible="{Binding HasDataItemOptions}">
-                  <MenuItem Header="允许复用" ToggleType="CheckBox" IsChecked="{Binding AllowDataItemReuse, Mode=OneWay}"
+              <MenuItem Header="{DynamicResource Ui.Tools}">
+                <MenuItem Header="{DynamicResource Ui.ModelOptions}" IsVisible="{Binding HasDataItemOptions}">
+                  <MenuItem Header="{DynamicResource Ui.AllowReuse}" ToggleType="CheckBox" IsChecked="{Binding AllowDataItemReuse, Mode=OneWay}"
                             Command="{Binding ToggleDataItemOptionCommand}" CommandParameter="Reuse"/>
-                  <MenuItem Header="代码唯一" ToggleType="CheckBox" IsChecked="{Binding UniqueDataItemCode, Mode=OneWay}"
+                  <MenuItem Header="{DynamicResource Ui.UniqueCodes}" ToggleType="CheckBox" IsChecked="{Binding UniqueDataItemCode, Mode=OneWay}"
                             Command="{Binding ToggleDataItemOptionCommand}" CommandParameter="Unique"/>
                 </MenuItem>
-                <MenuItem Header="审计字段库…" Command="{Binding OpenAuditFieldLibraryCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.AuditFields}" Command="{Binding OpenAuditFieldLibraryCommand}"/>
                 <Separator/>
-                <MenuItem Header="生成物理数据模型 (PDM)…" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="Ctrl+Shift+P" Command="{Binding OpenGeneratePdmDialogCommand}"/>
-                <MenuItem Header="生成逻辑数据模型 (LDM)…" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="Ctrl+Shift+L" Command="{Binding OpenGenerateLdmDialogCommand}"/>
-                <MenuItem Header="生成面向对象模型 (OOM)…" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="Ctrl+Shift+O" Command="{Binding OpenGenerateOomDialogCommand}"/>
-                <MenuItem Header="反向同步 PDM → LDM → CDM" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ReverseSyncPdmToLdmCdmCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.GeneratePhysicalDataModelPDM}" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="Ctrl+Shift+P" Command="{Binding OpenGeneratePdmDialogCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.GenerateLogicalDataModelLDM}" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="Ctrl+Shift+L" Command="{Binding OpenGenerateLdmDialogCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.GenerateObjectOrientedModelOOM}" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="Ctrl+Shift+O" Command="{Binding OpenGenerateOomDialogCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.ReverseSyncPDMLDMCDM}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ReverseSyncPdmToLdmCdmCommand}"/>
                 <Separator/>
-                <MenuItem Header="检查模型…" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="F4" Command="{Binding OpenCheckModelCommand}"/>
-                <MenuItem Header="比较模型 (JSON)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding CompareJsonModelCommand}"/>
-                <MenuItem Header="转换与影响分析…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ShowOutputPageCommand}" CommandParameter="3"/>
+                <MenuItem Header="{DynamicResource Ui.CheckModel}" IsEnabled="{Binding Workspace.HasDocuments}" InputGesture="F4" Command="{Binding OpenCheckModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.CompareModelsJSON}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding CompareJsonModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.TransformationAndImpactAnalysis}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ShowOutputPageCommand}" CommandParameter="3"/>
                 <Separator/>
-                <MenuItem Header="执行自动化脚本 (Edit/Run Script)…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ShowOutputPageCommand}" CommandParameter="10"/>
-                <MenuItem Header="源代码逆向生成 OOM 类图…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ImportSourceCodeToOomCommand}"/>
-                <MenuItem Header="PDM 高级对象与团队仓库…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ShowOutputPageCommand}" CommandParameter="11"/>
+                <MenuItem Header="{DynamicResource Ui.EditRunScript}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ShowOutputPageCommand}" CommandParameter="10"/>
+                <MenuItem Header="{DynamicResource Ui.ReverseEngineerSourceToOOM}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ImportSourceCodeToOomCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.AdvancedPDMObjectsAndTeamRepository}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ShowOutputPageCommand}" CommandParameter="11"/>
               </MenuItem>
               <MenuItem Header="AI" IsVisible="{Binding Workspace.Ai.IsAvailable}">
-                <MenuItem Header="MCP 服务…" Command="{Binding Workspace.Ai.ShowCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.MCPService}" Command="{Binding Workspace.Ai.ShowCommand}"/>
               </MenuItem>
-              <MenuItem Header="团队" IsVisible="{Binding Workspace.Team.IsAvailable}">
-                <MenuItem Header="团队工作区…" Command="{Binding Workspace.Team.ShowCommand}"/>
-                <MenuItem Header="提交当前模型…" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding Workspace.Team.ShowCommitCommand}"/>
+              <MenuItem Header="{DynamicResource Ui.Team}" IsVisible="{Binding Workspace.Team.IsAvailable}">
+                <MenuItem Header="{DynamicResource Ui.TeamWorkspace}" Command="{Binding Workspace.Team.ShowCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.CommitCurrentModel}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding Workspace.Team.ShowCommitCommand}"/>
               </MenuItem>
-              <MenuItem Header="窗口(_W)" IsEnabled="{Binding Workspace.HasDocuments}">
-                <MenuItem Header="下一个模型" InputGesture="Alt+F6" Command="{Binding NextDocumentCommand}"/>
-                <MenuItem Header="关闭当前模型" Command="{Binding CloseModelCommand}"/>
+              <MenuItem Header="{DynamicResource Ui.Window}" IsEnabled="{Binding Workspace.HasDocuments}">
+                <MenuItem Header="{DynamicResource Ui.NextModel}" InputGesture="Alt+F6" Command="{Binding NextDocumentCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.CloseCurrentModel}" Command="{Binding CloseModelCommand}"/>
               </MenuItem>
-              <MenuItem Header="设置">
-                <MenuItem Header="外观…" Command="{Binding Workspace.ShowAppearanceCommand}"/>
-                <MenuItem Header="检查更新…" IsVisible="{Binding Workspace.Updates.Enabled}" Command="{Binding Workspace.Updates.CheckCommand}"/>
+              <MenuItem Header="{DynamicResource Ui.Settings}">
+                <MenuItem Header="{DynamicResource Ui.AppearanceAndLanguage}" Command="{Binding Workspace.ShowAppearanceCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.CheckForUpdates}" IsVisible="{Binding Workspace.Updates.Enabled}" Command="{Binding Workspace.Updates.CheckCommand}"/>
               </MenuItem>
             </Menu>
             </Border>
             <!-- 风格 C 高密度单行 CAD 图标+文字主工具栏 -->
             <Border Padding="8,4" Background="{Binding SelectedTheme.SubBarBgBrush}">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Button Classes="cadToolBtn" ToolTip.Tip="新建模型 (Ctrl+N)" Command="{Binding ShowNewModelCommand}">
+                <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.NewModelCtrlN}" Command="{Binding ShowNewModelCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M3,2 H9 L12,5 V14 H3 Z M9,2 V5 H12" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="新建" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.New}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Classes="cadToolBtn" ToolTip.Tip="打开模型 (Ctrl+O)" Command="{Binding OpenJsonModelCommand}">
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.OpenModelCtrlO}" Command="{Binding OpenJsonModelCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M2,4 H6 L8,6 H14 V13 H2 Z" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="打开" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.Open2}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Classes="cadToolBtn" ToolTip.Tip="保存模型 (Ctrl+S)" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveJsonModelCommand}">
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.SaveModelCtrlS}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveJsonModelCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M3,2 H11 L13,4 V13 H3 Z M5,2 V6 H10 V2 M5,9 H11 V13 H5 Z" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="保存" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.Save}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Border Width="1" Height="18" Margin="4,0" Background="{Binding SelectedTheme.BorderBrush}" />
-                    <Button Classes="cadToolBtn" ToolTip.Tip="撤销 (Ctrl+Z)" IsEnabled="{Binding CanUndo}" Command="{Binding UndoCommand}">
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.UndoCtrlZ}" IsEnabled="{Binding CanUndo}" Command="{Binding UndoCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M6,4 L2,8 L6,12 M2,8 H10 C12,8 13,9.5 13,11" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.35" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="撤销" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.Undo}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Classes="cadToolBtn" ToolTip.Tip="重做 (Ctrl+Y)" IsEnabled="{Binding CanRedo}" Command="{Binding RedoCommand}">
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.RedoCtrlY}" IsEnabled="{Binding CanRedo}" Command="{Binding RedoCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M10,4 L14,8 L10,12 M14,8 H6 C4,8 3,9.5 3,11" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.35" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="重做" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.Redo}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Border Width="1" Height="18" Margin="4,0" Background="{Binding SelectedTheme.BorderBrush}" />
-                    <Button Classes="cadToolBtn primary" ToolTip.Tip="全模型规则检查 (F4)" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding OpenCheckModelCommand}">
+                    <Button Classes="cadToolBtn primary" ToolTip.Tip="{DynamicResource Ui.CheckAllModelRulesF4}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding OpenCheckModelCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M3,2 H12 V14 H3 Z M5.5,8 L7.5,10 L10.5,6" Stroke="{Binding SelectedTheme.AccentBrush}" StrokeThickness="1.4" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="检查模型 (F4)" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.CheckF4}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding CanOpenDatabaseGeneration}">
-                        <TextBlock Text="目标数据库" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <TextBlock Text="{DynamicResource Ui.TargetDB}" VerticalAlignment="Center" FontWeight="SemiBold" />
                         <ComboBox x:Name="PdmTargetDatabaseBox" MinWidth="106" ItemsSource="{Binding AvailableDialects}"
-                                  SelectedItem="{Binding SelectedDialect, Mode=TwoWay}" ToolTip.Tip="切换此 PDM 的 SQL 方言" />
+                                  SelectedItem="{Binding SelectedDialect, Mode=TwoWay}" ToolTip.Tip="{DynamicResource Ui.ChangeSQLDialectForThisPDM}" />
                     </StackPanel>
-                    <Button Classes="cadToolBtn" IsVisible="{Binding CanOpenDatabaseGeneration}" ToolTip.Tip="生成目标数据库脚本 (Ctrl+G)" IsEnabled="{Binding CanOpenDatabaseGeneration}" Command="{Binding ExportDdlFileCommand}">
+                    <Button Classes="cadToolBtn" IsVisible="{Binding CanOpenDatabaseGeneration}" ToolTip.Tip="{DynamicResource Ui.GenerateDatabaseScriptCtrlG}" IsEnabled="{Binding CanOpenDatabaseGeneration}" Command="{Binding ExportDdlFileCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M3,4 C3,2.5 13,2.5 13,4 V12 C13,13.5 3,13.5 3,12 Z M3,8 C3,9.5 13,9.5 13,8" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="生成 DDL" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.GenerateDDL}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Classes="cadToolBtn primary" IsVisible="{Binding !CanOpenDatabaseGeneration}" ToolTip.Tip="一步生成物理数据模型 (Ctrl+Shift+P)" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding OpenGeneratePdmDialogCommand}">
+                    <Button Classes="cadToolBtn primary" IsVisible="{Binding !CanOpenDatabaseGeneration}" ToolTip.Tip="{DynamicResource Ui.GenerateAPhysicalModelCtrlShiftP}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding OpenGeneratePdmDialogCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M2,8 H11 M8,4 L12,8 L8,12" Stroke="{Binding SelectedTheme.AccentBrush}" StrokeThickness="1.45" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="生成 PDM" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.GeneratePDM}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Classes="cadToolBtn" ToolTip.Tip="自动拓扑网格布局" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding AutoLayoutActiveDiagramCommand}">
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.ArrangeObjectsOnAGridByDependency}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding AutoLayoutActiveDiagramCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M2,2 H6 V6 H2 Z M10,2 H14 V6 H10 Z M2,10 H6 V14 H2 Z M10,10 H14 V14 H10 Z" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.3" Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="自动布局" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.AutoLayout}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                     <Border Width="1" Height="18" Margin="4,0" Background="{Binding SelectedTheme.BorderBrush}" />
-                    <Button Classes="cadToolBtn" ToolTip.Tip="显示或隐藏左侧对象浏览器" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ToggleBrowserCommand}">
-                        <TextBlock Text="对象树" VerticalAlignment="Center"/>
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.ToggleTheObjectBrowser}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ToggleBrowserCommand}">
+                        <TextBlock Text="{DynamicResource Ui.Objects}" VerticalAlignment="Center"/>
                     </Button>
-                    <Button Classes="cadToolBtn" ToolTip.Tip="显示或隐藏右侧工具箱" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ToggleToolboxCommand}">
-                        <TextBlock Text="工具箱" VerticalAlignment="Center"/>
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.ToggleTheToolbox}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ToggleToolboxCommand}">
+                        <TextBlock Text="{DynamicResource Ui.Toolbox}" VerticalAlignment="Center"/>
                     </Button>
-                    <Button Classes="cadToolBtn" ToolTip.Tip="显示或隐藏属性检查器" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ToggleInspectorCommand}">
-                        <TextBlock Text="属性面板" VerticalAlignment="Center"/>
+                    <Button Classes="cadToolBtn" ToolTip.Tip="{DynamicResource Ui.ToggleThePropertiesPanel}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ToggleInspectorCommand}">
+                        <TextBlock Text="{DynamicResource Ui.Properties}" VerticalAlignment="Center"/>
                     </Button>
                 </StackPanel>
+                </ScrollViewer>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <Button Classes="cadHudBtn"
                             IsVisible="{Binding Workspace.HasDocuments}"
-                            ToolTip.Tip="打开全局对象与命令速搜面板 (Ctrl+K)"
+                            ToolTip.Tip="{DynamicResource Ui.SearchObjectsAndCommandsCtrlK}"
                             Command="{Binding OpenQuickPaletteCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="5">
                             <Path Data="M6.5,2 A4.5,4.5 0 1 0 6.5,11 A4.5,4.5 0 1 0 6.5,2 M10,10 L13.5,13.5" Stroke="{Binding SelectedTheme.PrimaryTextBrush}" StrokeThickness="1.4" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
-                            <TextBlock Text="速搜 Ctrl+K" FontSize="11.5" VerticalAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource Ui.SearchCtrlK}" FontSize="11.5" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -421,10 +423,10 @@
           </StackPanel>
         </Border>
         <StackPanel Grid.Row="1" IsVisible="{Binding !Workspace.HasDocuments}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14">
-            <TextBlock Text="开始建模" FontSize="22"/>
-            <atom:Button Content="新建模型…" HorizontalAlignment="Stretch" Command="{Binding ShowNewModelCommand}"/>
-            <atom:Button Content="打开模型…" HorizontalAlignment="Stretch" Command="{Binding OpenJsonModelCommand}"/>
-            <atom:Button Content="打开工程目录…" IsVisible="{Binding CanOpenProjectDirectory}"
+            <TextBlock Text="{DynamicResource Ui.StartModeling}" FontSize="22"/>
+            <atom:Button Content="{DynamicResource Ui.NewModel}" HorizontalAlignment="Stretch" Command="{Binding ShowNewModelCommand}"/>
+            <atom:Button Content="{DynamicResource Ui.OpenModel}" HorizontalAlignment="Stretch" Command="{Binding OpenJsonModelCommand}"/>
+            <atom:Button Content="{DynamicResource Ui.OpenProjectFolder}" IsVisible="{Binding CanOpenProjectDirectory}"
                          IsEnabled="{Binding !Workspace.IsOpeningProjectDirectory}" Command="{Binding OpenProjectDirectoryCommand}"/>
         </StackPanel>
         <!-- ==================== 主工作区：左侧工作区对象树 | 中央画布+底栏 | 右侧工具箱 | 远右侧属性检查器 ==================== -->
@@ -452,13 +454,13 @@
                             BorderBrush="{Binding SelectedTheme.BorderBrush}"
                             Background="{Binding SelectedTheme.HeaderBgBrush}">
                         <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="2">
-                            <TextBlock Grid.Column="0" Text="Object Browser" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Content="+目录" FontSize="10.5" Padding="5,1" Background="Transparent" BorderThickness="0"
-                                    ToolTip.Tip="在工作区或当前目录下新建文件夹"
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Ui.ObjectBrowser}" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="{DynamicResource Ui.Folder}" FontSize="10.5" Padding="5,1" Background="Transparent" BorderThickness="0"
+                                    ToolTip.Tip="{DynamicResource Ui.CreateAFolderHereOrInTheWorkspace}"
                                     Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center"
                                     Command="{Binding CreateWorkspaceFolderCommand}" CommandParameter="{Binding SelectedBrowserTreeNode}" />
-                            <Button Grid.Column="2" Content="改名" FontSize="10.5" Padding="5,1" Background="Transparent" BorderThickness="0"
-                                    ToolTip.Tip="重命名选中目录、模型、图纸或对象 (F2)"
+                            <Button Grid.Column="2" Content="{DynamicResource Ui.Rename}" FontSize="10.5" Padding="5,1" Background="Transparent" BorderThickness="0"
+                                    ToolTip.Tip="{DynamicResource Ui.RenameTheSelectedFolderModelDiagramOrObjectF2}"
                                     Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center"
                                     Command="{Binding OpenRenameBrowserNodeCommand}" CommandParameter="{Binding SelectedBrowserTreeNode}" />
                             <Button Grid.Column="3" Content="×" Padding="5,1" Background="Transparent" BorderThickness="0"
@@ -471,7 +473,7 @@
                                    Margin="8,6,8,4"
                                    SizeType="Small"
                                    PlaceholderForeground="{Binding SelectedTheme.SecondaryTextBrush}"
-                                   PlaceholderText="搜索工作区、目录、图纸、表、实体..."
+                                   PlaceholderText="{DynamicResource Ui.SearchFoldersDiagramsTablesEntities}"
                                    Text="{Binding SearchText, Mode=TwoWay}" />
 
                     <TreeView x:Name="ExplorerTree" Grid.Row="2" Focusable="True" IsVisible="{Binding !IsBrowserSearchActive}"
@@ -495,31 +497,33 @@
                                       ToolTip.Tip="{Binding ProjectLocation}">
                                     <Grid.ContextMenu>
                                         <ContextMenu>
-                                            <MenuItem Header="新建目录 (New Folder)" IsVisible="{Binding CanCreateSubFolder}"
+                                            <MenuItem Header="{DynamicResource Ui.NewFolder}" IsVisible="{Binding CanCreateSubFolder}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).CreateWorkspaceFolderCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="在此新建模型…" IsVisible="{Binding CanCreateSubFolder}"
+                                            <MenuItem Header="{DynamicResource Ui.NewModelHere}" IsVisible="{Binding CanCreateSubFolder}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).NewModelInFolderCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="新建图纸" IsVisible="{Binding IsModelNode}"
+                                            <MenuItem Header="{DynamicResource Ui.AddProjectMember}" IsVisible="{Binding CanAddProjectMember}"
+                                                      Command="{Binding AddProjectMemberCommand}" CommandParameter="{Binding}" />
+                                            <MenuItem Header="{DynamicResource Ui.NewDiagram}" IsVisible="{Binding IsModelNode}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).AddDiagramForModelCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="新建物理包…" IsVisible="{Binding CanCreatePhysicalPackage}"
+                                            <MenuItem Header="{DynamicResource Ui.NewPhysicalPackage}" IsVisible="{Binding CanCreatePhysicalPackage}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).NewPhysicalPackageCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="生成物理数据模型 (PDM)… (Ctrl+Shift+P)" IsVisible="{Binding IsModelNode}"
+                                            <MenuItem Header="{DynamicResource Ui.GeneratePhysicalDataModelCtrlShiftP}" IsVisible="{Binding IsModelNode}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).OpenGeneratePdmDialogCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="重命名… (F2)" IsVisible="{Binding CanRename}"
+                                            <MenuItem Header="{DynamicResource Ui.RenameF2}" IsVisible="{Binding CanRename}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).OpenRenameBrowserNodeCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="打开项目成员" IsVisible="{Binding IsProjectMember}"
+                                            <MenuItem Header="{DynamicResource Ui.OpenProjectItem}" IsVisible="{Binding IsProjectMember}"
                                                       Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).OpenProjectMemberCommand}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="属性 (Alt+Enter)" IsVisible="{Binding HasObjectProperties}" Click="OpenBrowserContextProperties" />
-                                            <MenuItem Header="从模型删除关系… (Delete)" IsVisible="{Binding CanDeleteRelation}" Click="DeleteBrowserContextNode" />
-                                            <MenuItem Header="删除空包" IsVisible="{Binding IsPhysicalPackage}" Click="DeleteBrowserContextNode" />
-                                            <MenuItem Header="删除 / 关闭" IsVisible="{Binding CanDeleteOrClose}" Click="DeleteBrowserContextNode" />
+                                            <MenuItem Header="{DynamicResource Ui.PropertiesAltEnter}" IsVisible="{Binding HasObjectProperties}" Click="OpenBrowserContextProperties" />
+                                            <MenuItem Header="{DynamicResource Ui.DeleteRelationshipFromModelDelete}" IsVisible="{Binding CanDeleteRelation}" Click="DeleteBrowserContextNode" />
+                                            <MenuItem Header="{DynamicResource Ui.DeleteEmptyPackage}" IsVisible="{Binding IsPhysicalPackage}" Click="DeleteBrowserContextNode" />
+                                            <MenuItem Header="{DynamicResource Ui.DeleteClose}" IsVisible="{Binding CanDeleteOrClose}" Click="DeleteBrowserContextNode" />
                                         </ContextMenu>
                                     </Grid.ContextMenu>
                                     <Border Grid.Column="0"
@@ -530,8 +534,8 @@
                                             VerticalAlignment="Center">
                                         <TextBlock Text="{Binding BadgeText}" Foreground="White" FontSize="9.5" FontWeight="Bold" />
                                     </Border>
-                                    <TextBlock Grid.Column="1" Text="{Binding DisplayTitle}" ToolTip.Tip="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" IsVisible="{Binding HasSubtitle}" Text="{Binding Subtitle}" FontSize="10.5" Opacity="0.62" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{loc:Translate {Binding}}" ToolTip.Tip="{loc:Translate {Binding}}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" IsVisible="{Binding HasSubtitle}" Text="{loc:Translate {Binding}, Format=Subtitle}" FontSize="10.5" Opacity="0.62" VerticalAlignment="Center" />
                                 </Grid>
                             </TreeDataTemplate>
                         </TreeView.ItemTemplate>
@@ -555,7 +559,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                     <TextBlock Grid.Row="2" IsVisible="{Binding HasNoBrowserMatches}" Margin="12,8" VerticalAlignment="Top"
-                               Text="未找到匹配的对象" Foreground="{Binding SelectedTheme.SecondaryTextBrush}" />
+                               Text="{DynamicResource Ui.NoMatchingObjects}" Foreground="{Binding SelectedTheme.SecondaryTextBrush}" />
                 </Grid>
             </Border>
 
@@ -593,11 +597,11 @@
                                                          Command="{Binding ActivateDocumentCommand}">
                                                 <RadioButton.ContextMenu>
                                                     <ContextMenu>
-                                                        <MenuItem Header="重命名模型… (F2)" Command="{Binding RenameActiveModelCommand}" />
-                                                        <MenuItem Header="生成物理数据模型 (PDM)…" Command="{Binding OpenGeneratePdmDialogCommand}" />
-                                                        <MenuItem Header="新建图纸" Command="{Binding AddDiagramForModelCommand}" />
+                                                        <MenuItem Header="{DynamicResource Ui.RenameModelF2}" Command="{Binding RenameActiveModelCommand}" />
+                                                        <MenuItem Header="{DynamicResource Ui.GeneratePhysicalDataModelPDM}" Command="{Binding OpenGeneratePdmDialogCommand}" />
+                                                        <MenuItem Header="{DynamicResource Ui.NewDiagram}" Command="{Binding AddDiagramForModelCommand}" />
                                                         <Separator />
-                                                        <MenuItem Header="关闭此模型" Command="{Binding CloseModelCommand}" />
+                                                        <MenuItem Header="{DynamicResource Ui.CloseThisModel}" Command="{Binding CloseModelCommand}" />
                                                     </ContextMenu>
                                                 </RadioButton.ContextMenu>
                                             </RadioButton>
@@ -615,41 +619,47 @@
                                       Padding="6,1"
                                       FontSize="11.5"
                                       ItemsSource="{Binding Diagrams}"
-                                      SelectedItem="{Binding SelectedDiagramTab, Mode=TwoWay}" />
-                            <Button Grid.Column="3" Classes="cadHudBtn" Margin="0,0,0,3" Content="+" ToolTip.Tip="在当前模型中新建一张图纸" Command="{Binding AddDiagramForModelCommand}" />
-                            <Button Grid.Column="4" Classes="cadHudBtn" Margin="0,0,0,3" Content="删图纸" ToolTip.Tip="删除当前图纸" Command="{Binding DeleteActiveDiagramCommand}" />
+                                      SelectedItem="{Binding SelectedDiagramTab, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DiagramTabViewModel">
+                                        <TextBlock Text="{loc:Translate {Binding}}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="3" Classes="cadHudBtn" Margin="0,0,0,3" Content="+" ToolTip.Tip="{DynamicResource Ui.CreateADiagramInThisModel}" Command="{Binding AddDiagramForModelCommand}" />
+                            <Button Grid.Column="4" Classes="cadHudBtn" Margin="0,0,0,3" Content="{DynamicResource Ui.Delete}" ToolTip.Tip="{DynamicResource Ui.DeleteCurrentDiagram}" Command="{Binding DeleteActiveDiagramCommand}" />
                         </Grid>
 
                         <!-- 多选对齐与等距分布工具栏（多选 2+ 图元时动态显现） -->
                         <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" IsVisible="{Binding HasMultiSelection}" Margin="0,4,0,4">
-                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="左对齐" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Left" />
-                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="右对齐" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Right" />
-                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="顶对齐" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Top" />
-                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="水平居中" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="CenterX" />
-                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="水平分布" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="DistributeH" />
-                            <Button Classes="cadHudBtn" Content="垂直分布" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="DistributeV" />
+                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="{DynamicResource Ui.AlignLeft}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Left" />
+                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="{DynamicResource Ui.AlignRight}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Right" />
+                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="{DynamicResource Ui.AlignTop}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="Top" />
+                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="{DynamicResource Ui.CenterHorizontally}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="CenterX" />
+                            <Button Classes="cadHudBtn" Margin="0,0,3,0" Content="{DynamicResource Ui.DistributeHorizontally}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="DistributeH" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.DistributeVertically}" IsEnabled="{Binding HasMultiSelection}" Command="{Binding AlignSelectedSymbolsCommand}" CommandParameter="DistributeV" />
                         </WrapPanel>
 
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" Margin="0,0,0,3" VerticalAlignment="Center">
-                            <Button Classes="cadHudBtn" Content="←" ToolTip.Tip="视图后退 (F9)" Command="{Binding NavigateViewBackCommand}" />
-                            <Button Classes="cadHudBtn" Content="→" ToolTip.Tip="视图前进 (Shift+F9)" Command="{Binding NavigateViewForwardCommand}" />
-                            <Button Classes="cadHudBtn" Content="属性显示" IsVisible="{Binding HasEntityAttributeDisplay}" ToolTip.Tip="设置此图纸显示哪些实体属性列">
+                            <Button Classes="cadHudBtn" Content="←" ToolTip.Tip="{DynamicResource Ui.PreviousViewF9}" Command="{Binding NavigateViewBackCommand}" />
+                            <Button Classes="cadHudBtn" Content="→" ToolTip.Tip="{DynamicResource Ui.NextViewShiftF9}" Command="{Binding NavigateViewForwardCommand}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Attributes}" IsVisible="{Binding HasEntityAttributeDisplay}" ToolTip.Tip="{DynamicResource Ui.ChooseWhichAttributeColumnsToDisplay}">
                                 <Button.Flyout>
                                     <Flyout>
                                         <StackPanel Spacing="4">
-                                            <CheckBox Content="名称 (Name)" IsChecked="{Binding ShowEntityAttributeNames, Mode=TwoWay}" />
-                                            <CheckBox Content="代码 (Code)" IsChecked="{Binding ShowEntityAttributeCodes, Mode=TwoWay}" />
-                                            <CheckBox Content="数据类型" IsChecked="{Binding ShowEntityAttributeTypes, Mode=TwoWay}" />
-                                            <CheckBox Content="主标识 (PI)" IsChecked="{Binding ShowEntityAttributeKeys, Mode=TwoWay}" />
-                                            <CheckBox Content="必填 (M)" IsChecked="{Binding ShowEntityAttributeMandatory, Mode=TwoWay}" />
+                                            <CheckBox Content="{DynamicResource Ui.Name}" IsChecked="{Binding ShowEntityAttributeNames, Mode=TwoWay}" />
+                                            <CheckBox Content="{DynamicResource Ui.Code}" IsChecked="{Binding ShowEntityAttributeCodes, Mode=TwoWay}" />
+                                            <CheckBox Content="{DynamicResource Ui.DataType}" IsChecked="{Binding ShowEntityAttributeTypes, Mode=TwoWay}" />
+                                            <CheckBox Content="{DynamicResource Ui.PrimaryIdentifierPI}" IsChecked="{Binding ShowEntityAttributeKeys, Mode=TwoWay}" />
+                                            <CheckBox Content="{DynamicResource Ui.MandatoryM}" IsChecked="{Binding ShowEntityAttributeMandatory, Mode=TwoWay}" />
                                         </StackPanel>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>
-                            <Button Classes="cadHudBtn" Content="名/码" IsVisible="{Binding !HasEntityAttributeDisplay}" ToolTip.Tip="切换业务显示名与物理 Code" Command="{Binding ToggleDisplayCodeModeCommand}" />
-                            <Button Classes="cadHudBtn" Content="类型" IsVisible="{Binding !HasEntityAttributeDisplay}" ToolTip.Tip="显示或隐藏列数据类型" Command="{Binding ToggleShowDataTypesCommand}" />
-                            <TextBox Width="92" Height="24" MinHeight="24" Padding="5,2" FontSize="11" IsVisible="{Binding !IsInspectorVisible}" PlaceholderText="快速改名..." PlaceholderForeground="{Binding SelectedTheme.SecondaryTextBrush}" Text="{Binding InlineRenameText, Mode=TwoWay}" />
-                            <Button Classes="cadHudBtn" Content="改名" IsVisible="{Binding !IsInspectorVisible}" Command="{Binding CommitInlineRenameCommand}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.NameCode}" IsVisible="{Binding !HasEntityAttributeDisplay}" ToolTip.Tip="{DynamicResource Ui.SwitchBetweenDisplayNamesAndPhysicalCodes}" Command="{Binding ToggleDisplayCodeModeCommand}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Type}" IsVisible="{Binding !HasEntityAttributeDisplay}" ToolTip.Tip="{DynamicResource Ui.ToggleColumnDataTypes}" Command="{Binding ToggleShowDataTypesCommand}" />
+                            <TextBox Width="92" Height="24" MinHeight="24" Padding="5,2" FontSize="11" IsVisible="{Binding !IsInspectorVisible}" PlaceholderText="{DynamicResource Ui.QuickRename}" PlaceholderForeground="{Binding SelectedTheme.SecondaryTextBrush}" Text="{Binding InlineRenameText, Mode=TwoWay}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Rename}" IsVisible="{Binding !IsInspectorVisible}" Command="{Binding CommitInlineRenameCommand}" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -663,7 +673,7 @@
                         Background="{Binding SelectedTheme.AccentSoftBrush}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBlock Grid.Column="0" Text="{Binding ActiveToolBannerText}" FontSize="11.5" Foreground="{Binding SelectedTheme.PrimaryTextBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <Button Grid.Column="1" Classes="cadHudBtn" Content="切回指针 (Esc)" Command="{Binding ResetToPointerCommand}" />
+                        <Button Grid.Column="1" Classes="cadHudBtn" Content="{DynamicResource Ui.PointerEsc}" Command="{Binding ResetToPointerCommand}" />
                     </Grid>
                 </Border>
 
@@ -701,23 +711,23 @@
                                                  MultiSelectChangedCommand="{Binding UpdateMultiSelectionCommand}">
                         <canvas:DiagramCanvasControl.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="属性" InputGesture="Alt+Enter" Command="{Binding OpenCanvasContextPropertiesCommand}"
+                                <MenuItem Header="{DynamicResource Ui.Properties2}" InputGesture="Alt+Enter" Command="{Binding OpenCanvasContextPropertiesCommand}"
                                           CommandParameter="{Binding #ErCanvas.ContextSymbolId}" />
-                                <MenuItem Header="删除图元或连线" InputGesture="Delete" Command="{Binding HandleCanvasDeleteCommand}"
+                                <MenuItem Header="{DynamicResource Ui.DeleteSymbolOrLink}" InputGesture="Delete" Command="{Binding HandleCanvasDeleteCommand}"
                                           CommandParameter="{Binding #ErCanvas.ContextSymbolId}" IsEnabled="{Binding #ErCanvas.ContextSymbolId, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-                                <MenuItem Header="仅从本图移除连线（保留关系）" Command="{Binding HideConnectionCommand}"
+                                <MenuItem Header="{DynamicResource Ui.RemoveLinkFromThisDiagramOnly}" Command="{Binding HideConnectionCommand}"
                                           CommandParameter="{Binding #ErCanvas.ContextSymbolId}" />
-                                <MenuItem Header="返回指针选择工具 (Esc)" Command="{Binding ResetToPointerCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.ReturnToPointerEsc}" Command="{Binding ResetToPointerCommand}" />
                                 <Separator />
-                                <MenuItem Header="新建物理表 (Table)" Command="{Binding AddTableCommand}" />
-                                <MenuItem Header="克隆选中表/实体副本 (Ctrl+D)" Command="{Binding DuplicateSelectedSymbolCommand}" />
-                                <MenuItem Header="切换至属性检查器" Command="{Binding ToggleInspectorCommand}" />
-                                <MenuItem Header="自动网格布局当前图纸" Command="{Binding AutoLayoutActiveDiagramCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.NewPhysicalTable}" Command="{Binding AddTableCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.DuplicateTableEntityCtrlD}" Command="{Binding DuplicateSelectedSymbolCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.ShowProperties}" Command="{Binding ToggleInspectorCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.AutoArrangeDiagram}" Command="{Binding AutoLayoutActiveDiagramCommand}" />
                                 <Separator />
-                                <MenuItem Header="撤销 (Ctrl+Z)" Command="{Binding UndoCommand}" />
-                                <MenuItem Header="重做 (Ctrl+Y)" Command="{Binding RedoCommand}" />
-                                <MenuItem Header="分页打印 / 导出 PDF" Command="{Binding OpenPrintPreviewCommand}" />
-                                <MenuItem Header="检查模型… (F4)" Command="{Binding OpenCheckModelCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.UndoCtrlZ}" Command="{Binding UndoCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.RedoCtrlY}" Command="{Binding RedoCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.PrintPagesExportPDF}" Command="{Binding OpenPrintPreviewCommand}" />
+                                <MenuItem Header="{DynamicResource Ui.CheckModelF4}" Command="{Binding OpenCheckModelCommand}" />
                             </ContextMenu>
                         </canvas:DiagramCanvasControl.ContextMenu>
                     </canvas:DiagramCanvasControl>
@@ -733,16 +743,16 @@
                             Background="{Binding SelectedTheme.HudBgBrush}"
                             BoxShadow="0 2 8 0 #260F172A">
                         <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-                            <Button Classes="cadHudBtn" Content="−" FontSize="12" ToolTip.Tip="缩小视图 (F7)" Command="{Binding ZoomOutCommand}" />
-                            <Button Classes="cadHudBtn" Content="{Binding ZoomPercentText}" MinWidth="46" ToolTip.Tip="恢复 100% (F5)" Command="{Binding ActualSizeCanvasCommand}" />
-                            <Button Classes="cadHudBtn" Content="+" FontSize="12" ToolTip.Tip="放大视图 (F6)" Command="{Binding ZoomInCommand}" />
+                            <Button Classes="cadHudBtn" Content="−" FontSize="12" ToolTip.Tip="{DynamicResource Ui.ZoomOutF7}" Command="{Binding ZoomOutCommand}" />
+                            <Button Classes="cadHudBtn" Content="{Binding ZoomPercentText}" MinWidth="46" ToolTip.Tip="{DynamicResource Ui.ActualSizeF5}" Command="{Binding ActualSizeCanvasCommand}" />
+                            <Button Classes="cadHudBtn" Content="+" FontSize="12" ToolTip.Tip="{DynamicResource Ui.ZoomInF6}" Command="{Binding ZoomInCommand}" />
                             <Border Width="1" Height="14" Margin="2,0" Background="{Binding SelectedTheme.BorderBrush}" />
-                            <Button Classes="cadHudBtn" Content="全图" ToolTip.Tip="适配全图 (F8)" Command="{Binding FitAllCanvasCommand}" />
-                            <Button Classes="cadHudBtn" Content="网格" ToolTip.Tip="切换 CAD 制图网格" Command="{Binding ToggleGridCommand}" />
-                            <Button Classes="cadHudBtn" Content="分页" ToolTip.Tip="切换打印分页虚线 (F10)" Command="{Binding TogglePageBreaksCommand}" />
-                            <Button Classes="cadHudBtn" Content="鹰眼" ToolTip.Tip="切换右下角缩略图鹰眼" Command="{Binding ToggleMinimapCommand}" />
-                            <Button Classes="cadHudBtn" Content="{Binding RelationshipNotationLabel}" IsVisible="{Binding HasRelationshipNotation}"
-                                    AutomationProperties.Name="切换关系线风格" ToolTip.Tip="切换当前图纸的关系线风格：乌鸦脚 / 箭头"
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Fit}" ToolTip.Tip="{DynamicResource Ui.FitToViewF8}" Command="{Binding FitAllCanvasCommand}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Grid}" ToolTip.Tip="{DynamicResource Ui.ToggleDrawingGrid}" Command="{Binding ToggleGridCommand}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Pages}" ToolTip.Tip="{DynamicResource Ui.TogglePageBreaksF10}" Command="{Binding TogglePageBreaksCommand}" />
+                            <Button Classes="cadHudBtn" Content="{DynamicResource Ui.Minimap}" ToolTip.Tip="{DynamicResource Ui.ToggleMinimap}" Command="{Binding ToggleMinimapCommand}" />
+                            <Button Classes="cadHudBtn" Content="{loc:Translate {Binding RelationshipNotationLabel}}" IsVisible="{Binding HasRelationshipNotation}"
+                                    AutomationProperties.Name="{DynamicResource Ui.SwitchRelationshipStyle}" ToolTip.Tip="{DynamicResource Ui.SwitchBetweenCrowSFootAndArrows}"
                                     Command="{Binding ToggleRelationshipNotationCommand}" />
                         </StackPanel>
                     </Border>
@@ -764,7 +774,7 @@
                                 BorderBrush="{Binding SelectedTheme.BorderBrush}"
                                 Background="{Binding SelectedTheme.HeaderBgBrush}">
                             <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Grid.Column="0" Text="Output Bar · 工程输出与模型分析" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Ui.OutputModelAnalysis}" FontSize="11.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
                                 <Button Grid.Column="1" Content="×" Padding="6,0" Background="Transparent" BorderThickness="0"
                                         Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center"
                                         Command="{Binding ToggleBottomDrawerCommand}" />
@@ -773,24 +783,24 @@
                         <atom:TabControl Grid.Row="1" SelectedIndex="{Binding SelectedBottomTabIndex, Mode=TwoWay}" Margin="6,2,6,4" Foreground="{Binding SelectedTheme.PrimaryTextBrush}">
 
                         <!-- 抽屉 0：全模型校验与导入兼容性诊断 -->
-                        <atom:TabItem Header="校验与诊断">
+                        <atom:TabItem Header="{DynamicResource Ui.Diagnostics}">
                             <Grid RowDefinitions="Auto,*" Margin="4">
                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-                                    <atom:Tag Text="{Binding DiagnosticSummaryText}" TagColor="blue" />
+                                    <atom:Tag Text="{loc:Translate {Binding DiagnosticCounts}}" TagColor="blue" />
                                 </StackPanel>
 
                                 <ListBox Grid.Row="1" ItemsSource="{Binding Diagnostics}" Background="Transparent" BorderThickness="0">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate x:DataType="vm:DiagnosticItemViewModel">
                                             <Grid ColumnDefinitions="Auto,Auto,140,*,Auto" ColumnSpacing="8" Margin="0,2">
-                                                <atom:Tag Grid.Column="0" Text="{Binding SeverityLabel}" TagColor="{Binding TagColor}" VerticalAlignment="Center" />
+                                                <atom:Tag Grid.Column="0" Text="{loc:Translate {Binding SeverityLabel}}" TagColor="{Binding TagColor}" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Code}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="2" Text="{Binding Location}" FontSize="12" Opacity="0.72" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                                 <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap" />
                                                     <TextBlock Text="{Binding Suggestion}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
                                                 </StackPanel>
-                                                <atom:Button Grid.Column="4" Content="定位" SizeType="Small" ButtonType="Link"
+                                                <atom:Button Grid.Column="4" Content="{DynamicResource Ui.Locate}" SizeType="Small" ButtonType="Link"
                                                              Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).JumpToDiagnosticTargetCommand}"
                                                              CommandParameter="{Binding}" />
                                             </Grid>
@@ -801,14 +811,14 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 1：PDM 多方言 DDL · OOM 多语言代码 · W3C XSD 生成 -->
-                        <atom:TabItem Header="DDL · 代码 · XSD">
+                        <atom:TabItem Header="{DynamicResource Ui.DDLCodeXSD}">
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="4">
                                 <Grid Grid.Column="0" RowDefinitions="Auto,*">
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                         <atom:Tag Text="PDM DDL" TagColor="blue" VerticalAlignment="Center" />
-                                        <atom:Button Content="复制" ButtonType="Primary" SizeType="Small" Command="{Binding CopyDdlToClipboardCommand}" />
-                                        <atom:Button Content="导出.sql" SizeType="Small" Command="{Binding ExportDdlFileCommand}" IsEnabled="{Binding CanOpenDatabaseGeneration}" />
-                                        <atom:Button Content="往返验证" SizeType="Small" Command="{Binding RunSqlRoundTripVerificationCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.Copy}" ButtonType="Primary" SizeType="Small" Command="{Binding CopyDdlToClipboardCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ExportSql}" SizeType="Small" Command="{Binding ExportDdlFileCommand}" IsEnabled="{Binding CanOpenDatabaseGeneration}" />
+                                        <atom:Button Content="{DynamicResource Ui.RoundTripCheck}" SizeType="Small" Command="{Binding RunSqlRoundTripVerificationCommand}" />
                                     </StackPanel>
                                     <TextBox Grid.Row="1" Text="{Binding DdlPreviewScript, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11" TextWrapping="NoWrap" />
@@ -816,10 +826,10 @@
 
                                 <Grid Grid.Column="1" RowDefinitions="Auto,*">
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
-                                        <atom:Tag Text="OOM 源码" TagColor="geekblue" VerticalAlignment="Center" />
+                                        <atom:Tag Text="{DynamicResource Ui.OOMSource}" TagColor="geekblue" VerticalAlignment="Center" />
                                         <atom:ComboBox Width="96" SizeType="Small" ItemsSource="{Binding AvailableCodeLanguages}" SelectedItem="{Binding SelectedCodeLanguage, Mode=TwoWay}" />
-                                        <atom:Button Content="复制" ButtonType="Primary" SizeType="Small" Command="{Binding CopyGeneratedCodeCommand}" />
-                                        <atom:Button Content="导出" SizeType="Small" Command="{Binding ExportGeneratedCodeCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.Copy}" ButtonType="Primary" SizeType="Small" Command="{Binding CopyGeneratedCodeCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.Export}" SizeType="Small" Command="{Binding ExportGeneratedCodeCommand}" />
                                     </StackPanel>
                                     <TextBox Grid.Row="1" Text="{Binding GeneratedCodePreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11" TextWrapping="NoWrap" />
@@ -828,8 +838,8 @@
                                 <Grid Grid.Column="2" RowDefinitions="Auto,*">
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
                                         <atom:Tag Text="W3C XSD" TagColor="purple" VerticalAlignment="Center" />
-                                        <atom:Button Content="复制" ButtonType="Primary" SizeType="Small" Command="{Binding CopyXsdSchemaCommand}" />
-                                        <atom:Button Content="导出.xsd" SizeType="Small" Command="{Binding ExportXsdSchemaCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.Copy}" ButtonType="Primary" SizeType="Small" Command="{Binding CopyXsdSchemaCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ExportXsd}" SizeType="Small" Command="{Binding ExportXsdSchemaCommand}" />
                                     </StackPanel>
                                     <TextBox Grid.Row="1" Text="{Binding XsdPreviewText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11" TextWrapping="NoWrap" />
@@ -838,7 +848,7 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 2（必须保持 Index=2）：差异比较、勾选合并与增量 ALTER TABLE 迁移脚本 -->
-                        <atom:TabItem Header="差异比较与迁移SQL">
+                        <atom:TabItem Header="{DynamicResource Ui.CompareAndMigrate}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="4">
                                 <Grid Grid.Column="0" RowDefinitions="Auto,*">
                                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
@@ -846,7 +856,7 @@
                                             <TextBlock Text="{Binding DiffSourceTitle}" FontWeight="SemiBold" FontSize="12" />
                                             <TextBlock Text="{Binding DiffStatsSummary}" FontSize="11.5" Opacity="0.75" />
                                         </StackPanel>
-                                        <atom:Button Grid.Column="1" Content="应用选中变更" ButtonType="Primary" SizeType="Small" Command="{Binding ApplySelectedDiffChangesCommand}" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.ApplySelectedChanges}" ButtonType="Primary" SizeType="Small" Command="{Binding ApplySelectedDiffChangesCommand}" />
                                     </Grid>
 
                                     <ListBox Grid.Row="1" ItemsSource="{Binding DiffItems}" Background="Transparent" BorderThickness="0">
@@ -854,7 +864,7 @@
                                             <DataTemplate x:DataType="vm:DiffItemViewModel">
                                                 <Grid ColumnDefinitions="Auto,Auto,150,*" ColumnSpacing="6" Margin="0,2">
                                                     <atom:CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
-                                                    <atom:Tag Grid.Column="1" Text="{Binding StatusLabel}" TagColor="{Binding StatusColor}" VerticalAlignment="Center" />
+                                                    <atom:Tag Grid.Column="1" Text="{loc:Translate {Binding StatusLabel}}" TagColor="{Binding StatusColor}" VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="2" Text="{Binding Title}" FontWeight="SemiBold" FontSize="11.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                     <StackPanel Grid.Column="3" Spacing="1" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding Summary}" FontSize="11.5" TextWrapping="Wrap" />
@@ -878,11 +888,11 @@
 
                                 <Grid Grid.Column="1" RowDefinitions="Auto,*">
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6" Margin="0,0,0,4">
-                                        <atom:Tag Text="Modify Database · 增量 ALTER 脚本" TagColor="orange" VerticalAlignment="Center" />
-                                        <atom:Button Content="复制迁移SQL" SizeType="Small" Command="{Binding CopyMigrationDdlCommand}" />
-                                        <atom:Button Content="导出迁移.sql" ButtonType="Primary" SizeType="Small" Command="{Binding ExportMigrationDdlCommand}" />
-                                        <atom:Button Content="比较报告.html" SizeType="Small" Command="{Binding ExportComparisonReportHtmlCommand}" />
-                                        <atom:Button Content="比较报告.md" SizeType="Small" Command="{Binding ExportComparisonReportMarkdownCommand}" />
+                                        <atom:Tag Text="{DynamicResource Ui.ModifyDatabaseALTERScript}" TagColor="orange" VerticalAlignment="Center" />
+                                        <atom:Button Content="{DynamicResource Ui.CopyMigrationSQL}" SizeType="Small" Command="{Binding CopyMigrationDdlCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ExportMigrationSql}" ButtonType="Primary" SizeType="Small" Command="{Binding ExportMigrationDdlCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ReportHtml}" SizeType="Small" Command="{Binding ExportComparisonReportHtmlCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ReportMd}" SizeType="Small" Command="{Binding ExportComparisonReportMarkdownCommand}" />
                                     </StackPanel>
                                     <TextBox Grid.Row="1" Text="{Binding MigrationDdlPreview, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11" TextWrapping="NoWrap" />
@@ -891,17 +901,17 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 3：跨模型双向转换流水线与血缘影响分析 -->
-                        <atom:TabItem Header="转换与影响分析">
+                        <atom:TabItem Header="{DynamicResource Ui.ImpactAnalysis}">
                             <Grid RowDefinitions="Auto,Auto,*" Margin="4">
                                 <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,6">
-                                    <atom:Button Content="⚡ 1. CDM → LDM（拆解 M:N）" ButtonType="Primary" SizeType="Small" Margin="0,0,6,4" Command="{Binding TransformConceptualToLogicalCommand}" />
-                                    <atom:Button Content="⚡ 2. LDM → PDM（生成物理表）" ButtonType="Primary" SizeType="Small" Margin="0,0,6,4" Command="{Binding TransformLogicalToPhysicalCommand}" />
-                                    <atom:Button Content="⚡ 3. PDM → OOM（生成 UML 类）" ButtonType="Primary" SizeType="Small" Margin="0,0,6,4" Command="{Binding TransformPhysicalToOomCommand}" />
-                                    <atom:Button Content="⇄ 反向同步 PDM → LDM → CDM" ButtonType="Dashed" SizeType="Small" Margin="0,0,6,4" Command="{Binding ReverseSyncPdmToLdmCdmCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.1CDMLDMResolveMN}" ButtonType="Primary" SizeType="Small" Margin="0,0,6,4" Command="{Binding TransformConceptualToLogicalCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.2LDMPDMTables}" ButtonType="Primary" SizeType="Small" Margin="0,0,6,4" Command="{Binding TransformLogicalToPhysicalCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.3PDMOOMUMLClasses}" ButtonType="Primary" SizeType="Small" Margin="0,0,6,4" Command="{Binding TransformPhysicalToOomCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ReverseSyncPDMLDMCDM2}" ButtonType="Dashed" SizeType="Small" Margin="0,0,6,4" Command="{Binding ReverseSyncPdmToLdmCdmCommand}" />
                                 </WrapPanel>
 
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
-                                    <atom:Tag Text="影响分析焦点" TagColor="orange" />
+                                    <atom:Tag Text="{DynamicResource Ui.ImpactAnalysisTarget}" TagColor="orange" />
                                     <TextBlock Text="{Binding ImpactTargetTitle}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
                                 </StackPanel>
 
@@ -921,29 +931,29 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 4：(.pdm/.cdm/.ldm/.prj) 导入导出与 SQL / 实库逆向 -->
-                        <atom:TabItem Header="导入·导出与逆向">
+                        <atom:TabItem Header="{DynamicResource Ui.ImportAndExport}">
                             <Grid RowDefinitions="Auto,Auto,*" Margin="4">
                                 <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,4">
-                                    <atom:Button Content="导入 .pdm/.cdm/.ldm/.prj" ButtonType="Primary" SizeType="Small" Margin="0,0,5,3" Command="{Binding ImportPdmFileCommand}" />
-                                    <atom:Button Content="导出.pdm" ButtonType="Primary" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportPdmXmlCommand}" />
-                                    <atom:Button Content="导出.cdm" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportCdmXmlCommand}" />
-                                    <atom:Button Content="导出.ldm" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportLdmXmlCommand}" />
-                                    <atom:Button Content="导出.bpm" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportBpmXmlCommand}" />
-                                    <atom:Button Content="导出.oom" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportOomXmlCommand}" />
-                                    <atom:Button Content="导出.prj" SizeType="Small" Margin="0,0,8,3" Command="{Binding ExportPrjXmlCommand}" />
-                                    <atom:Button Content="PDM样例" SizeType="Small" Margin="0,0,4,3" Command="{Binding ImportBuiltInStandardPdmSampleCommand}" />
-                                    <atom:Button Content="CDM样例" SizeType="Small" Margin="0,0,4,3" Command="{Binding ImportBuiltInCdmSampleCommand}" />
-                                    <atom:Button Content="PRJ样例" SizeType="Small" Margin="0,0,4,3" Command="{Binding ImportBuiltInPrjSampleCommand}" />
-                                    <atom:Button Content="坏引用样例" SizeType="Small" Margin="0,0,8,3" Command="{Binding ImportBuiltInDiagnosticPdmSampleCommand}" />
-                                    <atom:Button Content="打开.sql逆向" SizeType="Small" Margin="0,0,4,3" Command="{Binding OpenSqlFileForReverseCommand}" />
-                                    <atom:Button Content="解析下方SQL" ButtonType="Dashed" SizeType="Small" Margin="0,0,0,3" Command="{Binding ReverseEngineerFromSqlInputCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ImportPdmCdmLdmPrj}" ButtonType="Primary" SizeType="Small" Margin="0,0,5,3" Command="{Binding ImportPdmFileCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportPdm}" ButtonType="Primary" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportPdmXmlCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportCdm}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportCdmXmlCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportLdm}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportLdmXmlCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportBpm}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportBpmXmlCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportOom}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ExportOomXmlCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportPrj}" SizeType="Small" Margin="0,0,8,3" Command="{Binding ExportPrjXmlCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.PDMSample}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ImportBuiltInStandardPdmSampleCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.CDMSample}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ImportBuiltInCdmSampleCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.PRJSample}" SizeType="Small" Margin="0,0,4,3" Command="{Binding ImportBuiltInPrjSampleCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.BrokenReferenceSample}" SizeType="Small" Margin="0,0,8,3" Command="{Binding ImportBuiltInDiagnosticPdmSampleCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ImportSql}" SizeType="Small" Margin="0,0,4,3" Command="{Binding OpenSqlFileForReverseCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ParseSQLBelow}" ButtonType="Dashed" SizeType="Small" Margin="0,0,0,3" Command="{Binding ReverseEngineerFromSqlInputCommand}" />
                                 </WrapPanel>
 
                                 <Grid Grid.Row="1" IsVisible="{Binding CanReadLiveCatalog}" ColumnDefinitions="Auto,110,*,Auto" ColumnSpacing="6" Margin="0,0,0,4">
                                     <ComboBox Grid.Column="0" MinWidth="122" ItemsSource="{Binding CatalogDialects}" SelectedItem="{Binding CatalogDialect, Mode=TwoWay}" />
-                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="架构或库名" Text="{Binding CatalogSchema, Mode=TwoWay}" />
-                                    <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="桌面填只读连接串，网页填网关密钥（读取后清空）" Text="{Binding CatalogConnectionString, Mode=TwoWay}" />
-                                    <atom:Button Grid.Column="3" Content="扫描实库" ButtonType="Primary" SizeType="Small" Command="{Binding ReadLiveCatalogCommand}" />
+                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.SchemaOrDatabase}" Text="{Binding CatalogSchema, Mode=TwoWay}" />
+                                    <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="{DynamicResource Ui.ReadOnlyConnectionStringDesktopOrGatewayKeyWebCl}" Text="{Binding CatalogConnectionString, Mode=TwoWay}" />
+                                    <atom:Button Grid.Column="3" Content="{DynamicResource Ui.ReadDatabase}" ButtonType="Primary" SizeType="Small" Command="{Binding ReadLiveCatalogCommand}" />
                                 </Grid>
 
                                 <TextBox Grid.Row="2"
@@ -951,19 +961,19 @@
                                          AcceptsReturn="True"
                                          FontFamily="Consolas, Cascadia Mono, Menlo, monospace"
                                          FontSize="11.5"
-                                         PlaceholderText="在此粘贴 SQL Server / PostgreSQL / MySQL / SQL Anywhere 的 CREATE TABLE / ALTER TABLE 脚本进行逆向解析..." />
+                                         PlaceholderText="{DynamicResource Ui.PasteCREATETABLEALTERTABLEScriptsForSQLServerPos}" />
                             </Grid>
                         </atom:TabItem>
 
                         <!-- 抽屉 5：需求管理与追溯矩阵 (RQM) -->
-                        <atom:TabItem Header="需求矩阵 (RQM)">
+                        <atom:TabItem Header="{DynamicResource Ui.RequirementsRQM}">
                             <Grid RowDefinitions="Auto,*" Margin="4">
                                 <Grid Grid.Row="0" ColumnDefinitions="90,180,*,90,Auto" ColumnSpacing="6" Margin="0,0,0,6">
                                     <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="REQ-004" Text="{Binding NewRequirementCode, Mode=TwoWay}" />
-                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="需求标题" Text="{Binding NewRequirementTitle, Mode=TwoWay}" />
-                                    <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="验收说明（自动关联当前选中模型对象）" Text="{Binding NewRequirementDescription, Mode=TwoWay}" />
-                                    <atom:LineEdit Grid.Column="3" SizeType="Small" PlaceholderText="负责人" Text="{Binding NewRequirementOwner, Mode=TwoWay}" />
-                                    <atom:Button Grid.Column="4" Content="+ 添加需求" ButtonType="Primary" SizeType="Small" Command="{Binding AddRequirementCommand}" />
+                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.RequirementTitle}" Text="{Binding NewRequirementTitle, Mode=TwoWay}" />
+                                    <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="{DynamicResource Ui.AcceptanceCriteriaForTheSelectedObject}" Text="{Binding NewRequirementDescription, Mode=TwoWay}" />
+                                    <atom:LineEdit Grid.Column="3" SizeType="Small" PlaceholderText="{DynamicResource Ui.Owner}" Text="{Binding NewRequirementOwner, Mode=TwoWay}" />
+                                    <atom:Button Grid.Column="4" Content="{DynamicResource Ui.Requirement}" ButtonType="Primary" SizeType="Small" Command="{Binding AddRequirementCommand}" />
                                 </Grid>
 
                                 <ListBox Grid.Row="1" ItemsSource="{Binding Requirements}" Background="Transparent" BorderThickness="0">
@@ -975,7 +985,7 @@
                                                 <TextBlock Grid.Column="2" Text="{Binding Description}" FontSize="11.5" Opacity="0.78" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Grid.Column="3" Text="{Binding LinkedObjectDisplay}" FontSize="11" Foreground="#1677FF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                                 <atom:Tag Grid.Column="4" Text="{Binding Status}" TagColor="green" VerticalAlignment="Center" />
-                                                <atom:Button Grid.Column="5" Content="删" ButtonType="Text" IsDanger="True" SizeType="Small"
+                                                <atom:Button Grid.Column="5" Content="{DynamicResource Ui.Del}" ButtonType="Text" IsDanger="True" SizeType="Small"
                                                              Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).DeleteRequirementCommand}"
                                                              CommandParameter="{Binding Id}" />
                                             </Grid>
@@ -986,43 +996,43 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 6：DBMS 配置 (.xdb) 与本地仓库版本历史 (Repository) -->
-                        <atom:TabItem Header="DBMS配置与仓库版本">
+                        <atom:TabItem Header="{DynamicResource Ui.DBMSAndVersions}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="4">
                                 <!-- 左：可编辑 DBMS 配置文件 (.xdb) -->
                                 <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*">
                                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
                                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                             <atom:Tag Text="DBMS Profile (.xdb)" TagColor="blue" />
-                                            <TextBlock Text="方言命名模板与逻辑→物理类型映射" FontSize="11.5" Opacity="0.75" VerticalAlignment="Center" />
+                                            <TextBlock Text="{DynamicResource Ui.NamingTemplatesAndLogicalToPhysicalTypeMappings}" FontSize="11.5" Opacity="0.75" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <atom:Button Grid.Column="1" Content="保存配置" ButtonType="Primary" SizeType="Small" Command="{Binding SaveCurrentDbmsProfileCommand}" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.SaveSettings}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveCurrentDbmsProfileCommand}" />
                                     </Grid>
                                     <Grid Grid.Row="1" ColumnDefinitions="*,130,150" ColumnSpacing="4" Margin="0,0,0,4">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="配置名称" Text="{Binding EditDbmsProfileName, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="主键模板 PK_{Table}" Text="{Binding EditDbmsPkTemplate, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="外键模板 FK_{Child}_{Parent}" Text="{Binding EditDbmsFkTemplate, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.ProfileName}" Text="{Binding EditDbmsProfileName, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.PrimaryKeyTemplatePKTable}" Text="{Binding EditDbmsPkTemplate, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="{DynamicResource Ui.ForeignKeyTemplateFKChildParent}" Text="{Binding EditDbmsFkTemplate, Mode=TwoWay}" />
                                     </Grid>
                                     <TextBox Grid.Row="2" Text="{Binding EditDbmsTypeMappingsText, Mode=TwoWay}" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11"
-                                             PlaceholderText="每行一条类型映射，如：BigInteger=BIGINT" />
+                                             PlaceholderText="{DynamicResource Ui.OneTypeMappingPerLineEGBigIntegerBIGINT}" />
                                 </Grid>
 
                                 <!-- 右：模型仓库分支、签出锁、RBAC 角色、版本签入与三方合并 -->
                                 <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*">
                                     <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,4">
                                         <atom:Tag Text="{Binding ActiveBranch}" TagColor="purple" Margin="0,0,4,2" VerticalAlignment="Center" />
-                                        <atom:LineEdit Width="92" SizeType="Small" Margin="0,0,4,2" PlaceholderText="分支名" Text="{Binding NewBranchName, Mode=TwoWay}" />
-                                        <atom:Button Content="切/建分支" SizeType="Small" Margin="0,0,6,2" Command="{Binding SwitchOrCreateBranchCommand}" />
+                                        <atom:LineEdit Width="92" SizeType="Small" Margin="0,0,4,2" PlaceholderText="{DynamicResource Ui.BranchName}" Text="{Binding NewBranchName, Mode=TwoWay}" />
+                                        <atom:Button Content="{DynamicResource Ui.SwitchCreate}" SizeType="Small" Margin="0,0,6,2" Command="{Binding SwitchOrCreateBranchCommand}" />
                                         <atom:Button Content="{Binding CheckOutLockStatus}" SizeType="Small" Margin="0,0,6,2" Command="{Binding ToggleCheckOutLockCommand}" />
                                         <atom:ComboBox Width="92" SizeType="Small" Margin="0,0,6,2" ItemsSource="{Binding AvailableUserRoles}" SelectedItem="{Binding CurrentUserRole, Mode=TwoWay}" />
-                                        <atom:Button Content="三方合并" ButtonType="Dashed" SizeType="Small" Margin="0,0,0,2" Command="{Binding RunThreeWayBranchMergeCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ThreeWayMerge}" ButtonType="Dashed" SizeType="Small" Margin="0,0,0,2" Command="{Binding RunThreeWayBranchMergeCommand}" />
                                     </WrapPanel>
                                     <TextBlock Grid.Row="1" Text="{Binding ThreeWayMergeSummary}" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis" Margin="0,0,0,3" />
                                     <Grid Grid.Row="2" ColumnDefinitions="72,*,80,Auto" ColumnSpacing="4" Margin="0,0,0,4">
                                         <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="v1.1" Text="{Binding NewRevisionLabel, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="本次签入变更说明..." Text="{Binding NewRevisionMessage, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="作者" Text="{Binding NewRevisionAuthor, Mode=TwoWay}" />
-                                        <atom:Button Grid.Column="3" Content="签入版本" ButtonType="Primary" SizeType="Small" Command="{Binding CheckInRevisionCommand}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.DescribeThisCheckIn}" Text="{Binding NewRevisionMessage, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="{DynamicResource Ui.Author}" Text="{Binding NewRevisionAuthor, Mode=TwoWay}" />
+                                        <atom:Button Grid.Column="3" Content="{DynamicResource Ui.CheckIn}" ButtonType="Primary" SizeType="Small" Command="{Binding CheckInRevisionCommand}" />
                                     </Grid>
                                     <ListBox Grid.Row="3" ItemsSource="{Binding Revisions}" Background="Transparent" BorderThickness="0">
                                         <ListBox.ItemTemplate>
@@ -1034,10 +1044,10 @@
                                                         <TextBlock Text="{Binding CreatedAtDisplay}" FontSize="10.5" Opacity="0.65" />
                                                     </StackPanel>
                                                     <TextBlock Grid.Column="2" Text="{Binding Author}" FontSize="11" Opacity="0.72" VerticalAlignment="Center" />
-                                                    <atom:Button Grid.Column="3" Content="对比" SizeType="Small"
+                                                    <atom:Button Grid.Column="3" Content="{DynamicResource Ui.Compare}" SizeType="Small"
                                                                  Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).CompareWithRevisionCommand}"
                                                                  CommandParameter="{Binding RevisionId}" />
-                                                    <atom:Button Grid.Column="4" Content="回滚" SizeType="Small" IsDanger="True"
+                                                    <atom:Button Grid.Column="4" Content="{DynamicResource Ui.RollBack}" SizeType="Small" IsDanger="True"
                                                                  Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).RestoreRevisionCommand}"
                                                                  CommandParameter="{Binding RevisionId}" />
                                                 </Grid>
@@ -1049,14 +1059,14 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 7：全模型设计说明书报表导出（HTML / Markdown） -->
-                        <atom:TabItem Header="报表中心">
+                        <atom:TabItem Header="{DynamicResource Ui.Reports}">
                             <Grid RowDefinitions="Auto,*" Margin="4">
                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
-                                    <TextBlock Text="报表格式:" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Ui.Format}" FontSize="12" VerticalAlignment="Center" />
                                     <atom:ComboBox Width="120" SizeType="Small" ItemsSource="{Binding AvailableReportFormats}" SelectedItem="{Binding SelectedReportFormat, Mode=TwoWay}" />
-                                    <atom:Button Content="复制报表" ButtonType="Primary" SizeType="Small" Command="{Binding CopyReportCommand}" />
-                                    <atom:Button Content="导出 .md / .html 文件" SizeType="Small" Command="{Binding ExportReportCommand}" />
-                                    <TextBlock Text="自动汇总 CDM / LDM / PDM / BPM / OOM / XSM / EAM / RQM 与校验诊断" FontSize="11.5" Opacity="0.72" VerticalAlignment="Center" />
+                                    <atom:Button Content="{DynamicResource Ui.CopyReport}" ButtonType="Primary" SizeType="Small" Command="{Binding CopyReportCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ExportMdHtml}" SizeType="Small" Command="{Binding ExportReportCommand}" />
+                                    <TextBlock Text="{DynamicResource Ui.SummarizesCDMLDMPDMBPMOOMXSMEAMRQMAndDiagnostics}" FontSize="11.5" Opacity="0.72" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <TextBox Grid.Row="1"
@@ -1069,21 +1079,21 @@
                             </Grid>
                         </atom:TabItem>
 
-                        <atom:TabItem Header="检查模型结果">
+                        <atom:TabItem Header="{DynamicResource Ui.CheckResults}">
                             <views:CheckResultsView />
                         </atom:TabItem>
 
                         <!-- 抽屉 9：业务词汇表 (GLM)、物理序列、.xem 元模型扩展与 GTL 模板引擎 -->
-                        <atom:TabItem Header="词汇表·扩展·GTL">
+                        <atom:TabItem Header="{DynamicResource Ui.GlossaryExtensionsGTL}">
                             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="4">
                                 <Grid Grid.Column="0" RowDefinitions="Auto,Auto,*">
                                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-                                        <atom:Tag Grid.Column="0" Text="GLM 业务词汇表" TagColor="cyan" HorizontalAlignment="Left" />
-                                        <atom:Button Grid.Column="1" Content="⚡ 一键标准化命名" ButtonType="Primary" SizeType="Small" Command="{Binding ApplyGlossaryStandardizationCommand}" />
+                                        <atom:Tag Grid.Column="0" Text="{DynamicResource Ui.GLMBusinessGlossary}" TagColor="cyan" HorizontalAlignment="Left" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.StandardizeNames}" ButtonType="Primary" SizeType="Small" Command="{Binding ApplyGlossaryStandardizationCommand}" />
                                     </Grid>
                                     <Grid Grid.Row="1" ColumnDefinitions="*,*,Auto" ColumnSpacing="4" Margin="0,0,0,4">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="中文术语" Text="{Binding NewGlossaryName, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="标准编码" Text="{Binding NewGlossaryCode, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.ChineseTerm}" Text="{Binding NewGlossaryName, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.StandardCode}" Text="{Binding NewGlossaryCode, Mode=TwoWay}" />
                                         <atom:Button Grid.Column="2" Content="+" SizeType="Small" Command="{Binding AddGlossaryTermCommand}" />
                                     </Grid>
                                     <ListBox Grid.Row="2" ItemsSource="{Binding GlossaryTerms}" Background="Transparent" BorderThickness="0">
@@ -1092,7 +1102,7 @@
                                                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,1">
                                                     <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="11.5" FontWeight="Medium" VerticalAlignment="Center" />
                                                     <atom:Tag Grid.Column="1" Text="{Binding StandardCode}" TagColor="blue" VerticalAlignment="Center" />
-                                                    <atom:Button Grid.Column="2" Content="删" ButtonType="Text" IsDanger="True" SizeType="Small"
+                                                    <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Del}" ButtonType="Text" IsDanger="True" SizeType="Small"
                                                                  Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).DeleteGlossaryTermCommand}"
                                                                  CommandParameter="{Binding Id}" />
                                                 </Grid>
@@ -1102,11 +1112,11 @@
                                 </Grid>
 
                                 <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,Auto">
-                                    <atom:Tag Grid.Row="0" Text=".xem 扩展 &amp; 物理序列" TagColor="purple" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                                    <atom:Tag Grid.Row="0" Text="{DynamicResource Ui.XemExtensionsAndSequences}" TagColor="purple" HorizontalAlignment="Left" Margin="0,0,0,4" />
                                     <Grid Grid.Row="1" ColumnDefinitions="*,84,Auto" ColumnSpacing="4" Margin="0,0,0,4">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="扩展名" Text="{Binding NewExtName, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="构造型" Text="{Binding NewExtStereotype, Mode=TwoWay}" />
-                                        <atom:Button Grid.Column="2" Content="+扩展" SizeType="Small" Command="{Binding AddMetamodelExtensionCommand}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.ExtensionName}" Text="{Binding NewExtName, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.Stereotype}" Text="{Binding NewExtStereotype, Mode=TwoWay}" />
+                                        <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Extension}" SizeType="Small" Command="{Binding AddMetamodelExtensionCommand}" />
                                     </Grid>
                                     <ListBox Grid.Row="2" ItemsSource="{Binding MetamodelExtensions}" Background="Transparent" BorderThickness="0">
                                         <ListBox.ItemTemplate>
@@ -1120,17 +1130,17 @@
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                     <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,4,0,2">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="新物理序列名 (SEQ_...)" Text="{Binding NewSequenceName, Mode=TwoWay}" />
-                                        <atom:Button Grid.Column="1" Content="+ 序列" SizeType="Small" Command="{Binding AddSequenceCommand}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.NewSequenceNameSEQ}" Text="{Binding NewSequenceName, Mode=TwoWay}" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Sequence}" SizeType="Small" Command="{Binding AddSequenceCommand}" />
                                     </Grid>
-                                    <TextBlock Grid.Row="4" Text="{Binding Sequences.Count, StringFormat='已登记物理序列数：{0}（自动输出 CREATE SEQUENCE）'}" FontSize="10.5" Opacity="0.68" />
+                                    <TextBlock Grid.Row="4" Text="{loc:Translate {Binding Sequences.Count}, Format=SequencesCount}" FontSize="10.5" Opacity="0.68" />
                                 </Grid>
 
                                 <Grid Grid.Column="2" RowDefinitions="Auto,*,*">
                                     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,4">
-                                        <atom:Tag Grid.Column="0" Text="GTL 模板引擎" TagColor="geekblue" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                                        <atom:Button Grid.Column="1" Content="运行模板" ButtonType="Primary" SizeType="Small" Command="{Binding RunGtlTemplateCommand}" />
-                                        <atom:Button Grid.Column="2" Content="保存" SizeType="Small" Command="{Binding SaveGtlTemplateCommand}" />
+                                        <atom:Tag Grid.Column="0" Text="{DynamicResource Ui.GTLTemplateEngine}" TagColor="geekblue" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.RunTemplate}" ButtonType="Primary" SizeType="Small" Command="{Binding RunGtlTemplateCommand}" />
+                                        <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Save}" SizeType="Small" Command="{Binding SaveGtlTemplateCommand}" />
                                     </Grid>
                                     <TextBox Grid.Row="1" Text="{Binding EditGtlTemplateBody, Mode=TwoWay}" AcceptsReturn="True" Margin="0,0,0,4"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="10.5" TextWrapping="NoWrap" />
@@ -1141,12 +1151,12 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 10：跨平台模型自动化脚本控制台 & 源码逆向生成 OOM 类图 -->
-                        <atom:TabItem Header="自动化脚本·源码逆向">
+                        <atom:TabItem Header="{DynamicResource Ui.ScriptsAndReverseEngineering}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="4">
                                 <Grid Grid.Column="0" RowDefinitions="Auto,*,*" RowSpacing="4">
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-                                        <atom:Tag Text="Edit/Run Script · 跨平台自动化" TagColor="purple" VerticalAlignment="Center" />
-                                        <atom:Button Content="运行脚本" ButtonType="Primary" SizeType="Small" Command="{Binding RunAutomationScriptCommand}" />
+                                        <atom:Tag Text="{DynamicResource Ui.EditRunScriptAutomation}" TagColor="purple" VerticalAlignment="Center" />
+                                        <atom:Button Content="{DynamicResource Ui.RunScript}" ButtonType="Primary" SizeType="Small" Command="{Binding RunAutomationScriptCommand}" />
                                     </StackPanel>
                                     <TextBox Grid.Row="1" Text="{Binding AutomationScriptText, Mode=TwoWay}" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11" TextWrapping="NoWrap" />
@@ -1155,14 +1165,14 @@
                                 </Grid>
                                 <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="4">
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="6">
-                                        <atom:Tag Text="源码逆向 → OOM 类图" TagColor="cyan" VerticalAlignment="Center" />
+                                        <atom:Tag Text="{DynamicResource Ui.SourceToOOMClassDiagram}" TagColor="cyan" VerticalAlignment="Center" />
                                         <ComboBox SelectedIndex="{Binding ReverseCodeLanguageIndex, Mode=TwoWay}" Width="110">
                                             <ComboBoxItem Content="C#" />
                                             <ComboBoxItem Content="Java" />
                                             <ComboBoxItem Content="TypeScript" />
                                         </ComboBox>
-                                        <atom:Button Content="导入源码文件…" SizeType="Small" Command="{Binding ImportSourceCodeToOomCommand}" />
-                                        <atom:Button Content="逆向生成类图" ButtonType="Primary" SizeType="Small" Command="{Binding ReverseEngineerOomFromCodeCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ImportSource}" SizeType="Small" Command="{Binding ImportSourceCodeToOomCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.GenerateClassDiagram}" ButtonType="Primary" SizeType="Small" Command="{Binding ReverseEngineerOomFromCodeCommand}" />
                                     </StackPanel>
                                     <TextBox Grid.Row="1" Text="{Binding ReverseSourceCodeText, Mode=TwoWay}" AcceptsReturn="True"
                                              FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="11" TextWrapping="NoWrap" />
@@ -1171,31 +1181,31 @@
                         </atom:TabItem>
 
                         <!-- 抽屉 11：PDM 同义词/权限/多维立方体、14套 DBMS .xdb 预设 -->
-                        <atom:TabItem Header="高级对象·DBMS库">
+                        <atom:TabItem Header="{DynamicResource Ui.AdvancedObjectsDBMS}">
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="4">
                                 <ScrollViewer Grid.Column="0">
                                     <StackPanel Spacing="6">
-                                        <atom:Tag Text="PDM 同义词 / 权限 / 多维立方体" TagColor="blue" HorizontalAlignment="Left" />
+                                        <atom:Tag Text="{DynamicResource Ui.PDMSynonymsGrantsAndCubes}" TagColor="blue" HorizontalAlignment="Left" />
                                         <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="4">
-                                            <TextBox Grid.Column="0" Text="{Binding NewSynonymName, Mode=TwoWay}" PlaceholderText="同义词名" />
-                                            <TextBox Grid.Column="1" Text="{Binding NewSynonymTarget, Mode=TwoWay}" PlaceholderText="目标对象(dbo.T)" />
-                                            <atom:Button Grid.Column="2" Content="+同义词" SizeType="Small" Command="{Binding AddSynonymCommand}" />
+                                            <TextBox Grid.Column="0" Text="{Binding NewSynonymName, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.Synonym}" />
+                                            <TextBox Grid.Column="1" Text="{Binding NewSynonymTarget, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.TargetDboT}" />
+                                            <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Synonym2}" SizeType="Small" Command="{Binding AddSynonymCommand}" />
                                         </Grid>
                                         <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="4">
-                                            <TextBox Grid.Column="0" Text="{Binding NewGrantPrincipal, Mode=TwoWay}" PlaceholderText="角色/用户" />
+                                            <TextBox Grid.Column="0" Text="{Binding NewGrantPrincipal, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.RoleUser}" />
                                             <TextBox Grid.Column="1" Text="{Binding NewGrantPrivileges, Mode=TwoWay}" PlaceholderText="SELECT" />
-                                            <TextBox Grid.Column="2" Text="{Binding NewGrantTarget, Mode=TwoWay}" PlaceholderText="目标表" />
-                                            <atom:Button Grid.Column="3" Content="+授权" SizeType="Small" Command="{Binding AddGrantCommand}" />
+                                            <TextBox Grid.Column="2" Text="{Binding NewGrantTarget, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.TargetTable}" />
+                                            <atom:Button Grid.Column="3" Content="{DynamicResource Ui.Grant}" SizeType="Small" Command="{Binding AddGrantCommand}" />
                                         </Grid>
                                         <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="4">
-                                            <TextBox Grid.Column="0" Text="{Binding NewCubeName, Mode=TwoWay}" PlaceholderText="立方体名称" />
+                                            <TextBox Grid.Column="0" Text="{Binding NewCubeName, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.CubeName}" />
                                             <TextBox Grid.Column="1" Text="{Binding NewCubeCode, Mode=TwoWay}" PlaceholderText="CUBE_CODE" />
-                                            <atom:Button Grid.Column="2" Content="+立方体" SizeType="Small" Command="{Binding AddMultidimensionalCubeCommand}" />
+                                            <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Cube}" SizeType="Small" Command="{Binding AddMultidimensionalCubeCommand}" />
                                         </Grid>
                                         <TextBlock FontSize="11" Opacity="0.78">
-                                            <Run Text="同义词：" /><Run Text="{Binding Synonyms.Count}" />
-                                            <Run Text=" ｜ 权限授予：" /><Run Text="{Binding Grants.Count}" />
-                                            <Run Text=" ｜ 多维立方体：" /><Run Text="{Binding Cubes.Count}" />
+                                            <Run Text="{DynamicResource Ui.Synonyms}" /><Run Text="{Binding Synonyms.Count}" />
+                                            <Run Text="{DynamicResource Ui.Grants}" /><Run Text="{Binding Grants.Count}" />
+                                            <Run Text="{DynamicResource Ui.Cubes}" /><Run Text="{Binding Cubes.Count}" />
                                         </TextBlock>
                                         <ItemsControl ItemsSource="{Binding Synonyms}">
                                             <ItemsControl.ItemTemplate>
@@ -1243,7 +1253,7 @@
                                 </ScrollViewer>
 
                                 <StackPanel Grid.Column="1" Spacing="6">
-                                    <atom:Tag Text="14 套企业 .xdb 方言配置与 Office 互操作" TagColor="geekblue" HorizontalAlignment="Left" />
+                                    <atom:Tag Text="{DynamicResource Ui.14EnterpriseXdbProfilesAndOfficeIntegration}" TagColor="geekblue" HorizontalAlignment="Left" />
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                                         <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding BuiltinDbmsPresets}" SelectedItem="{Binding SelectedBuiltinDbmsPreset, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>
@@ -1252,16 +1262,16 @@
                                                 </DataTemplate>
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
-                                        <atom:Button Grid.Column="1" Content="载入预设" ButtonType="Primary" SizeType="Small" Command="{Binding ApplyBuiltinDbmsPresetCommand}" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.LoadPreset}" ButtonType="Primary" SizeType="Small" Command="{Binding ApplyBuiltinDbmsPresetCommand}" />
                                     </Grid>
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <atom:Button Content="导出 Word (.docx)" SizeType="Small" Command="{Binding ExportWordDocxReportCommand}" />
-                                        <atom:Button Content="导出 Excel (.xls)" SizeType="Small" Command="{Binding ExportExcelWorkbookCommand}" />
-                                        <atom:Button Content="导入 Excel/CSV" SizeType="Small" Command="{Binding ImportExcelOrCsvCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ExportWordDocx}" SizeType="Small" Command="{Binding ExportWordDocxReportCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ExportExcelXls}" SizeType="Small" Command="{Binding ExportExcelWorkbookCommand}" />
+                                        <atom:Button Content="{DynamicResource Ui.ImportExcelCSV}" SizeType="Small" Command="{Binding ImportExcelOrCsvCommand}" />
                                     </StackPanel>
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                                        <TextBox Grid.Column="0" Text="{Binding ExternalShortcutLookupInput, Mode=TwoWay}" PlaceholderText="跨文档快捷方式跳转（表代码或 GUID）" />
-                                        <atom:Button Grid.Column="1" Content="跨模型跳转" SizeType="Small" Command="{Binding ExecuteExternalShortcutJumpCommand}" />
+                                        <TextBox Grid.Column="0" Text="{Binding ExternalShortcutLookupInput, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.GoToATableByCodeOrGUIDAcrossDocuments}" />
+                                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.GoToModel}" SizeType="Small" Command="{Binding ExecuteExternalShortcutJumpCommand}" />
                                     </Grid>
                                 </StackPanel>
 
@@ -1287,7 +1297,7 @@
                             BorderBrush="{Binding SelectedTheme.BorderBrush}"
                             Background="{Binding SelectedTheme.HeaderBgBrush}">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="Toolbox" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Ui.Toolbox}" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
                             <Button Grid.Column="1" Content="×" Padding="6,1" Background="Transparent" BorderThickness="0"
                                     Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center"
                                     Command="{Binding ToggleToolboxCommand}" />
@@ -1302,12 +1312,12 @@
                             Background="{Binding SelectedTheme.SubBarBgBrush}">
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
                             <Button Grid.Column="0" Classes="cadHudBtn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                    Content="⊞ 网格"
-                                    ToolTip.Tip="紧凑图标网格视图（6 列布局）"
+                                    Content="{DynamicResource Ui.Grid2}"
+                                    ToolTip.Tip="{DynamicResource Ui.CompactIconGrid6Columns}"
                                     Command="{Binding SetToolboxGridModeCommand}" />
                             <Button Grid.Column="1" Classes="cadHudBtn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                    Content="☰ 列表"
-                                    ToolTip.Tip="图标 + 中文名称列表视图"
+                                    Content="{DynamicResource Ui.List}"
+                                    ToolTip.Tip="{DynamicResource Ui.ListIconsAndNames}"
                                     Command="{Binding SetToolboxListModeCommand}" />
                         </Grid>
                     </Border>
@@ -1318,7 +1328,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ToolboxGroupViewModel">
                                     <Expander Classes="cadSection"
-                                              Header="{Binding GroupTitle}"
+                                              Header="{loc:Translate {Binding GroupTitle}}"
                                               IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
                                               HorizontalAlignment="Stretch"
                                               Margin="0"
@@ -1341,7 +1351,7 @@
                                                                 CornerRadius="4"
                                                                 Classes="toolboxItem" Classes.active="{Binding IsActive}"
                                                                 BorderThickness="1"
-                                                                ToolTip.Tip="{Binding Tooltip}"
+                                                                ToolTip.Tip="{loc:Translate {Binding Tooltip}}"
                                                                 Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectToolCommand}"
                                                                 CommandParameter="{Binding ToolMode}">
                                                             <Path Data="{Binding IconPathData, Converter={x:Static conv:SvgPathToGeometryConverter.Instance}}"
@@ -1367,7 +1377,7 @@
                                                                 CornerRadius="4"
                                                                 Classes="toolboxItem" Classes.active="{Binding IsActive}"
                                                                 BorderThickness="1"
-                                                                ToolTip.Tip="{Binding Tooltip}"
+                                                                ToolTip.Tip="{loc:Translate {Binding Tooltip}}"
                                                                 Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).SelectToolCommand}"
                                                                 CommandParameter="{Binding ToolMode}">
                                                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -1377,7 +1387,7 @@
                                                                       Stretch="Uniform"
                                                                       Width="15"
                                                                       Height="15" />
-                                                                <TextBlock Text="{Binding Title}" FontSize="11.5" VerticalAlignment="Center" />
+                                                                <TextBlock Text="{loc:Translate {Binding Title}}" FontSize="11.5" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </Button>
                                                     </DataTemplate>
@@ -1408,8 +1418,8 @@
                             BorderBrush="{Binding SelectedTheme.BorderBrush}"
                             Background="{Binding SelectedTheme.HeaderBgBrush}">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Grid.Column="0" Text="属性检查器 (Properties)" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Content="收起 ×" Padding="6,1" Background="Transparent" BorderThickness="0"
+                            <TextBlock Grid.Column="0" Text="{DynamicResource Ui.Properties3}" FontSize="12.5" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="{DynamicResource Ui.Hide}" Padding="6,1" Background="Transparent" BorderThickness="0"
                                     Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center"
                                     Command="{Binding ToggleInspectorCommand}" />
                         </Grid>
@@ -1422,18 +1432,18 @@
                             <atom:Alert IsVisible="{Binding HasNoSelection}"
                                         Type="Info"
                                         IsShowIcon="True"
-                                        Message="全模型上下文检查器"
-                                        Description="在画布双击任意 PDM 表、CDM 实体、BPM 节点、UML 类或自由批注便签，此处将自动切换对应属性编辑器。" />
+                                        Message="{DynamicResource Ui.ObjectProperties2}"
+                                        Description="{DynamicResource Ui.DoubleClickATableEntityProcessNodeUMLClassOrNote}" />
 
                             <!-- 表删除级联影响确认横幅 -->
                             <Border IsVisible="{Binding HasPendingDeletion}"
                                 Padding="10" CornerRadius="6" BorderThickness="1" BorderBrush="#FFCCC7" Background="#FFF2F0">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="表删除影响确认" FontWeight="SemiBold" Foreground="#CF1322" FontSize="13" />
+                                <TextBlock Text="{DynamicResource Ui.ReviewTableDeletion}" FontWeight="SemiBold" Foreground="#CF1322" FontSize="13" />
                                 <TextBlock Text="{Binding PendingDeletionSummary}" Foreground="#820014" FontSize="12" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <atom:Button Content="确认级联删除" ButtonType="Primary" IsDanger="True" SizeType="Small" Command="{Binding ConfirmDeleteSelectedTableCommand}" />
-                                    <atom:Button Content="取消" SizeType="Small" Command="{Binding CancelDeleteSelectedTableCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.ConfirmCascadeDelete}" ButtonType="Primary" IsDanger="True" SizeType="Small" Command="{Binding ConfirmDeleteSelectedTableCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.Cancel}" SizeType="Small" Command="{Binding CancelDeleteSelectedTableCommand}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -1441,41 +1451,41 @@
                         <!-- 1. PDM 物理表属性检查器 -->
                         <StackPanel IsVisible="{Binding HasSelectedTable}" Spacing="10">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                <TextBlock Grid.Column="0" Text="PDM 表属性编辑器" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <atom:Button Grid.Column="1" Content="保存表" ButtonType="Primary" SizeType="Small" Command="{Binding SaveTableMetadataCommand}" />
-                                <atom:Button Grid.Column="2" Content="删除表" IsDanger="True" SizeType="Small" Command="{Binding RequestDeleteSelectedTableCommand}" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Ui.PDMTableProperties}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <atom:Button Grid.Column="1" Content="{DynamicResource Ui.SaveTable}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveTableMetadataCommand}" />
+                                <atom:Button Grid.Column="2" Content="{DynamicResource Ui.DeleteTable}" IsDanger="True" SizeType="Small" Command="{Binding RequestDeleteSelectedTableCommand}" />
                             </Grid>
 
                             <TextBlock Text="{Binding SelectedTableTraceText}" FontSize="11" Opacity="0.65" TextWrapping="Wrap" />
 
                             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
                                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="显示名" FontSize="11.5" Opacity="0.8" />
+                                    <TextBlock Text="{DynamicResource Ui.DisplayName}" FontSize="11.5" Opacity="0.8" />
                                     <atom:LineEdit SizeType="Small" Text="{Binding EditTableDisplayName, Mode=TwoWay}" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="物理标识符 (Code)" FontSize="11.5" Opacity="0.8" />
+                                    <TextBlock Text="{DynamicResource Ui.PhysicalCode}" FontSize="11.5" Opacity="0.8" />
                                     <atom:LineEdit SizeType="Small" Text="{Binding EditTableCode, Mode=TwoWay}" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="架构 (Schema)" FontSize="11.5" Opacity="0.8" />
+                                    <TextBlock Text="{DynamicResource Ui.Schema}" FontSize="11.5" Opacity="0.8" />
                                     <atom:LineEdit SizeType="Small" Text="{Binding EditTableSchema, Mode=TwoWay}" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="表注释" FontSize="11.5" Opacity="0.8" />
+                                    <TextBlock Text="{DynamicResource Ui.TableComment}" FontSize="11.5" Opacity="0.8" />
                                     <atom:LineEdit SizeType="Small" Text="{Binding EditTableComment, Mode=TwoWay}" />
                                 </StackPanel>
                             </Grid>
 
                             <atom:TabControl SelectedIndex="{Binding TableInspectorTab, Mode=TwoWay}">
-                                <atom:TabItem Header="列设计">
+                                <atom:TabItem Header="{DynamicResource Ui.Columns}">
                                     <StackPanel Spacing="8" Margin="0,6,0,0">
                                         <WrapPanel Orientation="Horizontal">
-                                            <atom:Button Content="+ 列" ButtonType="Primary" SizeType="Small" Margin="0,0,4,4" Command="{Binding AddColumnToSelectedTableCommand}" />
-                                            <atom:Button Content="切换 PK" SizeType="Small" Margin="0,0,4,4" Command="{Binding ToggleSelectedColumnPrimaryKeyCommand}" />
+                                            <atom:Button Content="{DynamicResource Ui.Column}" ButtonType="Primary" SizeType="Small" Margin="0,0,4,4" Command="{Binding AddColumnToSelectedTableCommand}" />
+                                            <atom:Button Content="{DynamicResource Ui.TogglePK}" SizeType="Small" Margin="0,0,4,4" Command="{Binding ToggleSelectedColumnPrimaryKeyCommand}" />
                                             <atom:Button Content="↑" SizeType="Small" Margin="0,0,4,4" Command="{Binding MoveSelectedColumnUpCommand}" />
                                             <atom:Button Content="↓" SizeType="Small" Margin="0,0,4,4" Command="{Binding MoveSelectedColumnDownCommand}" />
-                                            <atom:Button Content="删列" IsDanger="True" SizeType="Small" Margin="0,0,0,4" Command="{Binding DeleteSelectedColumnCommand}" />
+                                            <atom:Button Content="{DynamicResource Ui.DropColumn}" IsDanger="True" SizeType="Small" Margin="0,0,0,4" Command="{Binding DeleteSelectedColumnCommand}" />
                                         </WrapPanel>
 
                                         <ListBox Height="148" ItemsSource="{Binding SelectedTableColumns}" SelectedItem="{Binding SelectedColumnItem, Mode=TwoWay}">
@@ -1498,37 +1508,37 @@
                                         <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                             <StackPanel Spacing="6">
                                                 <Grid ColumnDefinitions="*,Auto">
-                                                    <TextBlock Grid.Column="0" Text="选中列详情" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
-                                                    <atom:Button Grid.Column="1" Content="保存列" ButtonType="Primary" SizeType="Small" Command="{Binding SaveSelectedColumnCommand}" />
+                                                    <TextBlock Grid.Column="0" Text="{DynamicResource Ui.SelectedColumn}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                                                    <atom:Button Grid.Column="1" Content="{DynamicResource Ui.SaveColumn}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveSelectedColumnCommand}" />
                                                 </Grid>
                                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                    <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="显示名" Text="{Binding EditColumnDisplayName, Mode=TwoWay}" />
-                                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="列名 Code" Text="{Binding EditColumnCode, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.DisplayName}" Text="{Binding EditColumnDisplayName, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.ColumnCode}" Text="{Binding EditColumnCode, Mode=TwoWay}" />
                                                 </Grid>
                                                 <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableLogicalTypes}" SelectedItem="{Binding EditColumnType, Mode=TwoWay}" />
                                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
-                                                    <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="长度" Text="{Binding EditColumnLength, Mode=TwoWay}" />
-                                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="精度" Text="{Binding EditColumnPrecision, Mode=TwoWay}" />
-                                                    <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="小数位" Text="{Binding EditColumnScale, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.Length}" Text="{Binding EditColumnLength, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.Precision}" Text="{Binding EditColumnPrecision, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="2" SizeType="Small" PlaceholderText="{DynamicResource Ui.Scale}" Text="{Binding EditColumnScale, Mode=TwoWay}" />
                                                 </Grid>
                                                 <StackPanel Orientation="Horizontal" Spacing="14">
-                                                    <atom:CheckBox Content="允许 NULL" IsChecked="{Binding EditColumnNullable, Mode=TwoWay}" />
-                                                    <atom:CheckBox Content="自增" IsChecked="{Binding EditColumnIdentity, Mode=TwoWay}" />
+                                                    <atom:CheckBox Content="{DynamicResource Ui.AllowNULL}" IsChecked="{Binding EditColumnNullable, Mode=TwoWay}" />
+                                                    <atom:CheckBox Content="{DynamicResource Ui.Identity}" IsChecked="{Binding EditColumnIdentity, Mode=TwoWay}" />
                                                 </StackPanel>
                                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                                    <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="默认值" Text="{Binding EditColumnDefaultValue, Mode=TwoWay}" />
-                                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="列注释" Text="{Binding EditColumnComment, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.DefaultValue}" Text="{Binding EditColumnDefaultValue, Mode=TwoWay}" />
+                                                    <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.ColumnComment}" Text="{Binding EditColumnComment, Mode=TwoWay}" />
                                                 </Grid>
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
                                 </atom:TabItem>
 
-                                <atom:TabItem Header="键与索引">
+                                <atom:TabItem Header="{DynamicResource Ui.KeysAndIndexes}">
                                     <StackPanel Spacing="8" Margin="0,6,0,0">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0" Text="主键与唯一键" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
-                                            <atom:Button Grid.Column="1" Content="+ 唯一键" SizeType="Small" Command="{Binding AddUniqueKeyForSelectedColumnCommand}" />
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource Ui.PrimaryAndUniqueKeys}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                                            <atom:Button Grid.Column="1" Content="{DynamicResource Ui.UniqueKey}" SizeType="Small" Command="{Binding AddUniqueKeyForSelectedColumnCommand}" />
                                         </Grid>
                                         <ListBox SelectedItem="{Binding SelectedInspectorKey, Mode=TwoWay}" ItemsSource="{Binding SelectedTableKeys}">
                                             <ListBox.ItemTemplate>
@@ -1540,7 +1550,7 @@
                                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" />
                                                                 <TextBlock Text="{Binding ColumnsSummary}" FontSize="11" Opacity="0.7" />
                                                             </StackPanel>
-                                                            <atom:Button Grid.Column="2" Content="删" SizeType="Small" ButtonType="Text" IsDanger="True"
+                                                            <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Del}" SizeType="Small" ButtonType="Text" IsDanger="True"
                                                                          Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).DeleteKeyCommand}" CommandParameter="{Binding Id}" />
                                                         </Grid>
                                                     </Border>
@@ -1549,9 +1559,9 @@
                                         </ListBox>
 
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <atom:CheckBox Content="唯一" IsChecked="{Binding NewIndexIsUnique, Mode=TwoWay}" />
+                                            <atom:CheckBox Content="{DynamicResource Ui.Unique}" IsChecked="{Binding NewIndexIsUnique, Mode=TwoWay}" />
                                             <atom:ComboBox Width="106" SizeType="Small" ItemsSource="{Binding AvailableSortDirections}" SelectedItem="{Binding NewIndexSortDirection, Mode=TwoWay}" />
-                                            <atom:Button Content="+ 索引" SizeType="Small" Command="{Binding AddIndexForSelectedColumnCommand}" />
+                                            <atom:Button Content="{DynamicResource Ui.Index}" SizeType="Small" Command="{Binding AddIndexForSelectedColumnCommand}" />
                                         </StackPanel>
                                         <ListBox SelectedItem="{Binding SelectedInspectorIndex, Mode=TwoWay}" ItemsSource="{Binding SelectedTableIndexes}">
                                             <ListBox.ItemTemplate>
@@ -1563,7 +1573,7 @@
                                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" />
                                                                 <TextBlock Text="{Binding ColumnsSummary}" FontSize="11" Opacity="0.7" />
                                                             </StackPanel>
-                                                            <atom:Button Grid.Column="2" Content="删" SizeType="Small" ButtonType="Text" IsDanger="True"
+                                                            <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Del}" SizeType="Small" ButtonType="Text" IsDanger="True"
                                                                          Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).DeleteIndexCommand}" CommandParameter="{Binding Id}" />
                                                         </Grid>
                                                     </Border>
@@ -1573,11 +1583,11 @@
                                     </StackPanel>
                                 </atom:TabItem>
 
-                                <atom:TabItem Header="外键关系">
+                                <atom:TabItem Header="{DynamicResource Ui.ForeignKeys}">
                                     <StackPanel Spacing="8" Margin="0,6,0,0">
                                         <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                             <StackPanel Spacing="6">
-                                                <TextBlock Text="以当前表为子表建立外键" FontWeight="SemiBold" FontSize="12" />
+                                                <TextBlock Text="{DynamicResource Ui.UseThisTableAsTheChildTable}" FontWeight="SemiBold" FontSize="12" />
                                                 <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AllTables}" SelectedItem="{Binding NewFkParentTable, Mode=TwoWay}">
                                                     <atom:ComboBox.ItemTemplate>
                                                         <DataTemplate x:DataType="domain:Table">
@@ -1585,12 +1595,12 @@
                                                         </DataTemplate>
                                                     </atom:ComboBox.ItemTemplate>
                                                 </atom:ComboBox>
-                                                <atom:LineEdit SizeType="Small" PlaceholderText="约束名（留空自动生成）" Text="{Binding NewFkConstraintName, Mode=TwoWay}" />
+                                                <atom:LineEdit SizeType="Small" PlaceholderText="{DynamicResource Ui.ConstraintNameOptional}" Text="{Binding NewFkConstraintName, Mode=TwoWay}" />
                                                 <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
                                                     <atom:ComboBox Grid.Column="0" SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableReferentialActions}" SelectedItem="{Binding NewFkUpdateAction, Mode=TwoWay}" />
                                                     <atom:ComboBox Grid.Column="1" SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableReferentialActions}" SelectedItem="{Binding NewFkDeleteAction, Mode=TwoWay}" />
                                                 </Grid>
-                                                <atom:Button Content="+ 建立外键（支持复合/循环）" ButtonType="Primary" SizeType="Small" HorizontalAlignment="Stretch" Command="{Binding CreateForeignKeyToParentTableCommand}" />
+                                                <atom:Button Content="{DynamicResource Ui.ForeignKeyCompositeOrCyclic}" ButtonType="Primary" SizeType="Small" HorizontalAlignment="Stretch" Command="{Binding CreateForeignKeyToParentTableCommand}" />
                                             </StackPanel>
                                         </Border>
 
@@ -1603,7 +1613,7 @@
                                                                 <TextBlock Text="{Binding ConstraintName}" FontWeight="SemiBold" FontSize="12" />
                                                                 <TextBlock Text="{Binding RelationSummary}" FontSize="11" Opacity="0.78" TextWrapping="Wrap" />
                                                             </StackPanel>
-                                                            <atom:Button Grid.Column="1" Content="删" SizeType="Small" ButtonType="Text" IsDanger="True"
+                                                            <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Del}" SizeType="Small" ButtonType="Text" IsDanger="True"
                                                                          Command="{Binding $parent[views:WorkbenchView].((vm:WorkbenchViewModel)DataContext).DeleteForeignKeyCommand}" CommandParameter="{Binding Id}" />
                                                         </Grid>
                                                     </Border>
@@ -1618,38 +1628,38 @@
                         <!-- 2. CDM 概念实体属性检查器 -->
                         <StackPanel IsVisible="{Binding HasSelectedCdmEntity}" Spacing="10">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                <TextBlock Grid.Column="0" Text="CDM 概念实体编辑器" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <atom:Button Grid.Column="1" Content="保存" ButtonType="Primary" SizeType="Small" Command="{Binding SaveCdmEntityCommand}" />
-                                <atom:Button Grid.Column="2" Content="删除" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedCdmEntityCommand}" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Ui.CDMEntityProperties}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Save}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveCdmEntityCommand}" />
+                                <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Delete2}" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedCdmEntityCommand}" />
                             </Grid>
 
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock Text="实体名称" FontSize="11.5" Opacity="0.8" />
+                                    <TextBlock Text="{DynamicResource Ui.EntityName}" FontSize="11.5" Opacity="0.8" />
                                     <atom:LineEdit SizeType="Small" Text="{Binding EditCdmDisplayName, Mode=TwoWay}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="实体编码" FontSize="11.5" Opacity="0.8" />
+                                    <TextBlock Text="{DynamicResource Ui.EntityCode}" FontSize="11.5" Opacity="0.8" />
                                     <atom:LineEdit SizeType="Small" Text="{Binding EditCdmCode, Mode=TwoWay}" />
                                 </StackPanel>
                             </Grid>
-                            <atom:LineEdit SizeType="Small" PlaceholderText="业务描述注释" Text="{Binding EditCdmComment, Mode=TwoWay}" />
+                            <atom:LineEdit SizeType="Small" PlaceholderText="{DynamicResource Ui.BusinessDescription}" Text="{Binding EditCdmComment, Mode=TwoWay}" />
 
                             <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="新增共享数据项 (DataItem) 并绑定" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="{DynamicResource Ui.CreateAndLinkASharedDataItem}" FontWeight="SemiBold" FontSize="12" />
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="数据项名称" Text="{Binding NewDataItemName, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="编码 Code" Text="{Binding NewDataItemCode, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.DataItemName}" Text="{Binding NewDataItemName, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.Code2}" Text="{Binding NewDataItemCode, Mode=TwoWay}" />
                                     </Grid>
-                                    <atom:Button Content="+ 创建并绑定 DataItem" ButtonType="Primary" SizeType="Small" Command="{Binding AddAndAttachDataItemCommand}" />
-                                    <atom:Button Content="编辑属性（必填、主标识、删除）…" SizeType="Small" Command="{Binding EditConceptualAttributesCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.CreateAndLinkDataItem}" ButtonType="Primary" SizeType="Small" Command="{Binding AddAndAttachDataItemCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.EditAttributesIdentifiersAndMore}" SizeType="Small" Command="{Binding EditConceptualAttributesCommand}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="建立概念关系（支持 M:N 多对多）" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="{DynamicResource Ui.ConceptualRelationshipSupportsMN}" FontWeight="SemiBold" FontSize="12" />
                                     <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AllConceptualEntities}" SelectedItem="{Binding NewCdmRelationTarget, Mode=TwoWay}">
                                         <atom:ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="cdm:ConceptualEntity">
@@ -1657,9 +1667,9 @@
                                             </DataTemplate>
                                         </atom:ComboBox.ItemTemplate>
                                     </atom:ComboBox>
-                                    <atom:LineEdit SizeType="Small" PlaceholderText="关系名称（留空自动生成）" Text="{Binding NewCdmRelationName, Mode=TwoWay}" />
-                                    <atom:CheckBox Content="多对多关系 (M:N，转 LDM 时自动拆解中间表)" IsChecked="{Binding NewCdmRelationIsManyToMany, Mode=TwoWay}" />
-                                    <atom:Button Content="+ 建立概念关系连线" ButtonType="Primary" SizeType="Small" Command="{Binding CreateConceptualRelationshipCommand}" />
+                                    <atom:LineEdit SizeType="Small" PlaceholderText="{DynamicResource Ui.RelationshipNameOptional}" Text="{Binding NewCdmRelationName, Mode=TwoWay}" />
+                                    <atom:CheckBox Content="{DynamicResource Ui.ManyToManyCreatesAJunctionTableInLDM}" IsChecked="{Binding NewCdmRelationIsManyToMany, Mode=TwoWay}" />
+                                    <atom:Button Content="{DynamicResource Ui.CreateRelationship}" ButtonType="Primary" SizeType="Small" Command="{Binding CreateConceptualRelationshipCommand}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -1667,22 +1677,22 @@
                         <!-- 3. BPM 业务流程节点属性检查器 -->
                         <StackPanel IsVisible="{Binding HasSelectedBpmNode}" Spacing="10">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                <TextBlock Grid.Column="0" Text="BPM 流程节点编辑器" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <atom:Button Grid.Column="1" Content="保存" ButtonType="Primary" SizeType="Small" Command="{Binding SaveBpmNodeCommand}" />
-                                <atom:Button Grid.Column="2" Content="删除" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedBpmNodeCommand}" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Ui.BPMProcessNode}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Save}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveBpmNodeCommand}" />
+                                <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Delete2}" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedBpmNodeCommand}" />
                             </Grid>
 
                             <atom:Tag Text="{Binding EditBpmNodeKindText}" TagColor="orange" HorizontalAlignment="Left" />
                             <StackPanel Spacing="2">
-                                <TextBlock Text="节点名称" FontSize="11.5" Opacity="0.8" />
+                                <TextBlock Text="{DynamicResource Ui.NodeName}" FontSize="11.5" Opacity="0.8" />
                                 <atom:LineEdit SizeType="Small" Text="{Binding EditBpmNodeName, Mode=TwoWay}" />
                             </StackPanel>
                             <StackPanel Spacing="2">
-                                <TextBlock Text="责任岗位 / 执行者" FontSize="11.5" Opacity="0.8" />
+                                <TextBlock Text="{DynamicResource Ui.RolePerformer}" FontSize="11.5" Opacity="0.8" />
                                 <atom:LineEdit SizeType="Small" Text="{Binding EditBpmNodePerformer, Mode=TwoWay}" />
                             </StackPanel>
                             <StackPanel Spacing="2">
-                                <TextBlock Text="归属组织泳道" FontSize="11.5" Opacity="0.8" />
+                                <TextBlock Text="{DynamicResource Ui.OrganizationLane}" FontSize="11.5" Opacity="0.8" />
                                 <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AllBpmLanes}" SelectedItem="{Binding EditBpmNodeLane, Mode=TwoWay}">
                                     <atom:ComboBox.ItemTemplate>
                                         <DataTemplate x:DataType="bpm:BpmLane">
@@ -1692,13 +1702,13 @@
                                 </atom:ComboBox>
                             </StackPanel>
                             <StackPanel Spacing="2">
-                                <TextBlock Text="节点业务说明" FontSize="11.5" Opacity="0.8" />
+                                <TextBlock Text="{DynamicResource Ui.NodeDescription}" FontSize="11.5" Opacity="0.8" />
                                 <atom:LineEdit SizeType="Small" Text="{Binding EditBpmNodeDescription, Mode=TwoWay}" />
                             </StackPanel>
 
                             <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="从此节点拉出流程连线" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="{DynamicResource Ui.OutgoingFlow}" FontWeight="SemiBold" FontSize="12" />
                                     <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AllBpmNodes}" SelectedItem="{Binding NewBpmFlowTarget, Mode=TwoWay}">
                                         <atom:ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="bpm:BpmNode">
@@ -1706,9 +1716,9 @@
                                             </DataTemplate>
                                         </atom:ComboBox.ItemTemplate>
                                     </atom:ComboBox>
-                                    <atom:LineEdit SizeType="Small" PlaceholderText="流转标签/决策条件（如“审批通过”）" Text="{Binding NewBpmFlowLabel, Mode=TwoWay}" />
-                                    <atom:CheckBox Content="资源/数据读写流（虚线）" IsChecked="{Binding NewBpmFlowIsResource, Mode=TwoWay}" />
-                                    <atom:Button Content="+ 添加流程连线" ButtonType="Primary" SizeType="Small" Command="{Binding CreateBpmFlowCommand}" />
+                                    <atom:LineEdit SizeType="Small" PlaceholderText="{DynamicResource Ui.FlowLabelOrConditionEGApproved}" Text="{Binding NewBpmFlowLabel, Mode=TwoWay}" />
+                                    <atom:CheckBox Content="{DynamicResource Ui.ResourceDataFlowDashed}" IsChecked="{Binding NewBpmFlowIsResource, Mode=TwoWay}" />
+                                    <atom:Button Content="{DynamicResource Ui.AddFlow}" ButtonType="Primary" SizeType="Small" Command="{Binding CreateBpmFlowCommand}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -1717,43 +1727,43 @@
                         <StackPanel IsVisible="{Binding HasSelectedUseCaseObject}" Spacing="8">
                             <TextBlock Text="{Binding EditOomDisplayName}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding EditOomName}" />
-                            <atom:Button Content="对象属性…" Command="{Binding EditSelectedUmlObjectCommand}"/>
-                            <atom:Button Content="删除" IsDanger="True" Command="{Binding DeleteSelectedOomClassifierCommand}"/>
+                            <atom:Button Content="{DynamicResource Ui.ObjectProperties}" Command="{Binding EditSelectedUmlObjectCommand}"/>
+                            <atom:Button Content="{DynamicResource Ui.Delete2}" IsDanger="True" Command="{Binding DeleteSelectedOomClassifierCommand}"/>
                         </StackPanel>
                         <StackPanel IsVisible="{Binding HasSelectedClassObject}" Spacing="10">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-                                <TextBlock Grid.Column="0" Text="OOM UML 类编辑器" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <atom:Button Grid.Column="1" Content="保存" ButtonType="Primary" SizeType="Small" Command="{Binding SaveOomClassifierCommand}" />
-                                <atom:Button Grid.Column="2" Content="删除" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedOomClassifierCommand}" />
+                                <TextBlock Grid.Column="0" Text="{DynamicResource Ui.OOMUMLClass}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Save}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveOomClassifierCommand}" />
+                                <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Delete2}" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedOomClassifierCommand}" />
                             </Grid>
 
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="类名" Text="{Binding EditOomName, Mode=TwoWay}" />
+                                <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.ClassName}" Text="{Binding EditOomName, Mode=TwoWay}" />
                                 <atom:ComboBox Grid.Column="1" SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableOomClassifierKinds}" SelectedItem="{Binding EditOomKind, Mode=TwoWay}" />
                             </Grid>
-                            <atom:LineEdit SizeType="Small" PlaceholderText="命名空间" Text="{Binding EditOomNamespace, Mode=TwoWay}" />
-                            <atom:LineEdit SizeType="Small" PlaceholderText="类型注释" Text="{Binding EditOomComment, Mode=TwoWay}" />
+                            <atom:LineEdit SizeType="Small" PlaceholderText="{DynamicResource Ui.Namespace}" Text="{Binding EditOomNamespace, Mode=TwoWay}" />
+                            <atom:LineEdit SizeType="Small" PlaceholderText="{DynamicResource Ui.TypeComment}" Text="{Binding EditOomComment, Mode=TwoWay}" />
 
                             <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="添加成员属性 / 操作方法" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="{DynamicResource Ui.AddAnAttributeOrOperation}" FontWeight="SemiBold" FontSize="12" />
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="属性名" Text="{Binding NewOomAttrName, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="类型 (如 string)" Text="{Binding NewOomAttrType, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.AttributeName}" Text="{Binding NewOomAttrName, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.TypeEGString}" Text="{Binding NewOomAttrType, Mode=TwoWay}" />
                                     </Grid>
-                                    <atom:Button Content="+ 添加属性/枚举项" SizeType="Small" Command="{Binding AddOomAttributeToSelectedCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.AttributeEnumValue}" SizeType="Small" Command="{Binding AddOomAttributeToSelectedCommand}" />
 
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="方法名" Text="{Binding NewOomOpName, Mode=TwoWay}" />
-                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="返回类型" Text="{Binding NewOomOpReturnType, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="0" SizeType="Small" PlaceholderText="{DynamicResource Ui.MethodName}" Text="{Binding NewOomOpName, Mode=TwoWay}" />
+                                        <atom:LineEdit Grid.Column="1" SizeType="Small" PlaceholderText="{DynamicResource Ui.ReturnType}" Text="{Binding NewOomOpReturnType, Mode=TwoWay}" />
                                     </Grid>
-                                    <atom:Button Content="+ 添加操作方法" SizeType="Small" Command="{Binding AddOomOperationToSelectedCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.Operation}" SizeType="Small" Command="{Binding AddOomOperationToSelectedCommand}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Padding="8" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
                                 <StackPanel Spacing="6">
-                                    <TextBlock Text="建立 UML 关系（继承/实现/组合/聚合/依赖）" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock Text="{DynamicResource Ui.UMLRelationshipInheritanceRealizationComposition}" FontWeight="SemiBold" FontSize="12" />
                                     <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AllOomClassifiers}" SelectedItem="{Binding NewOomRelTarget, Mode=TwoWay}">
                                         <atom:ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="oom:OomClassifier">
@@ -1762,7 +1772,7 @@
                                         </atom:ComboBox.ItemTemplate>
                                     </atom:ComboBox>
                                     <atom:ComboBox SizeType="Small" HorizontalAlignment="Stretch" ItemsSource="{Binding AvailableOomRelationKinds}" SelectedItem="{Binding NewOomRelKind, Mode=TwoWay}" />
-                                    <atom:Button Content="+ 建立 UML 连线" ButtonType="Primary" SizeType="Small" Command="{Binding CreateOomRelationshipCommand}" />
+                                    <atom:Button Content="{DynamicResource Ui.UMLRelationship}" ButtonType="Primary" SizeType="Small" Command="{Binding CreateOomRelationshipCommand}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -1772,10 +1782,10 @@
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <Border Width="4" Height="14" CornerRadius="2" Background="{Binding SelectedTheme.AccentBrush}" />
-                                    <TextBlock Text="自由符号与批注检查器" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{DynamicResource Ui.ShapesAndNotes}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
-                                <atom:Button Grid.Column="1" Content="保存" ButtonType="Primary" SizeType="Small" Command="{Binding SaveSelectedAnnotationCommand}" />
-                                <atom:Button Grid.Column="2" Content="删除" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedAnnotationCommand}" />
+                                <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Save}" ButtonType="Primary" SizeType="Small" Command="{Binding SaveSelectedAnnotationCommand}" />
+                                <atom:Button Grid.Column="2" Content="{DynamicResource Ui.Delete2}" IsDanger="True" SizeType="Small" Command="{Binding DeleteSelectedAnnotationCommand}" />
                             </Grid>
 
                             <!-- 卡片 A：标题与正文内容 -->
@@ -1786,12 +1796,12 @@
                                     Background="{Binding SelectedTheme.SubBarBgBrush}">
                                 <StackPanel Spacing="8">
                                     <StackPanel Spacing="3">
-                                        <TextBlock Text="标题 / 标签" FontSize="11.5" FontWeight="SemiBold" Opacity="0.84" />
-                                        <TextBox Text="{Binding EditAnnotationTitle, Mode=TwoWay}" PlaceholderText="输入标题框名称或批注标题..." />
+                                        <TextBlock Text="{DynamicResource Ui.TitleLabel}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.84" />
+                                        <TextBox Text="{Binding EditAnnotationTitle, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.TitleBlockOrNoteTitle}" />
                                     </StackPanel>
                                     <StackPanel Spacing="3">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Grid.Column="0" Text="正文内容（支持多行）" FontSize="11.5" FontWeight="SemiBold" Opacity="0.84" />
+                                            <TextBlock Grid.Column="0" Text="{DynamicResource Ui.BodyMultiline}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.84" />
                                             <TextBlock Grid.Column="1" Text="{Binding AnnotationStatsText}" FontSize="10.5" Opacity="0.66" VerticalAlignment="Center" />
                                         </Grid>
                                         <TextBox Text="{Binding EditAnnotationText, Mode=TwoWay}"
@@ -1801,7 +1811,7 @@
                                                  TextWrapping="Wrap"
                                                  VerticalContentAlignment="Top"
                                                  Padding="8,6"
-                                                 PlaceholderText="输入版本、作者、模型设计说明或评审批注..." />
+                                                 PlaceholderText="{DynamicResource Ui.VersionAuthorDesignNotesOrReviewComments}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -1813,14 +1823,14 @@
                                     BorderBrush="{Binding SelectedTheme.BorderBrush}"
                                     Background="{Binding SelectedTheme.SubBarBgBrush}">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="样式预设（一键配色）" FontSize="11.5" FontWeight="SemiBold" Opacity="0.84" />
+                                    <TextBlock Text="{DynamicResource Ui.ColorPresets}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.84" />
                                     <UniformGrid Columns="2">
                                         <Button Margin="0,0,4,4" Padding="8,6" CornerRadius="4" HorizontalAlignment="Stretch"
                                                 Background="#EDF4FC" BorderBrush="#255794" BorderThickness="1.2"
                                                 Command="{Binding ApplyAnnotationStylePresetCommand}" CommandParameter="CadBlue">
                                             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                                 <Border Width="10" Height="10" CornerRadius="5" Background="#255794" VerticalAlignment="Center" />
-                                                <TextBlock Text="蓝灰标题框" FontSize="11.5" FontWeight="Medium" Foreground="#1A334D" />
+                                                <TextBlock Text="{DynamicResource Ui.SlateTitle}" FontSize="11.5" FontWeight="Medium" Foreground="#1A334D" />
                                             </StackPanel>
                                         </Button>
                                         <Button Margin="4,0,0,4" Padding="8,6" CornerRadius="4" HorizontalAlignment="Stretch"
@@ -1828,7 +1838,7 @@
                                                 Command="{Binding ApplyAnnotationStylePresetCommand}" CommandParameter="AmberNote">
                                             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                                 <Border Width="10" Height="10" CornerRadius="5" Background="#D97706" VerticalAlignment="Center" />
-                                                <TextBlock Text="琥珀便签" FontSize="11.5" FontWeight="Medium" Foreground="#78350F" />
+                                                <TextBlock Text="{DynamicResource Ui.AmberNote}" FontSize="11.5" FontWeight="Medium" Foreground="#78350F" />
                                             </StackPanel>
                                         </Button>
                                         <Button Margin="0,4,4,0" Padding="8,6" CornerRadius="4" HorizontalAlignment="Stretch"
@@ -1836,7 +1846,7 @@
                                                 Command="{Binding ApplyAnnotationStylePresetCommand}" CommandParameter="EmeraldInfo">
                                             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                                 <Border Width="10" Height="10" CornerRadius="5" Background="#059669" VerticalAlignment="Center" />
-                                                <TextBlock Text="翡翠说明" FontSize="11.5" FontWeight="Medium" Foreground="#064E3B" />
+                                                <TextBlock Text="{DynamicResource Ui.JadeNote}" FontSize="11.5" FontWeight="Medium" Foreground="#064E3B" />
                                             </StackPanel>
                                         </Button>
                                         <Button Margin="4,4,0,0" Padding="8,6" CornerRadius="4" HorizontalAlignment="Stretch"
@@ -1844,18 +1854,18 @@
                                                 Command="{Binding ApplyAnnotationStylePresetCommand}" CommandParameter="SlateWire">
                                             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
                                                 <Border Width="10" Height="10" CornerRadius="5" Background="#64748B" VerticalAlignment="Center" />
-                                                <TextBlock Text="极简线框" FontSize="11.5" FontWeight="Medium" Foreground="#334155" />
+                                                <TextBlock Text="{DynamicResource Ui.Outline}" FontSize="11.5" FontWeight="Medium" Foreground="#334155" />
                                             </StackPanel>
                                         </Button>
                                     </UniformGrid>
 
                                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,2,0,0">
                                         <StackPanel Grid.Column="0" Spacing="3">
-                                            <TextBlock Text="填充色 (Hex)" FontSize="11" Opacity="0.78" />
+                                            <TextBlock Text="{DynamicResource Ui.FillHex}" FontSize="11" Opacity="0.78" />
                                             <TextBox Text="{Binding EditAnnotationFillColor, Mode=TwoWay}" FontFamily="Consolas,Menlo,monospace" FontSize="11.5" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1" Spacing="3">
-                                            <TextBlock Text="边框色 (Hex)" FontSize="11" Opacity="0.78" />
+                                            <TextBlock Text="{DynamicResource Ui.BorderHex}" FontSize="11" Opacity="0.78" />
                                             <TextBox Text="{Binding EditAnnotationStrokeColor, Mode=TwoWay}" FontFamily="Consolas,Menlo,monospace" FontSize="11.5" />
                                         </StackPanel>
                                     </Grid>
@@ -1877,7 +1887,7 @@
                 Background="{Binding SelectedTheme.StatusBarBgBrush}">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0"
-                           Text="{Binding StatusMessage}"
+                           Text="{loc:Translate {Binding StatusMessage}}"
                            FontSize="11.5"
                            Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
                            VerticalAlignment="Center"
@@ -1886,9 +1896,9 @@
                         Padding="6,1"
                         Background="Transparent"
                         BorderThickness="0"
-                        ToolTip.Tip="点击展开检查结果面板 (F4)"
+                        ToolTip.Tip="{DynamicResource Ui.ViewCheckResultsF4}"
                         Command="{Binding OpenCheckResultsFromStatusBarCommand}">
-                    <TextBlock Text="{Binding DiagnosticSummaryText}"
+                    <TextBlock Text="{loc:Translate {Binding DiagnosticCounts}}"
                                FontSize="11.5"
                                FontWeight="SemiBold"
                                Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
@@ -1902,13 +1912,13 @@
                            Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="3"
-                           Text="{Binding SelectedTheme.DisplayName, StringFormat='主题: {0}'}"
+                           Text="{loc:Translate {Binding SelectedTheme.DisplayName}, Format=ThemeStatus}"
                            FontSize="11.5"
                            Opacity="0.92"
                            Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="4"
-                           Text="{Binding ZoomPercentText, StringFormat='缩放 {0}'}"
+                           Text="{loc:Translate {Binding ZoomPercentText}, Format=ZoomStatus}"
                            FontSize="11.5"
                            Opacity="0.92"
                            Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
@@ -1959,17 +1969,17 @@
                                     <StackPanel Spacing="10">
                                         <TextBlock TextWrapping="Wrap" Text="{Binding ImpactText}"/>
                                         <CheckBox IsVisible="{Binding HasSharedNotes}" IsChecked="{Binding DeleteSharedNotes, Mode=TwoWay}"
-                                                  Content="一并删除共享批注及其所有其他关联"/>
+                                                  Content="{DynamicResource Ui.AlsoDeleteSharedNotesAndAllTheirOtherLinks}"/>
                                         <StackPanel IsVisible="{Binding RequiresMapping}" Spacing="8">
                                             <TextBlock TextWrapping="Wrap" Text="{Binding MappingHint}"/>
-                                            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="选择父表目标键"
+                                            <ComboBox HorizontalAlignment="Stretch" PlaceholderText="{DynamicResource Ui.SelectParentKey}"
                                                       ItemsSource="{Binding Targets}" SelectedItem="{Binding Target, Mode=TwoWay}"/>
                                             <ItemsControl ItemsSource="{Binding Rows}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate x:DataType="vm:ConnectionMappingRow">
                                                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,3">
                                                             <TextBlock Text="{Binding ParentColumn}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="选择子列"
+                                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="{DynamicResource Ui.SelectChildColumn}"
                                                                       ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}"/>
                                                         </Grid>
                                                     </DataTemplate>
@@ -1980,8 +1990,8 @@
                                     </StackPanel>
                                 </ScrollViewer>
                                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                                    <atom:Button Content="取消" Command="{Binding CancelCommand}" Loaded="FocusConnectionCancel"/>
-                                    <atom:Button ButtonType="Primary" Content="确认" Command="{Binding ConfirmCommand}"/>
+                                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelCommand}" Loaded="FocusConnectionCancel"/>
+                                    <atom:Button ButtonType="Primary" Content="{DynamicResource Ui.Confirm}" Command="{Binding ConfirmCommand}"/>
                                 </StackPanel>
                             </Grid>
                         </Border>

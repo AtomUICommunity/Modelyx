@@ -80,10 +80,17 @@ public sealed partial class TeamWorkspaceViewModel(ModelWorkspaceViewModel works
     public bool IsAdmin => IsSignedIn && _session.IsAdmin;
 
     /// <summary>供窗口标题显示的服务端团队名称。</summary>
-    public string TeamTitle => _session.TeamName ?? "团队工作区";
+    public string TeamTitle => _session.TeamName ?? Localization.UiText.Get("TeamWorkspaceTitle");
 
     /// <summary>显示当前登录账号和服务端赋予的团队身份。</summary>
-    public string AccountLabel => $"{_session.UserName} · {(_session.IsAdmin ? "管理员" : "成员")}";
+    public string AccountLabel => $"{_session.UserName} · {Localization.UiText.Translate(_session.IsAdmin ? "管理员" : "成员")}";
+
+    /// <summary>仅刷新内置标题和角色，不翻译团队名和用户名。</summary>
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(TeamTitle));
+        OnPropertyChanged(nameof(AccountLabel));
+    }
 
     /// <summary>首次部署时管理员填写的团队名称。</summary>
     [ObservableProperty] private string _newTeamName = "Modelyx 团队";

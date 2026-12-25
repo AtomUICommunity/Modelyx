@@ -52,10 +52,7 @@ internal static partial class ModelXmlInput
         }
         XElement model = models[0];
         string extension = Path.GetExtension(source).ToLowerInvariant();
-        XProcessingInstruction? header = xml.Nodes().OfType<XProcessingInstruction>()
-            .FirstOrDefault(pi => pi.Target.Equals("PowerDesigner", StringComparison.OrdinalIgnoreCase));
-        string? signature = header is null ? null : HeaderAttributes().Matches(header.Data)
-            .FirstOrDefault(m => m.Groups[1].Value.Equals("signature", StringComparison.OrdinalIgnoreCase))?.Groups["value"].Value;
+        string? signature = HeaderValue(xml, "signature");
         string? format = signature?.ToUpperInvariant() switch
         {
             "PDM_DATA_MODEL_XML" => ".pdm",
@@ -140,6 +137,15 @@ internal static partial class ModelXmlInput
         ".bpm" => ModelKind.BusinessProcess, ".oom" => ModelKind.ObjectOriented, ".xsm" => ModelKind.XmlSchema,
         ".eam" => ModelKind.EnterpriseArchitecture, ".rqm" => ModelKind.Requirements, ".dmm" => ModelKind.DataMovement, _ => ModelKind.Physical
     };
+
+    /// <summary>从 PowerDesigner 处理指令读取指定属性。</summary>
+    internal static string? HeaderValue(XDocument xml, string name)
+    {
+        var header = xml.Nodes().OfType<XProcessingInstruction>()
+            .FirstOrDefault(pi => pi.Target.Equals("PowerDesigner", StringComparison.OrdinalIgnoreCase));
+        return header is null ? null : HeaderAttributes().Matches(header.Data)
+            .FirstOrDefault(m => m.Groups[1].Value.Equals(name, StringComparison.OrdinalIgnoreCase))?.Groups["value"].Value;
+    }
 
     /// <summary>按带引号的整个属性解析处理指令，防止说明字段中的文字被误认成模型签名。</summary>
     /// <returns>可处理单双引号和跨行值的属性匹配器。</returns>

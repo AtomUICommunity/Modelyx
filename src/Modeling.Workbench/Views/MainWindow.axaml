@@ -5,7 +5,7 @@
              xmlns:vm="using:Modeling.Workbench.ViewModels"
              x:Class="Modeling.Workbench.Views.MainWindow"
              x:DataType="vm:ModelWorkspaceViewModel"
-             Title="Modelyx · 跨平台数据建模工作台"
+             Title="{DynamicResource Ui.ModelyxCrossPlatformDataModelingWorkbench}"
              Icon="avares://Modeling.Workbench/Assets/modelyx.png"
              Width="1480"
              Height="920"

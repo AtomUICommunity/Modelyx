@@ -15,7 +15,7 @@ public sealed partial class DesktopMcpViewModel(ModelWorkspaceViewModel workspac
     public bool IsAvailable => _server is not null;
 
     /// <summary>显示当前窗口加载的 MCP 程序集版本，便于更新后与 AI 客户端核对。</summary>
-    public string VersionSummary => $"内置 MCP {_server?.GetType().Assembly.GetName().Version?.ToString(3)} · 随桌面版一起更新";
+    public string VersionSummary => Localization.UiText.Format("McpVersion", _server?.GetType().Assembly.GetName().Version?.ToString(3));
     [ObservableProperty] private bool _isOpen;
     [ObservableProperty] private bool _isRunning;
     [ObservableProperty] private bool _allowEdit;
@@ -25,7 +25,14 @@ public sealed partial class DesktopMcpViewModel(ModelWorkspaceViewModel workspac
     [ObservableProperty] private string _feedback = "";
 
     /// <summary>安装到当前 AI 客户端时只传程序位置，由本机管道连接，不在配置里持久化用户授权。</summary>
-    public string InstallPrompt => $"请在你自己的 MCP 配置中添加或更新名为 modelyx 的本地 stdio 服务。程序路径为「{Environment.ProcessPath}」，唯一参数为 --mcp-stdio。请将路径作为完整的单个可执行文件名，保留其他服务，不下载额外软件，也不申请管理员权限。重新加载配置后，列出工具并调用 workbench_status 验证能连接到当前 Modelyx 窗口。若客户端不支持自动配置，请给我对应的手动配置步骤。";
+    public string InstallPrompt => Localization.UiText.Format("McpPrompt", Environment.ProcessPath);
+
+    /// <summary>刷新带有程序路径及版本的本地化文本。</summary>
+    internal void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(InstallPrompt));
+        OnPropertyChanged(nameof(VersionSummary));
+    }
 
     /// <summary>由桌面宿主注入文件夹选择器和剪贴板。</summary>
     public void Attach(IDesktopMcpServer server, IWorkbenchPlatformService platform, Func<Task<string?>> pick)
@@ -58,7 +65,7 @@ public sealed partial class DesktopMcpViewModel(ModelWorkspaceViewModel workspac
             IsRunning = true;
             Status = "已启用 · 等待 AI 连接";
         }
-        catch (Exception ex) { Feedback = $"无法启用，请检查其他窗口是否已启用 MCP。{ex.Message}"; }
+        catch (Exception ex) { Feedback = Localization.UiText.Format("McpFailed", ex.Message); }
     }
 
     [RelayCommand]

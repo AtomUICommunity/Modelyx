@@ -23,6 +23,24 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
     {
     }
 
+    /// <summary>校验待加入工程的模型并只读取登记信息，无需打开新的编辑会话。</summary>
+    /// <param name="content">模型文件内容。</param>
+    /// <param name="fileName">带扩展名的源文件名。</param>
+    /// <returns>待设置引用位置和项目目录的成员。</returns>
+    public static ProjectDocumentItem ReadProjectMember(string content, string fileName)
+    {
+        var model = ModelXmlInput.Read(content, fileName, out var kind, out var error)
+            ?? throw new InvalidDataException(error!.Message);
+        string? name = PdmXmlNamespaces.GetAttributeText(model, "Name");
+        return new ProjectDocumentItem
+        {
+            Name = string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(fileName) : name,
+            Kind = kind,
+            ModelId = PdmXmlNamespaces.GetAttributeText(model, "ObjectID") ?? ModelXmlInput.HeaderValue(model.Document!, "ID")?.Trim('{', '}'),
+            ModelClassId = ModelXmlInput.HeaderValue(model.Document!, "Type")?.Trim('{', '}')
+        };
+    }
+
     /// <summary>
     /// 自动探测 XML 模型类型（PDM / CDM / LDM / PRJ）并执行对应两遍导入与兼容性诊断。
     /// </summary>
@@ -565,6 +583,8 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
                     Location = location ?? $"{xmlId}.{ext}",
                     Kind = kind,
                     SourceObjectId = PdmXmlNamespaces.GetAttributeText(docElem, "ObjectID"),
+                    ModelId = PdmXmlNamespaces.GetAttributeText(docElem, "ModelDocument.ModelID"),
+                    ModelClassId = PdmXmlNamespaces.GetAttributeText(docElem, "ModelClassID"),
                     SourceXmlId = xmlId,
                     FolderPath = docElem.Ancestors(PdmXmlNamespaces.ObjectNs + "ProjectFolder").Reverse()
                         .Select(folder => PdmXmlNamespaces.GetAttributeText(folder, "Name") ?? "").ToArray()
@@ -612,20 +632,9 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
         int idx = 0;
         foreach (ProjectDocumentItem item in document.ProjectDocuments)
         {
-            DiagramNodeSymbol sym = new()
-            {
-                Id = Guid.NewGuid().ToString("N"),
-                ModelObjectId = item.Id,
-                Kind = DiagramSymbolKind.ProjectDocument,
-                X = 64 + (idx % 3) * 300,
-                Y = 72 + (idx / 3) * 184,
-                Width = 236,
-                Height = 96,
-                AccentColor = "#1677FF"
-            };
+            var sym = item.CreateSymbol(idx++);
             prjDiagram.NodeSymbols.Add(sym);
             symMap[item.Id] = sym;
-            idx++;
         }
 
         foreach (ProjectDependencyLink link in document.ProjectDependencies)

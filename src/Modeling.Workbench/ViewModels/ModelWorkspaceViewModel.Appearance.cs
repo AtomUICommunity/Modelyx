@@ -2,6 +2,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modeling.Workbench.Themes;
+using Modeling.Workbench.Localization;
 using Modeling.Database.Dialects;
 
 namespace Modeling.Workbench.ViewModels;
@@ -19,10 +20,31 @@ public sealed partial class ModelWorkspaceViewModel
     private bool _isFirstRun;
 
     /// <summary>首次启动展示欢迎语，日后通过设置进入。</summary>
-    public string AppearanceTitle => IsFirstRun ? "欢迎使用 Modelyx" : "设置 · 外观";
+    public string AppearanceTitle => UiText.Get(IsFirstRun ? "Welcome" : "AppearanceSettings");
 
     /// <summary>可直接接受当前预选的风格。</summary>
-    public string AppearanceAction => IsFirstRun ? "开始使用" : "完成";
+    public string AppearanceAction => UiText.Get(IsFirstRun ? "GetStarted" : "FinishSettings");
+
+    /// <summary>以各自语言列出可选的界面语言。</summary>
+    public IReadOnlyList<string> LanguageNames => UiText.Names;
+
+    /// <summary>切换时仅刷新界面，确认外观时保存。</summary>
+    public int LanguageIndex
+    {
+        get => UiText.Current.Index;
+        set
+        {
+            if ((uint)value >= LanguageNames.Count || value == LanguageIndex) return;
+            UiText.Current.Select(value);
+            Ai.RefreshLanguage();
+            Team.RefreshLanguage();
+            Updates.RefreshLanguage();
+            foreach (var document in Documents) document.RefreshLocalizedStatus();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(AppearanceTitle));
+            OnPropertyChanged(nameof(AppearanceAction));
+        }
+    }
 
     /// <summary>选择项立即驱动已有的跨页签主题同步，忽略列表重建时的空选项。</summary>
     public WorkbenchThemePalette? PreviewTheme
@@ -49,6 +71,7 @@ public sealed partial class ModelWorkspaceViewModel
         {
             // 个人设置损坏时允许重新选择，不影响工程加载。
         }
+        LanguageIndex = UiText.IndexOf(preference?.Language);
         if (Enum.TryParse<WorkbenchThemeKind>(preference?.Theme, out var kind) && Enum.IsDefined(kind))
             PreviewTheme = WorkbenchThemeCatalog.Get(kind);
         SqlPreviewFormat = preference?.SqlPreviewFormat ?? new();
@@ -96,7 +119,7 @@ public sealed partial class ModelWorkspaceViewModel
 
     private void SavePreferences()
     {
-        var preference = new AppearancePreference(PreviewTheme?.Kind.ToString(), !IsFirstRun, SqlPreviewFormat, HasDboOption: true);
+        var preference = new AppearancePreference(PreviewTheme?.Kind.ToString(), !IsFirstRun, SqlPreviewFormat, HasDboOption: true, Language: UiText.Current.Language);
         try { _saveAppearance?.Invoke(JsonSerializer.Serialize(preference, PreferenceJsonContext.Default.AppearancePreference)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

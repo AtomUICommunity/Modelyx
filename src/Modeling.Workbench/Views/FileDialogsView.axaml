@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Modeling.Workbench.ViewModels"
              xmlns:atom="https://atomui.net"
@@ -32,15 +32,15 @@
                     <Grid ColumnDefinitions="*,220,Auto" ColumnSpacing="10">
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Border Width="8" Height="16" CornerRadius="2" Background="{Binding SelectedTheme.AccentBrush}" />
-                            <TextBlock Text="{Binding NewModelDialogTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="选择模型类型与预置工程模板" FontSize="11.5" Opacity="0.72" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{loc:Translate {Binding NewModelDialogTitle}}" FontSize="15" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{DynamicResource Ui.ChooseAModelTypeAndProjectTemplate}" FontSize="11.5" Opacity="0.72" Foreground="{Binding SelectedTheme.HeaderFgBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <TextBox Grid.Column="1"
                                  Height="28"
                                  MinHeight="28"
                                  Padding="8,3"
                                  FontSize="12"
-                                 PlaceholderText="搜索模型类型 (PDM / CDM / OOM)..."
+                                 PlaceholderText="{DynamicResource Ui.SearchModelTypesPDMCDMOOM}"
                                  Text="{Binding NewModelSearchQuery, Mode=TwoWay}" />
                         <Button Grid.Column="2"
                                 Content="×"
@@ -61,11 +61,16 @@
                             BorderBrush="{Binding SelectedTheme.BorderBrush}"
                             Background="{Binding SelectedTheme.SubBarBgBrush}">
                         <StackPanel Spacing="4">
-                            <TextBlock Text="模型分类" FontSize="11" FontWeight="SemiBold" Opacity="0.65" Margin="6,0,0,4" />
+                            <TextBlock Text="{DynamicResource Ui.Categories}" FontSize="11" FontWeight="SemiBold" Opacity="0.65" Margin="6,0,0,4" />
                             <ListBox ItemsSource="{Binding NewModelCategories}"
                                      SelectedItem="{Binding SelectedNewModelCategory, Mode=TwoWay}"
                                      Background="Transparent"
                                      BorderThickness="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{loc:Translate {Binding}}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
                                 <ListBox.Styles>
                                     <Style Selector="ListBoxItem">
                                         <Setter Property="Padding" Value="10,7" />
@@ -121,8 +126,8 @@
                                                            VerticalAlignment="Center" />
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                                                <TextBlock Text="{Binding DisplayTitle}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{loc:Translate {Binding DisplayTitle}}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{loc:Translate {Binding Description}}" FontSize="11" Opacity="0.72" TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -139,27 +144,27 @@
                                 Background="{Binding SelectedTheme.SubBarBgBrush}">
                             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
                                 <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3">
-                                    <TextBlock Text="模型名称" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
-                                    <TextBox x:Name="ModelNameBox" Text="{Binding NewModelName, Mode=TwoWay}" PlaceholderText="输入新模型名称..." />
+                                    <TextBlock Text="{DynamicResource Ui.ModelName}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                    <TextBox x:Name="ModelNameBox" Text="{Binding NewModelName, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.EnterAModelName}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="0" Grid.Column="1" Spacing="3" IsVisible="{Binding IsCreatingPhysicalModel}">
-                                    <TextBlock Text="目标数据库管理系统 (DBMS)" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                    <TextBlock Text="{DynamicResource Ui.TargetDatabaseDBMS}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
                                     <ComboBox HorizontalAlignment="Stretch"
                                               ItemsSource="{Binding AvailableDialects}"
                                               SelectedItem="{Binding NewModelDialect, Mode=TwoWay}" />
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Spacing="3">
-                                    <TextBlock Text="预置工程模板与 .xem 扩展包" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
+                                    <TextBlock Text="{DynamicResource Ui.ProjectTemplatesAndXemExtensions}" FontSize="11.5" FontWeight="SemiBold" Opacity="0.82" />
                                     <ComboBox HorizontalAlignment="Stretch"
                                               ItemsSource="{Binding ModelTemplates}"
                                               SelectedItem="{Binding SelectedNewModelTemplate, Mode=TwoWay}">
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:NewModelTemplateOption">
                                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="Medium" />
-                                                    <TextBlock Text="{Binding Description}" FontSize="11" Opacity="0.68" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{loc:Translate {Binding DisplayName}}" FontWeight="Medium" />
+                                                    <TextBlock Text="{loc:Translate {Binding Description}}" FontSize="11" Opacity="0.68" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
@@ -168,7 +173,7 @@
 
                                 <TextBlock Grid.Row="2" Grid.ColumnSpan="2"
                                            IsVisible="{Binding NewModelError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                           Text="{Binding NewModelError}"
+                                           Text="{loc:Translate {Binding NewModelError}}"
                                            Foreground="#DC2626"
                                            FontSize="11.5"
                                            TextWrapping="Wrap" />
@@ -185,8 +190,8 @@
                         BorderBrush="{Binding SelectedTheme.BorderBrush}"
                         Background="{Binding SelectedTheme.ToolbarBgBrush}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                        <atom:Button Content="取消" Command="{Binding CancelFileDialogCommand}" />
-                        <atom:Button ButtonType="Primary" Content="创建模型" IsDefault="True" Command="{Binding CreateNewModelCommand}" />
+                        <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelFileDialogCommand}" />
+                        <atom:Button ButtonType="Primary" Content="{DynamicResource Ui.CreateModel}" IsDefault="True" Command="{Binding CreateNewModelCommand}" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -197,12 +202,12 @@
                 BorderThickness="1" BorderBrush="{Binding SelectedTheme.BorderBrush}"
                 Background="{Binding SelectedTheme.PanelBgBrush}" IsVisible="{Binding IsProjectDirectorySelectionOpen}">
             <StackPanel Spacing="12">
-                <TextBlock Text="选择要打开的工程" FontSize="15" FontWeight="SemiBold"/>
+                <TextBlock Text="{DynamicResource Ui.ChooseAProjectToOpen}" FontSize="15" FontWeight="SemiBold"/>
                 <ListBox x:Name="DirectoryProjectList" MaxHeight="300" ItemsSource="{Binding DirectoryProjectPaths}"
                          SelectedItem="{Binding SelectedDirectoryProject, Mode=TwoWay}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                    <atom:Button Content="取消" Command="{Binding CancelFileDialogCommand}" />
-                    <atom:Button ButtonType="Primary" Content="打开工程" IsEnabled="{Binding HasSelectedDirectoryProject}"
+                    <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelFileDialogCommand}" />
+                    <atom:Button ButtonType="Primary" Content="{DynamicResource Ui.OpenProject}" IsEnabled="{Binding HasSelectedDirectoryProject}"
                                  Command="{Binding ConfirmDirectoryProjectCommand}" />
                 </StackPanel>
             </StackPanel>
@@ -225,7 +230,7 @@
                         BorderThickness="0,0,0,1"
                         BorderBrush="{Binding SelectedTheme.BorderBrush}"
                         Background="{Binding SelectedTheme.HeaderBgBrush}">
-                    <TextBlock Text="{Binding FileMessageTitle}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="{loc:Translate {Binding FileMessageTitle}}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" TextWrapping="Wrap" />
                 </Border>
                 <SelectableTextBlock Grid.Row="1" Margin="16,14" Text="{Binding FileMessageText}" FontSize="12.5" TextWrapping="Wrap" />
                 <Border Grid.Row="2"
@@ -236,11 +241,11 @@
                         Background="{Binding SelectedTheme.ToolbarBgBrush}">
                     <Panel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" IsVisible="{Binding IsCloseConfirmation}">
-                            <atom:Button x:Name="SaveButton" ButtonType="Primary" Content="保存" Command="{Binding SaveAndCloseCommand}" />
-                            <atom:Button Content="不保存" Command="{Binding DiscardAndCloseCommand}" />
-                            <atom:Button Content="取消" Command="{Binding CancelFileDialogCommand}" />
+                            <atom:Button x:Name="SaveButton" ButtonType="Primary" Content="{DynamicResource Ui.Save}" Command="{Binding SaveAndCloseCommand}" />
+                            <atom:Button Content="{DynamicResource Ui.DonTSave}" Command="{Binding DiscardAndCloseCommand}" />
+                            <atom:Button Content="{DynamicResource Ui.Cancel}" Command="{Binding CancelFileDialogCommand}" />
                         </StackPanel>
-                        <atom:Button x:Name="DismissButton" ButtonType="Primary" Content="确定" HorizontalAlignment="Right"
+                        <atom:Button x:Name="DismissButton" ButtonType="Primary" Content="{DynamicResource Ui.OK}" HorizontalAlignment="Right"
                                      IsVisible="{Binding !IsCloseConfirmation}"
                                      Command="{Binding CancelFileDialogCommand}" />
                     </Panel>
