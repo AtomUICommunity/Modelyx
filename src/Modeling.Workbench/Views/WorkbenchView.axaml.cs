@@ -26,6 +26,7 @@ public sealed partial class WorkbenchView : UserControl
     public WorkbenchView()
     {
         InitializeComponent();
+        DiagramRowDrag.Attach(ExplorerTree, DiagramInsertLine);
         ExplorerTree.AddHandler(KeyDownEvent, HandleBrowserDeleteKey, RoutingStrategies.Tunnel);
         ExplorerResults.AddHandler(KeyDownEvent, HandleBrowserDeleteKey, RoutingStrategies.Tunnel);
         WorkspaceContents.AddHandler(GotFocusEvent, RememberWorkspaceFocus, RoutingStrategies.Bubble, handledEventsToo: true);

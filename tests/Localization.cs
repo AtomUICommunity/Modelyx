@@ -1,5 +1,5 @@
 #:project ../src/Modeling.Workbench/Modeling.Workbench.csproj
-#:package Avalonia.Headless@12.1.6
+#:package Avalonia.Headless@12.2.2
 // dotnet run --file tests/Localization.cs
 using System.Globalization;
 using System.Text.Json;

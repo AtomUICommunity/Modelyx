@@ -92,15 +92,12 @@
                             <TextBlock Text="{DynamicResource Ui.AIMCPServer}" FontSize="21" FontWeight="SemiBold"/>
                             <Button Grid.Column="1" Content="{DynamicResource Ui.ClosePanel}" Command="{Binding CloseCommand}"/>
                         </Grid>
-                        <TextBlock Text="{loc:Translate {Binding Status}}" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Status}" FontSize="15" FontWeight="SemiBold"/>
                         <TextBlock Text="{Binding VersionSummary}" TextWrapping="Wrap"/>
-                        <TextBlock Text="{DynamicResource Ui.AfterUpdatingAndRestartingReEnableTheServerAndRe}" TextWrapping="Wrap"/>
-                        <TextBlock Text="{DynamicResource Ui.OnlyTheCurrentLocalUserCanConnectLocalAICanReadA}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{DynamicResource Ui.McpAccess}" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding DirectorySummary}" TextWrapping="Wrap"/>
+                        <CheckBox Content="{DynamicResource Ui.McpAutoStart}" IsChecked="{Binding AutoStart, Mode=TwoWay}"/>
                         <StackPanel Spacing="9" IsEnabled="{Binding !IsRunning}">
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                <Button Content="{DynamicResource Ui.SelectModelFolder}" Command="{Binding PickCommand}"/>
-                                <TextBlock Grid.Column="1" Text="{Binding Directory}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-                            </Grid>
                             <CheckBox Content="{DynamicResource Ui.AllowModelEditsWorkbenchCommandsAndSavingNewFile}" IsChecked="{Binding AllowEdit, Mode=TwoWay}"/>
                             <CheckBox Content="{DynamicResource Ui.AllowAccessToTheSignedInTeamIncludingCommitsAndA}" IsChecked="{Binding AllowTeam, Mode=TwoWay}"/>
                         </StackPanel>

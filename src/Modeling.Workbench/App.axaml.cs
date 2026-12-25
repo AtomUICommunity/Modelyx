@@ -141,12 +141,8 @@ public sealed partial class App : global::Avalonia.Application
             }
             if (DesktopMcpFactory is not null)
             {
-                workspace.Ai.Attach(DesktopMcpFactory(), platformService, async () =>
-                {
-                    var folders = await mainWindow.StorageProvider.OpenFolderPickerAsync(new() { Title = Localization.UiText.Get("McpFolder") });
-                    using var folder = folders.FirstOrDefault();
-                    return folder?.Path.IsFile == true ? folder.Path.LocalPath : null;
-                });
+                workspace.Ai.Attach(DesktopMcpFactory(), platformService, settings);
+                mainWindow.Opened += (_, _) => workspace.Ai.StartIfEnabled();
                 mainWindow.Closed += (_, _) => workspace.Ai.StopCommand.Execute(null);
             }
             mainWindow.DataContext = workspace;

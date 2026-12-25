@@ -7,6 +7,39 @@ namespace Modeling.Workbench.ViewModels;
 
 public sealed partial class WorkbenchViewModel
 {
+    /// <summary>对象树只允许在同一模型和包内排列同类数据模型图纸。</summary>
+    internal bool CanReorderDiagram(BrowserTreeNodeViewModel source, BrowserTreeNodeViewModel target)
+    {
+        if (_session.IsReadOnly || source.Owner != this || target.Owner != this ||
+            source.Category != "ModelDiagram" || target.Category != "ModelDiagram") return false;
+        var from = CurrentDocument.FindDiagram(ResolveDiagramNode(source).DiagramId);
+        var to = CurrentDocument.FindDiagram(ResolveDiagramNode(target).DiagramId);
+        return from is { Kind: DiagramKind.ConceptualEr or DiagramKind.LogicalEr or DiagramKind.PhysicalEr }
+            && to != null && from.Kind == to.Kind && from.PackageId == to.PackageId && from.PackageName == to.PackageName;
+    }
+
+    /// <summary>松开鼠标时一次性移动图纸，不改变模型默认图纸或当前画布。</summary>
+    internal void ReorderDiagram(BrowserTreeNodeViewModel source, BrowserTreeNodeViewModel target, bool after)
+    {
+        if (!CanReorderDiagram(source, target) || !Workspace.Documents.Contains(this)) return;
+        string id = ResolveDiagramNode(source).DiagramId;
+        string targetId = ResolveDiagramNode(target).DiagramId;
+        int from = CurrentDocument.Diagrams.FindIndex(d => d.Id == id);
+        int to = CurrentDocument.Diagrams.FindIndex(d => d.Id == targetId) + (after ? 1 : 0);
+        if (to > from) to--;
+        if (from == to) return;
+
+        Workspace.ActiveDocument = this;
+        string name = CurrentDocument.Diagrams[from].Name;
+        _session.ExecuteEdit(Localization.UiText.Get("ReorderDiagrams"), doc =>
+        {
+            var diagram = doc.Diagrams[from];
+            doc.Diagrams.RemoveAt(from);
+            doc.Diagrams.Insert(to, diagram);
+        });
+        SetStatus("DiagramReordered", name);
+    }
+
     [RelayCommand]
     private void MoveCanvasColumn(CanvasColumnMove request)
     {

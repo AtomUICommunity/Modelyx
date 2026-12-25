@@ -1,5 +1,5 @@
 #:project ../src/Modeling.Workbench/Modeling.Workbench.csproj
-#:package Avalonia.Headless@12.1.6
+#:package Avalonia.Headless@12.2.2
 #:property PublishAot=false
 // dotnet run --file tests/ProjectMember.cs
 using Avalonia;

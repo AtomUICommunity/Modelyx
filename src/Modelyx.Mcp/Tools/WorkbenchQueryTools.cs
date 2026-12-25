@@ -27,13 +27,14 @@ internal sealed class WorkbenchQueryTools(WorkbenchRuntime runtime)
             Math.Max(offset, 0), Math.Clamp(limit, 1, 120))), cancellationToken);
 
     [McpServerTool(Name = "workbench_model", ReadOnly = true, OpenWorld = false)]
-    [Description("读取当前未保存的模型 JSON 或子树。pointer 是 JSON Pointer，例如 /tables/0/columns 或 /diagrams/0。省略返回整个模型。")]
-    public Task<string> Read(CancellationToken cancellationToken, string pointer = "") =>
+    [Description("读取模型 JSON 或子树。tab 可指定 workbench_status 返回的页签 index，默认当前页。pointer 是 JSON Pointer，例如 /tables/0/columns。省略返回整个模型。")]
+    public Task<string> Read(CancellationToken cancellationToken, string pointer = "", int? tab = null) =>
         runtime.RunAsync(() =>
         {
-            var root = JsonNode.Parse(new JsonDocumentSerializer().SerializeToJson(runtime.Active.CurrentDocument))!;
+            var target = runtime.Target(tab);
+            var root = JsonNode.Parse(new JsonDocumentSerializer().SerializeToJson(target.CurrentDocument))!;
             root.AsObject().Remove("nativeModelXml");
             var value = ModelPatch.Read(root, pointer);
-            return Task.FromResult<JsonNode?>(new JsonObject { ["revision"] = runtime.Revision, ["value"] = value?.DeepClone() });
+            return Task.FromResult<JsonNode?>(new JsonObject { ["revision"] = runtime.RevisionOf(target), ["value"] = value?.DeepClone() });
         }, cancellationToken);
 }

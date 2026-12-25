@@ -48,9 +48,11 @@ Modelyx runs on **Windows, macOS, Linux, and the web (WebAssembly)**.
 
 ## AI-assisted modeling
 
-In the desktop app, open **AI → MCP Server** (AI → MCP 服务). Choose the folder the assistant can access, enable the server, and paste the setup prompt into an MCP-compatible AI client.
+In the desktop app, open **AI → MCP Server**, enable the server, and paste the setup prompt into each AI client. Multiple clients under the same local account can share one window and its permissions. File tools follow the current PRJ folder or the containing folder of a standalone model. Workbench tools also work with unsaved models.
 
-The server is off by default and starts in read-only mode the first time you enable it. Editing models and accessing team workspaces require separate permissions.
+The server and editing are off by default. Select **Start MCP with Modelyx** to start the server when the app opens. Both automatic and manual starts remember your last edit setting. Team access requires separate permission each time. To return to read-only mode, stop the server, clear **Allow model edits**, and start it again.
+
+Use the tab index from `workbench_status` as the optional `tab` argument to both `workbench_model` and `workbench_patch` to edit a specific tab. Non-conflicting edits can merge across the last eight consecutive MCP patches. On a conflict or expired revision, read the model again and check the target before retrying.
 
 You can also run the MCP server as a standalone process. The web app has no menu for managing a local MCP server.
 

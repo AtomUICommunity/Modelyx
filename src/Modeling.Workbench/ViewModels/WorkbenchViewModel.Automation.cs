@@ -9,8 +9,26 @@ public sealed partial class WorkbenchViewModel
     /// <summary>只报告是否属于团队，不暴露服务地址、会话或凭据。</summary>
     public bool IsTeamDocument => SharedOrigin is not null || _isSharedWorkingCopy;
 
-    /// <summary>自动化服务打开已在授权目录内解析过的模型副本，不获取系统的原路径保存权限。</summary>
-    public void OpenAutomationCopy(ModelDocument model) => OpenDocument(model.Clone(), null, null, []);
+    private string? _automationDirectory;
+
+    /// <summary>返回活动工程的本地目录。成员沿用所属 PRJ 的目录，独立模型采用文件所在目录，团队和未落盘模型没有本地授权。</summary>
+    public string? GetAutomationDirectory()
+    {
+        if (IsTeamDocument) return null;
+        var owner = CurrentDocument.Kind == Modeling.Domain.Shared.ModelKind.Project ? this :
+            Workspace.ProjectMemberSessions.FirstOrDefault(pair => pair.Value == this).Key.Project ?? this;
+        if (owner.IsTeamDocument) return null;
+        // 目录导入的 PRJ 只有只读来源，不能把相对文件名解析到程序工作目录。
+        string? path = owner._sourceFile;
+        if (path is null || !Path.IsPathFullyQualified(path))
+            path = owner._directoryProjectSource ?? owner._session.FilePath;
+        return path is not null && Path.IsPathFullyQualified(path)
+            ? Path.GetDirectoryName(path) : owner._automationDirectory;
+    }
+
+    /// <summary>自动化副本继承打开时的项目范围，但不获取覆盖原件的保存路径。</summary>
+    public void OpenAutomationCopy(ModelDocument model) =>
+        OpenDocument(model.Clone(), null, null, [], prepare: opened => opened._automationDirectory = GetAutomationDirectory());
 
     /// <summary>只加载内存比较结果，勾选、合并、引用检查、撤销沿用工作台同一套实现。</summary>
     public void PreviewAutomationDiff(ModelDocument proposed, DiffMatchStrategy strategy)

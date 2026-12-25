@@ -17,7 +17,8 @@ namespace Modelyx.Mcp;
 /// <summary>独立进程与桌面管道共享一份工具注册表，仅在授权编辑后注册写入工具。</summary>
 internal static class McpHost
 {
-    internal static IHost Build(string root, WorkbenchRuntime runtime, Stream? channel = null)
+    /// <summary>独立进程指定固定根目录，桌面连接则为每次工具调用获取活动工程，避免同一调用跨目录读写。</summary>
+    internal static IHost Build(string? root, WorkbenchRuntime runtime, Stream? channel = null)
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -25,8 +26,8 @@ internal static class McpHost
         });
         // stdout 专用于 MCP 帧，启动信息和运行日志发到 stderr。
         if (channel is null) builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
-        builder.Services.AddSingleton(new WorkspaceFiles(root));
-        builder.Services.AddSingleton<ModelFiles>();
+        builder.Services.AddScoped(_ => new WorkspaceFiles(root ?? runtime.ProjectDirectory()));
+        builder.Services.AddScoped<ModelFiles>();
         builder.Services.AddSingleton<IModelValidator, ModelValidator>();
 
         // 工具的 object 结果还可能包含模型实体，共用工程文件的编译期契约。
@@ -44,8 +45,11 @@ internal static class McpHost
                     Title = "Modelyx",
                     Version = Assembly.GetExecutingAssembly().GetName().Version!.ToString(3)
                 };
-                options.ServerInstructions =
-                    "Modelyx 建模工具。路径相对于已配置的模型目录。先用 list_models 查找文件，再读取模型或选择操作。使用 workbench_status 查看工作台，workbench_inspect 发现可用动作与属性。";
+                options.ScopeRequests = true;
+                options.ServerInstructions = (runtime.Desktop
+                    ? "文件路径相对于当前项目目录，未打开本地项目时请直接操作工作台。多个 AI 可同时连接，使用 workbench_model 和 workbench_patch 按需读写不同位置。"
+                    : "文件路径相对于已配置的模型目录。用 list_models 查找文件。")
+                    + "使用 workbench_status 核对工作台，workbench_inspect 发现可用动作与属性。";
             });
         if (channel is null) server.WithStdioServerTransport();
         else server.WithStreamServerTransport(channel, channel);

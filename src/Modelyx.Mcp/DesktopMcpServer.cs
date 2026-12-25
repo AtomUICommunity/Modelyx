@@ -13,54 +13,106 @@ public sealed class DesktopMcpServer : IDesktopMcpServer
 {
     private static readonly string PipeName = "modelyx-" + Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))))[..20];
+    private readonly string _pipeName;
+    private readonly object _sync = new();
     private CancellationTokenSource? _lifetime;
-    private NamedPipeServerStream? _pipe;
+    private NamedPipeServerStream? _listener;
+    private readonly HashSet<NamedPipeServerStream> _clients = [];
 
-    private static NamedPipeServerStream Listen() => new(PipeName, PipeDirection.InOut, 1,
-        PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | PipeOptions.FirstPipeInstance);
+    /// <summary>桌面入口与 stdio 桥接进程使用同一用户专属名称。</summary>
+    public DesktopMcpServer() : this(PipeName) { }
 
-    /// <summary>先取得管道所有权，再向设置页报告成功。</summary>
-    public void Start(ModelWorkspaceViewModel workspace, string root, bool edit, bool team, Action<string> status)
+    /// <summary>允许集成测试使用独立管道，避免连接或占用实际工作台。</summary>
+    internal DesktopMcpServer(string pipeName) => _pipeName = pipeName;
+
+    /// <summary>首个实例取得当前用户的服务名，后续实例在该窗口持有端点期间接收其他客户端。</summary>
+    private NamedPipeServerStream Listen(bool first) => new(_pipeName, PipeDirection.InOut,
+        NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+        PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly | (first ? PipeOptions.FirstPipeInstance : PipeOptions.None));
+
+    /// <inheritdoc/>
+    public void Start(ModelWorkspaceViewModel workspace, bool edit, bool team, Action<int?> connections)
     {
-        if (!Path.IsPathFullyQualified(root) || !Directory.Exists(root) ||
-            File.GetAttributes(root).HasFlag(FileAttributes.ReparsePoint))
-            throw new InvalidOperationException("请选择本机普通模型目录。");
-        var pipe = Listen();
-        _pipe = pipe;
-        _lifetime = new CancellationTokenSource();
-        var ct = _lifetime.Token;
-        var runtime = new WorkbenchRuntime(workspace, edit, team, ct);
-        void Report(string message) => Dispatcher.UIThread.Post(() => status(message));
-        _ = Task.Run(async () =>
+        lock (_sync)
         {
-            try
-            {
-                while (!ct.IsCancellationRequested)
-                {
-                    await pipe.WaitForConnectionAsync(ct);
-                    Report("已连接 · 本机 AI 客户端");
-                    await McpHost.Build(root, runtime, pipe).RunAsync(ct);
-                    pipe.Dispose();
-                    ct.ThrowIfCancellationRequested();
-                    pipe = Listen();
-                    _pipe = pipe;
-                    Report("已启用 · 等待 AI 连接");
-                }
-            }
-            catch (Exception) when (ct.IsCancellationRequested) { }
-            catch (Exception) { Report("连接中断，请停止后重新启用。"); }
-            finally { pipe.Dispose(); }
-        });
+            if (_lifetime is not null) throw new InvalidOperationException("MCP 服务已启用。");
+            var first = _listener = Listen(true);
+            var lifetime = _lifetime = new CancellationTokenSource();
+            var ct = lifetime.Token;
+            // 所有会话共享权限、版本和 UI 调度锁，协议状态和请求编号由各自的宿主管理。
+            var runtime = new WorkbenchRuntime(workspace, edit, team, ct);
+            _ = Task.Run(() => AcceptAsync(first, runtime, connections, ct));
+        }
     }
 
-    /// <summary>立即撤销本次授权，不影响其他工作台。</summary>
+    /// <summary>连接建立后先补齐监听实例，再独立运行客户端，避免慢客户端阻塞后续握手。</summary>
+    private async Task AcceptAsync(NamedPipeServerStream listener, WorkbenchRuntime runtime,
+        Action<int?> connections, CancellationToken ct)
+    {
+        try
+        {
+            while (true)
+            {
+                await listener.WaitForConnectionAsync(ct);
+                lock (_sync)
+                {
+                    if (ct.IsCancellationRequested) return;
+                    var client = listener;
+                    listener = _listener = Listen(false);
+                    _clients.Add(client);
+                    int count = _clients.Count;
+                    Dispatcher.UIThread.Post(() => connections(count));
+                    _ = Task.Run(() => ServeAsync(client, runtime, connections, ct));
+                }
+            }
+        }
+        catch (Exception) when (ct.IsCancellationRequested) { }
+        catch (Exception)
+        {
+            // 仅监听端点失效才通知面板停止整轮服务，旧代次的通知由面板过滤。
+            Dispatcher.UIThread.Post(() => connections(null));
+        }
+    }
+
+    /// <summary>每个管道拥有独立的 MCP 宿主。断流、协议异常和取消只清理对应会话。</summary>
+    private async Task ServeAsync(NamedPipeServerStream client, WorkbenchRuntime runtime,
+        Action<int?> connections, CancellationToken ct)
+    {
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            await McpHost.Build(null, runtime, client).RunAsync(ct);
+        }
+        catch (Exception ex) when (ct.IsCancellationRequested || ex is IOException or ObjectDisposedException) { }
+        catch (Exception ex) { System.Diagnostics.Trace.TraceError("MCP 会话结束：{0}", ex.Message); }
+        finally
+        {
+            lock (_sync)
+            {
+                client.Dispose();
+                if (_clients.Remove(client))
+                {
+                    int count = _clients.Count;
+                    Dispatcher.UIThread.Post(() => connections(count));
+                }
+            }
+        }
+    }
+
+    /// <summary>同步释放监听端和所有已接入管道，保证停用后可立即重新启动。</summary>
     public void Stop()
     {
-        _lifetime?.Cancel();
-        _pipe?.Dispose();
-        _lifetime?.Dispose();
-        _pipe = null;
-        _lifetime = null;
+        lock (_sync)
+        {
+            if (_lifetime is null) return;
+            _lifetime.Cancel();
+            _listener?.Dispose();
+            _listener = null;
+            foreach (var client in _clients) client.Dispose();
+            _clients.Clear();
+            _lifetime.Dispose();
+            _lifetime = null;
+        }
     }
 
     /// <summary>客户端作为 stdio 子进程启动时仅转发 MCP 消息，不能自行拉起或授权桌面服务。</summary>
@@ -80,7 +132,7 @@ public sealed class DesktopMcpServer : IDesktopMcpServer
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine("无法连接 Modelyx。请在同一账号的桌面工作台打开 AI → MCP 服务并启用，确认未被其他客户端占用。");
+            Console.Error.WriteLine("无法连接 Modelyx。请在同一账号的桌面工作台打开 AI → MCP 服务并启用。");
             return 2;
         }
     }
