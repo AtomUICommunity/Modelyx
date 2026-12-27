@@ -3847,6 +3847,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             });
         }
 
+        var parallelLanes = ErRelationshipPath.ParallelLanes(diagram);
         List<CanvasForeignKeyEdge> fkEdges = [];
         foreach (ForeignKeySymbol fkSym in diagram.ForeignKeySymbols)
         {
@@ -3862,6 +3863,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 ForeignKeyId = fk.Id,
                 SourceSymbolId = fkSym.SourceTableSymbolId,
                 ErEndpoints = ErCardinality.Resolve(doc, diagram, fkSym),
+                ParallelLane = parallelLanes.GetValueOrDefault(fkSym.Id),
                 TargetSymbolId = fkSym.TargetTableSymbolId,
                 BendPoints = fkSym.BendPoints.Select(p => p.Clone()).ToList(),
                 SourceAnchor = DisplayAnchor(fkSym.SourceTableSymbolId, fkSym.SourceAnchor),
@@ -3870,20 +3872,6 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 IsComposite = fk.ColumnPairs.Count > 1,
                 IsSelected = fk.Id == SelectedForeignKeyId && (_selectedEdgeSymbolId == null || fkSym.Id == _selectedEdgeSymbolId)
             });
-        }
-
-        // 同一对表之间可以有多条合法外键。按图符分组，正反方向共用一组布线位置。
-        foreach (var group in fkEdges.GroupBy(e => string.CompareOrdinal(e.SourceSymbolId, e.TargetSymbolId) < 0
-                     ? (e.SourceSymbolId, e.TargetSymbolId) : (e.TargetSymbolId, e.SourceSymbolId)))
-        {
-            int count = group.Count();
-            if (count < 2) continue;
-            int index = 0;
-            foreach (var edge in group)
-            {
-                edge.ParallelIndex = index++;
-                edge.ParallelCount = count;
-            }
         }
 
         // 3. 通用多模型节点与连线投影（CDM / LDM / View / BPM / OOM / PRJ）
@@ -3911,6 +3899,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 SequenceMessageDashed = e.SequenceMessageDashed,
                 Label = e.Label,
                 ErEndpoints = endpoints,
+                ParallelLane = parallelLanes.GetValueOrDefault(e.Id),
                 SourceCardinality = endpoints.HasValue ? ModelRelationEditor.Cardinality(endpoints.Value.Source) : e.SourceCardinality,
                 TargetCardinality = endpoints.HasValue ? ModelRelationEditor.Cardinality(endpoints.Value.Target) : e.TargetCardinality,
                 BendPoints = e.BendPoints.Select(p => p.Clone()).ToArray(),

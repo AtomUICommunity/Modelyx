@@ -629,11 +629,12 @@ public sealed partial class DiagramCanvasControl : Control
             if (rects.TryGetValue(edge.SourceSymbolId, out var sr) && rects.TryGetValue(edge.TargetSymbolId, out var tr))
                 foreach (var pt in GetEdgePath(edge, sr, tr, edge.BendPoints, preferences)) Include(new Rect(pt, new Size(1, 1)));
         }
+        var entities = EntityBounds(shapes);
         foreach (var edge in genericEdges ?? [])
         {
             if (selectedOnly && !edge.IsSelected && !(includedIds.Contains(edge.SourceSymbolId) && includedIds.Contains(edge.TargetSymbolId))) continue;
             if (rects.TryGetValue(edge.SourceSymbolId, out var sr) && rects.TryGetValue(edge.TargetSymbolId, out var tr))
-                foreach (var pt in GetGenericEdgePath(edge, sr, tr, preferences)) Include(new Rect(pt, new Size(1, 1)));
+                foreach (var pt in GetGenericEdgePath(edge, sr, tr, preferences, entities)) Include(new Rect(pt, new Size(1, 1)));
         }
 
         return union;
@@ -679,11 +680,12 @@ public sealed partial class DiagramCanvasControl : Control
             shapeRects[shape.SymbolId] = ComputeShapeRect(shape);
             if (!selectedOnly || shape.IsSelected) included.Add(shape.SymbolId);
         }
+        var entities = EntityBounds(shapes);
         foreach (var edge in genericEdges ?? [])
         {
             if (selectedOnly && !edge.IsSelected && !(included.Contains(edge.SourceSymbolId) && included.Contains(edge.TargetSymbolId))) continue;
             if (shapeRects.TryGetValue(edge.SourceSymbolId, out var sr) && shapeRects.TryGetValue(edge.TargetSymbolId, out var tr))
-                DrawGenericEdge(context, edge, sr, tr, dark, preferences ?? new(), printing, monochrome);
+                DrawGenericEdge(context, edge, sr, tr, dark, preferences ?? new(), entities, printing, monochrome);
         }
         foreach (CanvasForeignKeyEdge edge in edges)
         {
@@ -816,12 +818,13 @@ public sealed partial class DiagramCanvasControl : Control
                 }
             }
 
+            var entities = EntityBounds(shapeNodes);
             foreach (CanvasGenericEdge edge in genericEdges)
             {
                 if (symbolRects.TryGetValue(edge.SourceSymbolId, out Rect sr)
                     && symbolRects.TryGetValue(edge.TargetSymbolId, out Rect tr))
                 {
-                    DrawGenericEdge(context, edge, sr, tr, dark, prefs);
+                    DrawGenericEdge(context, edge, sr, tr, dark, prefs, entities);
                 }
             }
 
@@ -2152,15 +2155,20 @@ public sealed partial class DiagramCanvasControl : Control
     /// <param name="sourceRect">起点矩形。</param>
     /// <param name="targetRect">终点矩形。</param>
     /// <param name="dark">是否暗色模式。</param>
+    /// <param name="preferences">当前图纸显示偏好。</param>
+    /// <param name="entities">需要避让的实体边界，非 ER 图无需使用。</param>
+    /// <param name="printing">打印时隐藏选中状态。</param>
+    /// <param name="monochrome">是否使用单色输出。</param>
     private static void DrawGenericEdge(
         DrawingContext context,
         CanvasGenericEdge edge,
         Rect sourceRect,
         Rect targetRect,
         bool dark,
-        DiagramDisplayPreferences preferences, bool printing = false, bool monochrome = false)
+        DiagramDisplayPreferences preferences, (double X, double Y, double W, double H)[]? entities,
+        bool printing = false, bool monochrome = false)
     {
-        List<Point> points = GetGenericEdgePath(edge, sourceRect, targetRect, preferences);
+        List<Point> points = GetGenericEdgePath(edge, sourceRect, targetRect, preferences, entities);
         if (points.Count < 2)
         {
             return;
@@ -2692,15 +2700,14 @@ public sealed partial class DiagramCanvasControl : Control
     }
 
     /// <summary>
-    /// 计算两个节点矩形之间的平滑正交折线路径（包含双向连线防重叠与自引用环路）。
+    /// 计算非 ER 图元的正交折线路径（包含双向连线防重叠与自引用环路）。
     /// </summary>
     /// <param name="sr">源矩形。</param>
     /// <param name="tr">目标矩形。</param>
     /// <param name="sourceId">源符号标识。</param>
     /// <param name="targetId">目标符号标识。</param>
-    /// <param name="offset">平行外键在表边缘的偏移量。单条连线沿用原路径。</param>
     /// <returns>折线顶点序列。</returns>
-    private static List<Point> ComputeOrthogonalPath(Rect sr, Rect tr, string sourceId, string targetId, double? offset = null)
+    private static List<Point> ComputeOrthogonalPath(Rect sr, Rect tr, string sourceId, string targetId)
     {
         if (string.Equals(sourceId, targetId, StringComparison.Ordinal))
         {
@@ -2713,7 +2720,7 @@ public sealed partial class DiagramCanvasControl : Control
             ];
         }
 
-        double pairOffset = offset ?? (string.CompareOrdinal(sourceId, targetId) < 0 ? -10 : 10);
+        double pairOffset = string.CompareOrdinal(sourceId, targetId) < 0 ? -10 : 10;
         if (Math.Abs(tr.Center.X - sr.Center.X) >= Math.Abs(tr.Center.Y - sr.Center.Y))
         {
             bool targetIsRight = tr.Center.X >= sr.Center.X;
@@ -2767,11 +2774,12 @@ public sealed partial class DiagramCanvasControl : Control
             }
         }
 
+        var entities = EntityBounds(ShapeNodes);
         foreach (CanvasGenericEdge ge in GenericEdges ?? [])
         {
             if (rects.TryGetValue(ge.SourceSymbolId, out Rect sr) && rects.TryGetValue(ge.TargetSymbolId, out Rect tr))
             {
-                List<Point> pts = GetGenericEdgePath(ge, sr, tr, DisplayPreferences);
+                List<Point> pts = GetGenericEdgePath(ge, sr, tr, DisplayPreferences, entities);
                 if (ge.ErEndpoints.HasValue && DisplayPreferences?.RelationshipNotation != RelationshipNotation.Arrow &&
                     HitRelationLabel(pts, ge.Label, worldPos)) return EdgeTarget(ge);
                 for (int i = 0; i < pts.Count - 1; i++)
@@ -3107,7 +3115,7 @@ public sealed partial class DiagramCanvasControl : Control
             path = GetEdgePath(fk, source, target, PreviewPoints(fk), DisplayPreferences);
         else if (GenericEdges?.FirstOrDefault(e => e.SymbolId == id) is { } edge &&
             TryGetSymbolRect(edge.SourceSymbolId, out var from) && TryGetSymbolRect(edge.TargetSymbolId, out var to))
-            path = GetGenericEdgePath(edge, from, to, DisplayPreferences);
+            path = GetGenericEdgePath(edge, from, to, DisplayPreferences, EntityBounds(ShapeNodes));
         else return false;
         if (path.Count < 2) return false;
         int end = Enumerable.Range(1, path.Count - 1).MaxBy(i =>
@@ -3978,14 +3986,18 @@ public sealed partial class DiagramCanvasControl : Control
                 }
             }
 
-            List<Point> pts = GetEdgePath(fk, sr, tr, fk.BendPoints);
+            // 自动补出的直角只存在于可见路径，不能把它的段号直接用作原折点列表下标。
+            List<int> insertIndices = [];
+            var pts = GetErPath(sr, tr, fk.SourceSymbolId == fk.TargetSymbolId, fk.BendPoints,
+                fk.SourceAnchor, fk.TargetAnchor, DisplayPreferences, fk.ParallelLane, insertIndices);
             for (int i = 0; i < pts.Count - 1; i++)
             {
                 Point mid = new((pts[i].X + pts[i + 1].X) / 2.0, (pts[i].Y + pts[i + 1].Y) / 2.0);
                 if (double.Hypot(worldPos.X - mid.X, worldPos.Y - mid.Y) <= 7.5)
                 {
                     hitEdge = fk;
-                    bendIndex = i;
+                    bendIndex = fk.BendPoints.Count == 0 ? i :
+                        insertIndices.Count == 0 ? Math.Min(i, fk.BendPoints.Count) : insertIndices[i];
                     isAddMidpoint = true;
                     return true;
                 }
@@ -3995,30 +4007,42 @@ public sealed partial class DiagramCanvasControl : Control
         return false;
     }
 
-    /// <summary>命中、画线、加点控件使用同一路径。有精确导入锚点或折点时按真实路径绘制，否则自动路由。</summary>
+    /// <summary>外键绘制、命中和加点共用可见路径，只有中间折点会固定走线。</summary>
+    /// <param name="edge">包含原生锚点和平行线位置的外键快照。</param>
+    /// <param name="source">当前起点表矩形。</param>
+    /// <param name="target">当前终点表矩形。</param>
+    /// <param name="bends">外键当前已提交或拖动中的中间点。</param>
+    /// <param name="preferences">图纸走线设置，默认采用正交模式。</param>
+    /// <returns>从起点表到终点表的完整可见路径。</returns>
     private static List<Point> GetEdgePath(CanvasForeignKeyEdge edge, Rect source, Rect target, IReadOnlyList<DiagramPoint> bends,
         DiagramDisplayPreferences? preferences = null)
     {
-        bool direct = preferences?.LineRoutingStyle == "Direct";
-        if (edge.ParallelCount < 2 || edge.SourceSymbolId == edge.TargetSymbolId ||
-            !direct && (bends.Count > 0 || edge.SourceAnchor != null || edge.TargetAnchor != null))
-            return GetErPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId, bends, edge.SourceAnchor, edge.TargetAnchor, preferences);
-
-        // 限制两端落点在表边缘以内，绘制、命中测试和拖动预览共用相同路径。
-        var delta = target.Center - source.Center;
-        double side = Math.Abs(delta.X) >= Math.Abs(delta.Y)
-            ? Math.Min(source.Height, target.Height) : Math.Min(source.Width, target.Width);
-        double spacing = Math.Min(32, Math.Max(0, side - 20) / (edge.ParallelCount - 1));
-        double offset = (edge.ParallelIndex - (edge.ParallelCount - 1) / 2.0) * spacing;
-        var path = ComputeOrthogonalPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId, offset);
-        return direct ? [path[0], path[^1]] : path;
+        bool self = edge.SourceSymbolId == edge.TargetSymbolId;
+        var start = edge.SourceAnchor;
+        var end = edge.TargetAnchor;
+        if (edge.BendPoints.Count == 0 && bends.Count > 0)
+        {
+            // 首次拖动中点的草稿尚未提交，先用原自动线的可见端点，取消拖动不影响原生锚点。
+            var route = GetErPath(source, target, self, [], start, end, preferences, edge.ParallelLane);
+            start = new DiagramPoint(route[0].X, route[0].Y);
+            end = new DiagramPoint(route[^1].X, route[^1].Y);
+        }
+        return GetErPath(source, target, self, bends, start, end, preferences, edge.ParallelLane);
     }
 
-    /// <summary>非物理模型的绘制与命中采用同一组导入锚点与折点。</summary>
-    private static List<Point> GetGenericEdgePath(CanvasGenericEdge edge, Rect source, Rect target, DiagramDisplayPreferences? preferences)
+    /// <summary>概念和逻辑关系按实时边界自动规整，其他模型保留各自的原生连接方式。</summary>
+    /// <param name="edge">通用连线的画布快照。</param>
+    /// <param name="source">起点图元矩形。</param>
+    /// <param name="target">终点图元矩形。</param>
+    /// <param name="preferences">图纸显示偏好。</param>
+    /// <param name="entities">同帧实体的可见边界。</param>
+    /// <returns>绘制和命中共用的顶点序列。</returns>
+    private static List<Point> GetGenericEdgePath(CanvasGenericEdge edge, Rect source, Rect target, DiagramDisplayPreferences? preferences,
+        (double X, double Y, double W, double H)[]? entities)
     {
         if (edge.ErEndpoints.HasValue)
-            return GetErPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId, edge.BendPoints, edge.SourceAnchor, edge.TargetAnchor, preferences);
+            return GetErPath(source, target, edge.SourceSymbolId == edge.TargetSymbolId, edge.BendPoints,
+                edge.SourceAnchor, edge.TargetAnchor, preferences, edge.ParallelLane, entities: entities);
         return edge.BendPoints.Count == 0 && edge.SourceAnchor is null && edge.TargetAnchor is null
             ? ComputeOrthogonalPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId)
             : BuildRoutedPath(source, target, edge.BendPoints, edge.SourceAnchor, edge.TargetAnchor);

@@ -82,6 +82,7 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
         sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <rect x=\"{0}\" y=\"{1}\" width=\"{2}\" height=\"{3}\" fill=\"#F8FAFC\" />", vx, vy, width, height));
 
         // 1. 绘制外键与通用连线
+        var parallelLanes = ErRelationshipPath.ParallelLanes(diagram);
         foreach (ForeignKeySymbol fkSym in diagram.ForeignKeySymbols)
         {
             if (rects.TryGetValue(fkSym.SourceTableSymbolId, out var sr) && rects.TryGetValue(fkSym.TargetTableSymbolId, out var tr))
@@ -90,7 +91,9 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
                 if (diagram.Kind == DiagramKind.PhysicalEr && ErCardinality.Resolve(document, diagram, fkSym) is { } ends)
                 {
                     AddErLine(sb, diagram.DisplayPreferences, ends, fkSym.ShowLabel ? fk?.ConstraintName ?? "" : "",
-                        fkSym.SourceTableSymbolId == fkSym.TargetTableSymbolId, sr, tr, fkSym.BendPoints, DisplayAnchor(fkSym.SourceTableSymbolId, fkSym.SourceAnchor), DisplayAnchor(fkSym.TargetTableSymbolId, fkSym.TargetAnchor));
+                        fkSym.SourceTableSymbolId == fkSym.TargetTableSymbolId, sr, tr, fkSym.BendPoints,
+                        DisplayAnchor(fkSym.SourceTableSymbolId, fkSym.SourceAnchor), DisplayAnchor(fkSym.TargetTableSymbolId, fkSym.TargetAnchor),
+                        parallelLanes.GetValueOrDefault(fkSym.Id));
                     continue;
                 }
                 string pts = BuildPolylinePoints(sr, tr, fkSym.BendPoints);
@@ -104,6 +107,9 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
             }
         }
 
+        var entities = diagram.NodeSymbols
+            .Where(s => s.Kind is DiagramSymbolKind.ConceptualEntity or DiagramSymbolKind.LogicalEntity)
+            .Select(s => rects[s.Id]).ToArray();
         foreach (DiagramEdgeSymbol edge in diagram.EdgeSymbols)
         {
             if (rects.TryGetValue(edge.SourceNodeSymbolId, out var sr) && rects.TryGetValue(edge.TargetNodeSymbolId, out var tr))
@@ -111,7 +117,7 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
                 if (diagram.Kind is DiagramKind.ConceptualEr or DiagramKind.LogicalEr && ErCardinality.Resolve(document, diagram, edge) is { } ends)
                 {
                     AddErLine(sb, diagram.DisplayPreferences, ends, edge.Label, edge.SourceNodeSymbolId == edge.TargetNodeSymbolId,
-                        sr, tr, edge.BendPoints, edge.SourceAnchor, edge.TargetAnchor);
+                        sr, tr, edge.BendPoints, edge.SourceAnchor, edge.TargetAnchor, parallelLanes.GetValueOrDefault(edge.Id), entities);
                     continue;
                 }
                 string pts = BuildPolylinePoints(sr, tr, []);

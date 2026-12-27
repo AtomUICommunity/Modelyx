@@ -10,6 +10,9 @@ public sealed class CanvasGenericEdge
     /// <summary>该图符实际起点和终点的 ER 基数；无 ER 语义的连线为空。</summary>
     public (CardinalityKind Source, CardinalityKind Target)? ErEndpoints { get; set; }
 
+    /// <summary>同一对实体图符之间的零基布线序号与总数，仅 ER 自动走线使用，默认值表示单条线。</summary>
+    internal (int Index, int Count) ParallelLane { get; set; }
+
     /// <summary>
     /// 初始化通用连线渲染快照。
     /// </summary>
