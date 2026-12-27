@@ -618,6 +618,7 @@ public sealed partial class DiagramCanvasControl : Control
         if (!selectedOnly)
             foreach (var frame in sequenceFrames ?? []) Include(new Rect(frame.X, frame.Y, frame.Width, frame.Height));
 
+        var entities = EntityBounds(nodes, shapes, selectedOnly: selectedOnly);
         foreach (CanvasForeignKeyEdge edge in edges)
         {
             if (selectedOnly && !edge.IsSelected
@@ -627,9 +628,8 @@ public sealed partial class DiagramCanvasControl : Control
             }
 
             if (rects.TryGetValue(edge.SourceSymbolId, out var sr) && rects.TryGetValue(edge.TargetSymbolId, out var tr))
-                foreach (var pt in GetEdgePath(edge, sr, tr, edge.BendPoints, preferences)) Include(new Rect(pt, new Size(1, 1)));
+                foreach (var pt in GetEdgePath(edge, sr, tr, edge.BendPoints, preferences, entities)) Include(new Rect(pt, new Size(1, 1)));
         }
-        var entities = EntityBounds(shapes);
         foreach (var edge in genericEdges ?? [])
         {
             if (selectedOnly && !edge.IsSelected && !(includedIds.Contains(edge.SourceSymbolId) && includedIds.Contains(edge.TargetSymbolId))) continue;
@@ -680,7 +680,7 @@ public sealed partial class DiagramCanvasControl : Control
             shapeRects[shape.SymbolId] = ComputeShapeRect(shape);
             if (!selectedOnly || shape.IsSelected) included.Add(shape.SymbolId);
         }
-        var entities = EntityBounds(shapes);
+        var entities = EntityBounds(nodes, shapes, selectedOnly: selectedOnly);
         foreach (var edge in genericEdges ?? [])
         {
             if (selectedOnly && !edge.IsSelected && !(included.Contains(edge.SourceSymbolId) && included.Contains(edge.TargetSymbolId))) continue;
@@ -699,7 +699,7 @@ public sealed partial class DiagramCanvasControl : Control
                 && nodeMap.TryGetValue(edge.TargetSymbolId, out CanvasTableNode? tgt))
             {
                 DrawForeignKeyEdge(context, edge, ComputeTableRect(src), ComputeTableRect(tgt), dark && !printing && !monochrome,
-                    preferences, monochrome: monochrome, printing: printing);
+                    preferences, entities, monochrome: monochrome, printing: printing);
             }
         }
 
@@ -806,6 +806,7 @@ public sealed partial class DiagramCanvasControl : Control
             }
 
             // 2. 连线层：PDM 外键连线 + 通用多模型连线 + 批注虚线（NoteLink）
+            var entities = EntityBounds(tableNodes, shapeNodes, annotations);
             foreach (CanvasForeignKeyEdge edge in fkEdges)
             {
                 if (symbolRects.TryGetValue(edge.SourceSymbolId, out Rect sr)
@@ -814,11 +815,10 @@ public sealed partial class DiagramCanvasControl : Control
                     bool hoverConnected = _hoveredSymbolId is not null
                         && (string.Equals(edge.SourceSymbolId, _hoveredSymbolId, StringComparison.Ordinal)
                             || string.Equals(edge.TargetSymbolId, _hoveredSymbolId, StringComparison.Ordinal));
-                    DrawForeignKeyEdge(context, edge, sr, tr, dark, prefs, PreviewPoints(edge), palette, hoverConnected);
+                    DrawForeignKeyEdge(context, edge, sr, tr, dark, prefs, entities, PreviewPoints(edge), palette, hoverConnected);
                 }
             }
 
-            var entities = EntityBounds(shapeNodes);
             foreach (CanvasGenericEdge edge in genericEdges)
             {
                 if (symbolRects.TryGetValue(edge.SourceSymbolId, out Rect sr)
@@ -830,8 +830,8 @@ public sealed partial class DiagramCanvasControl : Control
 
             foreach (CanvasNoteLinkItem link in noteLinks)
             {
-                if (TryGetNoteEndpoint(link.SourceId, out Rect sr)
-                    && TryGetNoteEndpoint(link.TargetId, out Rect tr))
+                if (TryGetNoteEndpoint(link.SourceId, out Rect sr, entities)
+                    && TryGetNoteEndpoint(link.TargetId, out Rect tr, entities))
                 {
                     DrawNoteLink(context, link, sr, tr, dark);
                 }
@@ -868,7 +868,7 @@ public sealed partial class DiagramCanvasControl : Control
 
             // 4. 交互覆盖层：对齐吸附参考线、选中外键转折点控点、选中八点缩放控点、框选矩形、橡皮筋连线预览
             DrawAlignmentGuides(context);
-            DrawSelectedEdgeBendHandles(context, symbolRects);
+            DrawSelectedEdgeBendHandles(context, symbolRects, entities);
             DrawResizeHandlesOverlay(context, symbolRects);
             DrawMarqueeOrZoomBoxOverlay(context);
             DrawRubberBandConnectOverlay(context, symbolRects);
@@ -1051,7 +1051,8 @@ public sealed partial class DiagramCanvasControl : Control
             return;
         }
         // 0. 优先检测已选中外键连线的转折点控点（拖拽调整路径，双击控点删除转折点）
-        if (TryHitSelectedEdgeBendHandle(worldPos, out CanvasForeignKeyEdge? hitBendEdge, out int hitBendIdx, out bool isAddMidpoint))
+        if (TryHitSelectedEdgeBendHandle(worldPos, out CanvasForeignKeyEdge? hitBendEdge, out int hitBendIdx,
+            out bool isAddMidpoint, out var visibleBends))
         {
             if (!isAddMidpoint && e.ClickCount >= 2 && hitBendEdge is not null && hitBendIdx >= 0 && hitBendIdx < hitBendEdge.BendPoints.Count)
             {
@@ -1064,16 +1065,9 @@ public sealed partial class DiagramCanvasControl : Control
 
             if (hitBendEdge is not null)
             {
-                _draggingBendPoints = hitBendEdge.BendPoints.Select(p => p.Clone()).ToList();
+                _draggingBendPoints = visibleBends ?? hitBendEdge.BendPoints.Select(p => p.Clone()).ToList();
                 if (isAddMidpoint)
                 {
-                    // 自动布线原先没有存储的折点。沿当前显示路径建立独立草稿后才插入选中段的新点。
-                    if (_draggingBendPoints.Count == 0 && TryGetSymbolRect(hitBendEdge.SourceSymbolId, out var source)
-                        && TryGetSymbolRect(hitBendEdge.TargetSymbolId, out var target))
-                    {
-                        var route = GetEdgePath(hitBendEdge, source, target, hitBendEdge.BendPoints);
-                        _draggingBendPoints.AddRange(route.Skip(1).Take(route.Count - 2).Select(p => new DiagramPoint(p.X, p.Y)));
-                    }
                     _draggingBendPoints.Insert(hitBendIdx, new DiagramPoint(Math.Round(worldPos.X, 1), Math.Round(worldPos.Y, 1)));
                 }
 
@@ -2474,9 +2468,13 @@ public sealed partial class DiagramCanvasControl : Control
     /// <param name="sourceRect">子表矩形。</param>
     /// <param name="targetRect">父表矩形。</param>
     /// <param name="dark">是否暗色模式。</param>
+    /// <param name="preferences">图纸走线与基数记法设置。</param>
+    /// <param name="entities">与当前帧的命中和手柄一致的遮挡区域。</param>
     /// <param name="preview">可选转折点拖拽预览。</param>
     /// <param name="palette">可选主题语义色板。</param>
     /// <param name="isHoverConnected">连线端点是否处于指针悬停高亮状态。</param>
+    /// <param name="monochrome">是否按黑白打印样式绘制。</param>
+    /// <param name="printing">打印时不绘制交互高亮。</param>
     private static void DrawForeignKeyEdge(
         DrawingContext context,
         CanvasForeignKeyEdge edge,
@@ -2484,6 +2482,7 @@ public sealed partial class DiagramCanvasControl : Control
         Rect targetRect,
         bool dark,
         DiagramDisplayPreferences? preferences,
+        (double X, double Y, double W, double H)[] entities,
         IReadOnlyList<DiagramPoint>? preview = null,
         WorkbenchThemePalette? palette = null,
         bool isHoverConnected = false,
@@ -2491,7 +2490,7 @@ public sealed partial class DiagramCanvasControl : Control
         bool printing = false)
     {
         WorkbenchThemePalette p = palette ?? (dark ? WorkbenchThemeCatalog.ObsidianDark : WorkbenchThemeCatalog.ClassicCad);
-        List<Point> points = GetEdgePath(edge, sourceRect, targetRect, preview ?? edge.BendPoints, preferences);
+        List<Point> points = GetEdgePath(edge, sourceRect, targetRect, preview ?? edge.BendPoints, preferences, entities);
         if (points.Count < 2)
         {
             return;
@@ -2757,11 +2756,12 @@ public sealed partial class DiagramCanvasControl : Control
             rects[s.SymbolId] = ComputeShapeRect(s);
         }
 
+        var entities = EntityBounds(Nodes, ShapeNodes, Annotations);
         foreach (CanvasForeignKeyEdge fk in Edges ?? [])
         {
             if (rects.TryGetValue(fk.SourceSymbolId, out Rect sr) && rects.TryGetValue(fk.TargetSymbolId, out Rect tr))
             {
-                List<Point> pts = GetEdgePath(fk, sr, tr, PreviewPoints(fk), DisplayPreferences);
+                List<Point> pts = GetEdgePath(fk, sr, tr, PreviewPoints(fk), DisplayPreferences, entities);
                 if (fk.ErEndpoints.HasValue && DisplayPreferences?.RelationshipNotation != RelationshipNotation.Arrow &&
                     HitRelationLabel(pts, fk.Label, worldPos)) return fk.SymbolId;
                 for (int i = 0; i < pts.Count - 1; i++)
@@ -2774,7 +2774,6 @@ public sealed partial class DiagramCanvasControl : Control
             }
         }
 
-        var entities = EntityBounds(ShapeNodes);
         foreach (CanvasGenericEdge ge in GenericEdges ?? [])
         {
             if (rects.TryGetValue(ge.SourceSymbolId, out Rect sr) && rects.TryGetValue(ge.TargetSymbolId, out Rect tr))
@@ -3105,17 +3104,21 @@ public sealed partial class DiagramCanvasControl : Control
     private string? HitConnectionEndpoint(Point point) => HitTestTopmostSymbolOrAnnotation(point) ??
         (ActiveTool == CanvasToolMode.ConnectNoteLink ? HitTestAnyEdge(point) : null);
 
-    // 批注链接绑定具体连线图符，连线路径改变后跟随最长线段的中点。
-    private bool TryGetNoteEndpoint(string id, out Rect rect)
+    /// <summary>批注可绑定图元或具体连线图符，连线改道后跟随最长可见段的中点。</summary>
+    /// <param name="id">批注链接指向的图符标识。</param>
+    /// <param name="rect">图元外框或位于连线中点的零尺寸矩形。</param>
+    /// <param name="entities">渲染时复用的遮挡矩形。单独命中连线时按当前布局收集。</param>
+    /// <returns>图符及其连接端点均存在时为真。</returns>
+    private bool TryGetNoteEndpoint(string id, out Rect rect, (double X, double Y, double W, double H)[]? entities = null)
     {
         if (TryGetSymbolRect(id, out rect)) return true;
         List<Point> path;
         if (Edges?.FirstOrDefault(e => e.SymbolId == id) is { } fk &&
             TryGetSymbolRect(fk.SourceSymbolId, out var source) && TryGetSymbolRect(fk.TargetSymbolId, out var target))
-            path = GetEdgePath(fk, source, target, PreviewPoints(fk), DisplayPreferences);
+            path = GetEdgePath(fk, source, target, PreviewPoints(fk), DisplayPreferences, entities ?? EntityBounds(Nodes, ShapeNodes, Annotations));
         else if (GenericEdges?.FirstOrDefault(e => e.SymbolId == id) is { } edge &&
             TryGetSymbolRect(edge.SourceSymbolId, out var from) && TryGetSymbolRect(edge.TargetSymbolId, out var to))
-            path = GetGenericEdgePath(edge, from, to, DisplayPreferences, EntityBounds(ShapeNodes));
+            path = GetGenericEdgePath(edge, from, to, DisplayPreferences, entities ?? EntityBounds(Nodes, ShapeNodes, Annotations));
         else return false;
         if (path.Count < 2) return false;
         int end = Enumerable.Range(1, path.Count - 1).MaxBy(i =>
@@ -3932,17 +3935,21 @@ public sealed partial class DiagramCanvasControl : Control
     }
 
     /// <summary>在选中外键连线上绘制已有转折点圆形控点与中点绿色新增控点（拖拽即可调折线）。</summary>
-    private void DrawSelectedEdgeBendHandles(DrawingContext context, Dictionary<string, Rect> symbolRects)
+    /// <param name="context">绘制交互手柄的画布上下文。</param>
+    /// <param name="symbolRects">当前图符标识到可见矩形的映射。</param>
+    /// <param name="entities">与当前帧的连线绘制共用的遮挡范围。</param>
+    private void DrawSelectedEdgeBendHandles(DrawingContext context, Dictionary<string, Rect> symbolRects,
+        (double X, double Y, double W, double H)[] entities)
     {
         if (ActiveTool != CanvasToolMode.Pointer) return;
-        foreach (var (_, path) in SelectedConceptualPaths()) DrawEndpointHandles(context, path);
+        foreach (var (_, path) in SelectedConceptualPaths(entities)) DrawEndpointHandles(context, path);
         foreach (CanvasForeignKeyEdge fk in Edges ?? [])
         {
             if (!fk.IsSelected) continue;
             if (!symbolRects.TryGetValue(fk.SourceSymbolId, out Rect sr) || !symbolRects.TryGetValue(fk.TargetSymbolId, out Rect tr)) continue;
 
             var bends = PreviewPoints(fk);
-            List<Point> pts = GetEdgePath(fk, sr, tr, bends, DisplayPreferences);
+            List<Point> pts = GetEdgePath(fk, sr, tr, bends, DisplayPreferences, entities);
             if (pts.Count < 2) continue;
             DrawEndpointHandles(context, pts);
             if (DisplayPreferences?.LineRoutingStyle == "Direct") continue;
@@ -3951,7 +3958,8 @@ public sealed partial class DiagramCanvasControl : Control
             IPen whiteRing = new Pen(Brushes.White, 1.8);
             foreach (DiagramPoint bp in bends)
             {
-                context.DrawEllipse(bendFill, whiteRing, new Point(bp.X, bp.Y), 5.5, 5.5);
+                var point = new Point(bp.X, bp.Y);
+                if (pts.Contains(point)) context.DrawEllipse(bendFill, whiteRing, point, 5.5, 5.5);
             }
 
             IBrush addFill = new SolidColorBrush(Color.Parse("#52C41A"));
@@ -3964,20 +3972,39 @@ public sealed partial class DiagramCanvasControl : Control
     }
 
     /// <summary>命中测试当前选中外键连线的转折点或中点新增控点。</summary>
-    private bool TryHitSelectedEdgeBendHandle(Point worldPos, out CanvasForeignKeyEdge? hitEdge, out int bendIndex, out bool isAddMidpoint)
+    /// <param name="worldPos">鼠标在图纸逻辑坐标系中的位置。</param>
+    /// <param name="hitEdge">命中的外键图符，未命中时为空。</param>
+    /// <param name="bendIndex">原始折点或独立草稿中用于拖动、插入的下标。</param>
+    /// <param name="isAddMidpoint">命中绿色新增控点时为真。</param>
+    /// <param name="visibleBends">自动路径或遮挡改道时按可见路径新建的编辑草稿，其他情况为空。</param>
+    /// <returns>命中可见控点时为真。被避让的原始折点保留在模型中，但不接受点击。</returns>
+    private bool TryHitSelectedEdgeBendHandle(Point worldPos, out CanvasForeignKeyEdge? hitEdge, out int bendIndex,
+        out bool isAddMidpoint, out List<DiagramPoint>? visibleBends)
     {
         hitEdge = null;
         bendIndex = -1;
         isAddMidpoint = false;
+        visibleBends = null;
         if (DisplayPreferences?.LineRoutingStyle == "Direct") return false;
 
+        (double X, double Y, double W, double H)[]? entities = null;
         foreach (CanvasForeignKeyEdge fk in Edges ?? [])
         {
             if (!fk.IsSelected) continue;
             if (!TryGetSymbolRect(fk.SourceSymbolId, out Rect sr) || !TryGetSymbolRect(fk.TargetSymbolId, out Rect tr)) continue;
 
+            entities ??= EntityBounds(Nodes, ShapeNodes, Annotations);
+            List<int> insertIndices = [];
+            var pts = GetErPath(sr, tr, fk.SourceSymbolId == fk.TargetSymbolId, fk.BendPoints,
+                fk.SourceAnchor, fk.TargetAnchor, DisplayPreferences, fk.ParallelLane, insertIndices, entities);
+            bool useVisiblePath = fk.BendPoints.Count == 0;
             for (int i = 0; i < fk.BendPoints.Count; i++)
             {
+                if (!pts.Contains(new Point(fk.BendPoints[i].X, fk.BendPoints[i].Y)))
+                {
+                    useVisiblePath = true;
+                    continue;
+                }
                 if (double.Hypot(worldPos.X - fk.BendPoints[i].X, worldPos.Y - fk.BendPoints[i].Y) <= 8.0)
                 {
                     hitEdge = fk;
@@ -3986,18 +4013,16 @@ public sealed partial class DiagramCanvasControl : Control
                 }
             }
 
-            // 自动补出的直角只存在于可见路径，不能把它的段号直接用作原折点列表下标。
-            List<int> insertIndices = [];
-            var pts = GetErPath(sr, tr, fk.SourceSymbolId == fk.TargetSymbolId, fk.BendPoints,
-                fk.SourceAnchor, fk.TargetAnchor, DisplayPreferences, fk.ParallelLane, insertIndices);
             for (int i = 0; i < pts.Count - 1; i++)
             {
                 Point mid = new((pts[i].X + pts[i + 1].X) / 2.0, (pts[i].Y + pts[i + 1].Y) / 2.0);
                 if (double.Hypot(worldPos.X - mid.X, worldPos.Y - mid.Y) <= 7.5)
                 {
                     hitEdge = fk;
-                    bendIndex = fk.BendPoints.Count == 0 ? i :
-                        insertIndices.Count == 0 ? Math.Min(i, fk.BendPoints.Count) : insertIndices[i];
+                    // 自动路径或旧折点被遮住时，按可见折线建立独立草稿，取消拖动不会改写模型。
+                    if (useVisiblePath)
+                        visibleBends = pts.Skip(1).Take(pts.Count - 2).Select(p => new DiagramPoint(p.X, p.Y)).ToList();
+                    bendIndex = useVisiblePath ? i : insertIndices[i];
                     isAddMidpoint = true;
                     return true;
                 }
@@ -4013,9 +4038,10 @@ public sealed partial class DiagramCanvasControl : Control
     /// <param name="target">当前终点表矩形。</param>
     /// <param name="bends">外键当前已提交或拖动中的中间点。</param>
     /// <param name="preferences">图纸走线设置，默认采用正交模式。</param>
+    /// <param name="entities">当前可见的表、实体与批注矩形，单位为图纸逻辑像素。</param>
     /// <returns>从起点表到终点表的完整可见路径。</returns>
     private static List<Point> GetEdgePath(CanvasForeignKeyEdge edge, Rect source, Rect target, IReadOnlyList<DiagramPoint> bends,
-        DiagramDisplayPreferences? preferences = null)
+        DiagramDisplayPreferences? preferences, (double X, double Y, double W, double H)[] entities)
     {
         bool self = edge.SourceSymbolId == edge.TargetSymbolId;
         var start = edge.SourceAnchor;
@@ -4023,11 +4049,11 @@ public sealed partial class DiagramCanvasControl : Control
         if (edge.BendPoints.Count == 0 && bends.Count > 0)
         {
             // 首次拖动中点的草稿尚未提交，先用原自动线的可见端点，取消拖动不影响原生锚点。
-            var route = GetErPath(source, target, self, [], start, end, preferences, edge.ParallelLane);
+            var route = GetErPath(source, target, self, [], start, end, preferences, edge.ParallelLane, entities: entities);
             start = new DiagramPoint(route[0].X, route[0].Y);
             end = new DiagramPoint(route[^1].X, route[^1].Y);
         }
-        return GetErPath(source, target, self, bends, start, end, preferences, edge.ParallelLane);
+        return GetErPath(source, target, self, bends, start, end, preferences, edge.ParallelLane, entities: entities);
     }
 
     /// <summary>概念和逻辑关系按实时边界自动规整，其他模型保留各自的原生连接方式。</summary>

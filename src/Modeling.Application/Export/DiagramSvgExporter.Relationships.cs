@@ -37,12 +37,12 @@ public sealed partial class DiagramSvgExporter
     /// <param name="startAnchor">映射到可见边界的起点锚点，可为空。</param>
     /// <param name="endAnchor">映射到可见边界的终点锚点，可为空。</param>
     /// <param name="lane">同一对图符之间的布线序号和总数。</param>
-    /// <param name="entities">同图概念或逻辑实体的矩形，供走线避让使用。</param>
+    /// <param name="entities">图中实体、物理表和前景批注的矩形，供走线避让使用。</param>
     private static void AddErLine(StringBuilder svg, DiagramDisplayPreferences preferences,
         (CardinalityKind Source, CardinalityKind Target) ends, string label, bool self,
         (double X, double Y, double W, double H) source, (double X, double Y, double W, double H) target,
         IReadOnlyList<DiagramPoint> bends, DiagramPoint? startAnchor, DiagramPoint? endAnchor, (int Index, int Count) lane,
-        (double X, double Y, double W, double H)[]? entities = null)
+        (double X, double Y, double W, double H)[] entities)
     {
         var path = ErRelationshipPath.Visible(source, target, self, preferences.LineRoutingStyle == "Direct",
             bends, startAnchor, endAnchor, lane, entities: entities);

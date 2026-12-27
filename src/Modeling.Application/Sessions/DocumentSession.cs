@@ -3841,9 +3841,15 @@ public sealed partial class DocumentSession
         var b = TableSymbol.DisplaySize(target.Width, target.Height, targetColumns);
         var from = (source.X, source.Y, a.Width, a.Height);
         var to = (target.X, target.Y, b.Width, b.Height);
+        // 以和画布相同的可见高度避开第三张表，保证首次新增折点固定的是绕行后的端点。
+        var entities = ErObstacles.FromDiagram(diagram, table =>
+        {
+            var size = TableSymbol.DisplaySize(table.Width, table.Height, doc.FindTable(table.TableId)?.Columns.Count ?? 0);
+            return (table.X, table.Y, size.Width, size.Height);
+        });
         var route = ErRelationshipPath.Visible(from, to, source.Id == target.Id, false, [],
             source.DisplayAnchor(edge.SourceAnchor, sourceColumns), target.DisplayAnchor(edge.TargetAnchor, targetColumns),
-            ErRelationshipPath.ParallelLanes(diagram).GetValueOrDefault(edge.Id));
+            ErRelationshipPath.ParallelLanes(diagram).GetValueOrDefault(edge.Id), entities: entities);
 
         // 显示时表可能被撑大。写回原生尺寸下的相对位置，防止下次投影时重复放大。
         edge.SourceAnchor = ManualRelationshipPath.Reframe(route[0], from, (source.X, source.Y, source.Width, source.Height));

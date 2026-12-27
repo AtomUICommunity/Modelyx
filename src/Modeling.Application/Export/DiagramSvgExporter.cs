@@ -81,8 +81,27 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
         sb.AppendLine("  <defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"#475569\"/></marker></defs>");
         sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <rect x=\"{0}\" y=\"{1}\" width=\"{2}\" height=\"{3}\" fill=\"#F8FAFC\" />", vx, vy, width, height));
 
+        /// <summary>按照画布绘制顺序输出批注，包和分区底色必须位于关系线与实体后方。</summary>
+        /// <param name="background">为真时绘制背景分组，为假时绘制其余前景图形。</param>
+        void DrawAnnotations(bool background)
+        {
+            foreach (DiagramAnnotation a in diagram.Annotations)
+            {
+                bool isGroup = a.Kind is DiagramAnnotationKind.PackageBox or DiagramAnnotationKind.ArchitectureArea;
+                if (isGroup != background || !rects.TryGetValue(a.Id, out var r)) continue;
+                string fill = string.IsNullOrWhiteSpace(a.FillColor) ? "#FFFBE6" : a.FillColor;
+                if (!isGroup && !ErObstacles.IsFilledForeground(a.Kind, a.FillColor)) fill = "none";
+                string stroke = string.IsNullOrWhiteSpace(a.StrokeColor) ? "#FAAD14" : a.StrokeColor;
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <rect x=\"{0:0.#}\" y=\"{1:0.#}\" width=\"{2:0.#}\" height=\"{3:0.#}\" rx=\"4\" fill=\"{4}\" stroke=\"{5}\" stroke-width=\"1.4\" />", r.X, r.Y, r.W, r.H, Escape(fill), Escape(stroke)));
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <text x=\"{0:0.#}\" y=\"{1:0.#}\" font-family=\"Segoe UI, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#1F2937\">{2}</text>", r.X + 8, r.Y + 20, Escape(a.Title)));
+            }
+        }
+
+        DrawAnnotations(background: true);
+
         // 1. 绘制外键与通用连线
         var parallelLanes = ErRelationshipPath.ParallelLanes(diagram);
+        var entities = ErObstacles.FromDiagram(diagram, table => rects[table.Id]);
         foreach (ForeignKeySymbol fkSym in diagram.ForeignKeySymbols)
         {
             if (rects.TryGetValue(fkSym.SourceTableSymbolId, out var sr) && rects.TryGetValue(fkSym.TargetTableSymbolId, out var tr))
@@ -93,7 +112,7 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
                     AddErLine(sb, diagram.DisplayPreferences, ends, fkSym.ShowLabel ? fk?.ConstraintName ?? "" : "",
                         fkSym.SourceTableSymbolId == fkSym.TargetTableSymbolId, sr, tr, fkSym.BendPoints,
                         DisplayAnchor(fkSym.SourceTableSymbolId, fkSym.SourceAnchor), DisplayAnchor(fkSym.TargetTableSymbolId, fkSym.TargetAnchor),
-                        parallelLanes.GetValueOrDefault(fkSym.Id));
+                        parallelLanes.GetValueOrDefault(fkSym.Id), entities);
                     continue;
                 }
                 string pts = BuildPolylinePoints(sr, tr, fkSym.BendPoints);
@@ -107,9 +126,6 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
             }
         }
 
-        var entities = diagram.NodeSymbols
-            .Where(s => s.Kind is DiagramSymbolKind.ConceptualEntity or DiagramSymbolKind.LogicalEntity)
-            .Select(s => rects[s.Id]).ToArray();
         foreach (DiagramEdgeSymbol edge in diagram.EdgeSymbols)
         {
             if (rects.TryGetValue(edge.SourceNodeSymbolId, out var sr) && rects.TryGetValue(edge.TargetNodeSymbolId, out var tr))
@@ -175,14 +191,7 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
             sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <text x=\"{0:0.#}\" y=\"{1:0.#}\" font-family=\"Segoe UI, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#0F172A\" text-anchor=\"middle\">{2}</text>", r.X + r.W / 2, r.Y + r.H / 2 + 4, Escape(label)));
         }
 
-        foreach (DiagramAnnotation a in diagram.Annotations)
-        {
-            if (!rects.TryGetValue(a.Id, out var r)) continue;
-            string fill = string.IsNullOrWhiteSpace(a.FillColor) ? "#FFFBE6" : a.FillColor;
-            string stroke = string.IsNullOrWhiteSpace(a.StrokeColor) ? "#FAAD14" : a.StrokeColor;
-            sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <rect x=\"{0:0.#}\" y=\"{1:0.#}\" width=\"{2:0.#}\" height=\"{3:0.#}\" rx=\"4\" fill=\"{4}\" stroke=\"{5}\" stroke-width=\"1.4\" />", r.X, r.Y, r.W, r.H, Escape(fill), Escape(stroke)));
-            sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <text x=\"{0:0.#}\" y=\"{1:0.#}\" font-family=\"Segoe UI, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#1F2937\">{2}</text>", r.X + 8, r.Y + 20, Escape(a.Title)));
-        }
+        DrawAnnotations(background: false);
 
         sb.AppendLine("</svg>");
         return sb.ToString();

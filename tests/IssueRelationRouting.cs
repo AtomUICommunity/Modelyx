@@ -127,7 +127,112 @@ var outside = ErRelationshipPath.Visible((0, 0, 200, 120), (600, 0, 200, 120), f
 Check(outside[0].Y == 120 && outside[^1].Y == 120 && outside.All(p => p.Y is 120 or 240) &&
     outside.Zip(outside.Skip(1)).All(pair => pair.First.X <= pair.Second.X),
     "向下拖动中点后应从表底部绕行，避免沿同一竖线折返");
+
+// 过敏信息到人员的原生线在人员影像下方拐弯，文件还可能保留共线点。仅移动第三张表也应立即重算。
+patient.X = 132; patient.Y = 498; patient.Width = 656; patient.Height = 242;
+order.X = 1258; order.Y = -100; order.Width = 500; order.Height = 446;
+edge.SourceAnchor = new(460, 498);
+edge.TargetAnchor = new(1258, 260);
+edge.BendPoints = [new(460, 260), new(820, 260)];
+diagram.NodeSymbols.Add(new() { Id = "image", X = 348, Y = 60, Width = 480, Height = 137 });
+var original = Paths().Single();
+moving = new DocumentSession(document);
+moving.MoveTableSymbol(diagram.Id, "image", 348, 249);
+var exposed = Paths(moving.Document).Single();
+Check(Clear(exposed, (348, 249, 480, 137)) && exposed[0].Y == 498 && exposed[^1].Y == 346,
+    "人员影像遮住原生折点时应改走两表之间的空隙");
+Check(moving.Document.Diagrams.Single().EdgeSymbols.Single().BendPoints.Select(p => (p.X, p.Y))
+    .SequenceEqual([(460d, 260d), (820d, 260d)]), "临时绕行不能覆盖保存的原生折点");
+Check(moving.Undo() && Paths(moving.Document).Single().SequenceEqual(original), "撤销遮挡后恢复原生折点");
+
+// 水平、垂直排列时，必须能够沿同侧边绕到整排表的外部。反向和平行线也不能合并为一条。
+var a = (0d, 0d, 240d, 120d);
+var b = (800d, 0d, 240d, 120d);
+var block = (340d, -60d, 300d, 240d);
+var row = ErRelationshipPath.Visible(a, b, false, false, [], null, null, entities: [a, block, b]);
+Check(row.Count == 4 && Clear(Points(row), a, block, b), "水平三表应从上方或下方绕行");
+var reverse = ErRelationshipPath.Visible(b, a, false, false, [], null, null, (1, 2), entities: [a, block, b]);
+Check(Clear(Points(reverse), a, block, b) && !Points(reverse).Reverse().SequenceEqual(Points(row)),
+    "反向平行线绕行后仍应错开");
+var below = (0d, 620d, 240d, 120d);
+var horizontalBlock = (-80d, 230d, 420d, 240d);
+var column = ErRelationshipPath.Visible(a, below, false, false, [], null, null, entities: [a, below, horizontalBlock]);
+Check(column.Count == 4 && Clear(Points(column), a, below, horizontalBlock), "垂直三表应从左侧或右侧绕行");
+var upper = (300d, -500d, 160d, 580d);
+var lower = (560d, 40d, 150d, 620d);
+var maze = ErRelationshipPath.Visible(a, b, false, false, [], null, null, entities: [a, upper, lower, b]);
+Check(Clear(Points(maze), a, upper, lower, b) && maze.All(p => p.Y > -500 && p.Y < 660),
+    "交错的障碍之间应穿过可用通道，避免大幅绕远或折返穿过端点表");
+indices.Clear();
+var hidden = ErRelationshipPath.Visible(a, b, false, false, [new(480, 60), new(480, 60)], null, null,
+    insertIndices: indices, entities: [a, block, b]);
+Check(Clear(Points(hidden), a, block, b) && indices.Count == hidden.Count - 1 && indices.All(i => i is >= 0 and <= 2),
+    "被遮住的重复折点不能造成编辑下标与可见线段数不符");
+var returning = ErRelationshipPath.Visible(a, b, false, false,
+    [new(300, 60), new(300, 90), new(-40, 90), new(-40, -50), new(620, -50), new(620, 60)],
+    null, null, entities: [a, b]);
+Check(Clear(Points(returning), a, b), "端点表移到原生折线中间时也不能被穿过");
+var straight = ErRelationshipPath.Visible(a, b, false, true, [], null, null, entities: [a, block, b]);
+Check(straight.Count == 2, "显式直线模式仍然直连");
+var beside = (248d, 0d, 200d, 120d);
+var self = ErRelationshipPath.Visible(a, a, true, false, [], null, null, entities: [a, beside]);
+Check(self.Count == 4 && Clear(Points(self), a, beside), "只有两张表时自引用也要避让邻表");
+
+// 从真实物理模型导出并首次添加折点，验证物理表显示高度、前景便签和端点固定都使用相同的路径。
+var pdm = new Diagram
+{
+    Kind = DiagramKind.PhysicalEr,
+    TableSymbols = [new() { Id = "sa", TableId = "ta", Height = 120 },
+        new() { Id = "sb", TableId = "tb", X = 800, Height = 120 },
+        new() { Id = "sc", TableId = "tc", X = 340, Y = -60, Width = 300, Height = 60 }],
+    ForeignKeySymbols = [new() { Id = "ab", ForeignKeyId = "fk", SourceTableSymbolId = "sa", TargetTableSymbolId = "sb" }]
+};
+var pdmDocument = new ModelDocument
+{
+    Diagrams = [pdm],
+    Tables = [new() { Id = "ta" }, new() { Id = "tb" }, new() { Id = "tc", Columns = [new(), new(), new(), new(), new(), new()] }],
+    ForeignKeys = [new() { Id = "fk", ChildTableId = "ta", ParentTableId = "tb" }]
+};
+var fkPath = Paths(pdmDocument).Single();
+Check(Clear(fkPath, a, b, (340, -60, 300, 196)), "物理表因列数撑高时外键应避开实际显示区域");
+var editing = new DocumentSession(pdmDocument);
+editing.UpdateForeignKeyBendPoints(pdm.Id, "ab", fkPath[1..^1].Select(p => new DiagramPoint(p.X, p.Y)).ToList());
+var pinned = editing.Document.Diagrams.Single().ForeignKeySymbols.Single();
+Check((pinned.SourceAnchor!.X, pinned.SourceAnchor.Y) == fkPath[0] &&
+    (pinned.TargetAnchor!.X, pinned.TargetAnchor.Y) == fkPath[^1], "首次插入折点时固定绕行后的实际端点");
+pdm.TableSymbols.RemoveAt(2);
+pdm.Annotations.Add(new() { X = 340, Y = -60, Width = 300, Height = 240, Kind = DiagramAnnotationKind.Note });
+Check(Clear(Paths(pdmDocument).Single(), block), "前景便签也应避让");
+pdm.Annotations[0].Kind = DiagramAnnotationKind.ArchitectureArea;
+Check(Paths(pdmDocument).Single().Length == 2, "背景分区不应触发绕行");
+var svgWithArea = new DiagramSvgExporter().ExportDiagramToSvg(pdmDocument, pdm.Id);
+int background = svgWithArea.IndexOf("<rect x=\"340\"", StringComparison.Ordinal);
+Check(background >= 0 && background < svgWithArea.IndexOf("<polyline ", StringComparison.Ordinal),
+    "导出的分区底色应在连线之前绘制");
+pdm.Annotations[0].Kind = DiagramAnnotationKind.Rectangle;
+pdm.Annotations[0].FillColor = "Transparent";
+Check(Paths(pdmDocument).Single().Length == 2, "透明边框不应触发绕行");
+pdm.Annotations[0].FillColor = "#FFFBE6";
+Check(Clear(Paths(pdmDocument).Single(), block), "前景实心矩形应参与避让");
 Console.WriteLine("ER relationship routing passed");
+
+/// <summary>将领域路径转换为与 SVG 读回点相同的坐标表达。</summary>
+/// <param name="path">领域路由生成的有序顶点。</param>
+/// <returns>可直接比较横纵坐标的点序列。</returns>
+static (double X, double Y)[] Points(List<DiagramPoint> path) => path.Select(p => (p.X, p.Y)).ToArray();
+
+/// <summary>独立按水平和垂直线段核查开区间，允许起终点与两端图符边界相接。</summary>
+/// <param name="path">待检查的画布或导出路径。</param>
+/// <param name="boxes">不允许进入内部的矩形。</param>
+/// <returns>无斜线、零长段及穿框线段时为真。</returns>
+static bool Clear((double X, double Y)[] path, params (double X, double Y, double W, double H)[] boxes) =>
+    Orthogonal(path) && path.Zip(path.Skip(1)).All(segment => boxes.All(rect =>
+    {
+        var (p, q) = segment;
+        return p.X == q.X
+            ? p.X <= rect.X || p.X >= rect.X + rect.W || Math.Max(p.Y, q.Y) <= rect.Y || Math.Min(p.Y, q.Y) >= rect.Y + rect.H
+            : p.Y <= rect.Y || p.Y >= rect.Y + rect.H || Math.Max(p.X, q.X) <= rect.X || Math.Min(p.X, q.X) >= rect.X + rect.W;
+    }));
 
 /// <summary>检查每一段只改变一个坐标，同时拒绝重合的连续顶点。</summary>
 /// <param name="points">由路径投影或 SVG 读回的有序图纸坐标。</param>
@@ -141,7 +246,8 @@ static bool Orthogonal((double X, double Y)[] points) =>
 /// <returns>按图符顺序排列的 SVG 折线，每条从源端到目标端。</returns>
 (double X, double Y)[][] Paths(ModelDocument? snapshot = null)
 {
-    var svg = XDocument.Parse(new DiagramSvgExporter().ExportDiagramToSvg(snapshot ?? document, diagram.Id));
+    var model = snapshot ?? document;
+    var svg = XDocument.Parse(new DiagramSvgExporter().ExportDiagramToSvg(model, model.Diagrams.Single().Id));
     return svg.Descendants(XName.Get("polyline", "http://www.w3.org/2000/svg"))
         .Select(line => line.Attribute("points")!.Value.Split(' ').Select(point =>
         {

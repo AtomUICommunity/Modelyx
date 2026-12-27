@@ -7,13 +7,18 @@ namespace Modeling.Workbench.Canvas;
 
 public sealed partial class DiagramCanvasControl
 {
-    /// <summary>按当前帧的实际尺寸收集概念和逻辑实体，供整张图的连线复用，拖动中的位置也立即生效。</summary>
+    /// <summary>按当前帧的实际位置和尺寸收集遮挡区域，整张图的关系线和手柄复用同一份快照。</summary>
+    /// <param name="tables">按列数撑开高度的物理表。</param>
     /// <param name="shapes">画布或打印快照中的通用图元。</param>
-    /// <returns>同一坐标系下的实体矩形，不足三个图元时无需避让。</returns>
-    private static (double X, double Y, double W, double H)[]? EntityBounds(IReadOnlyList<CanvasShapeNode>? shapes) =>
-        shapes is not { Count: >= 3 } ? null : shapes
-            .Where(s => s.Kind is DiagramSymbolKind.ConceptualEntity or DiagramSymbolKind.LogicalEntity)
-            .Select(ComputeShapeRect).Select(r => (r.X, r.Y, r.Width, r.Height)).ToArray();
+    /// <param name="annotations">画布前景批注，打印快照不绘制批注时留空。</param>
+    /// <param name="selectedOnly">仅打印选择区域时，不为未输出的节点绕路。</param>
+    /// <returns>图纸逻辑坐标下的卡片和批注矩形，包含拖动或调整尺寸中的临时位置。</returns>
+    private static (double X, double Y, double W, double H)[] EntityBounds(IReadOnlyList<CanvasTableNode>? tables,
+        IReadOnlyList<CanvasShapeNode>? shapes, IReadOnlyList<CanvasAnnotationItem>? annotations = null, bool selectedOnly = false) =>
+        (tables ?? []).Where(t => !selectedOnly || t.IsSelected).Select(ComputeTableRect)
+            .Concat((shapes ?? []).Where(s => (!selectedOnly || s.IsSelected) && ErObstacles.IsCard(s.Kind)).Select(ComputeShapeRect))
+            .Concat((annotations ?? []).Where(a => ErObstacles.IsFilledForeground(a.Kind, a.FillColor)).Select(ComputeAnnotationRect))
+            .Select(r => (r.X, r.Y, r.Width, r.Height)).ToArray();
 
     /// <summary>将共享的 ER 走线投影到画布，拖动预览、端点手柄和线条命中共用同一组顶点。</summary>
     /// <param name="source">源图符当前显示边界。</param>
