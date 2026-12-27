@@ -7,28 +7,32 @@ namespace Modeling.Workbench.Canvas;
 
 public sealed partial class DiagramCanvasControl
 {
-    /// <summary>直线投影不改写保存的锚点及折点，自引用即使在直线模式也绕开实体。</summary>
-    private static List<Point> GetErPath(Rect source, Rect target, string sourceId, string targetId,
-        IReadOnlyList<DiagramPoint> bends, DiagramPoint? sourceAnchor, DiagramPoint? targetAnchor, DiagramDisplayPreferences? preferences)
-    {
-        if (preferences?.LineRoutingStyle == "Direct" && sourceId != targetId)
-            return [BorderToward(source, target.Center), BorderToward(target, source.Center)];
-        if ((sourceId == targetId && preferences?.LineRoutingStyle == "Direct") ||
-            (bends.Count == 0 && sourceAnchor == null && targetAnchor == null))
-            return ComputeOrthogonalPath(source, target, sourceId, targetId);
+    /// <summary>按当前帧的实际尺寸收集概念和逻辑实体，供整张图的连线复用，拖动中的位置也立即生效。</summary>
+    /// <param name="shapes">画布或打印快照中的通用图元。</param>
+    /// <returns>同一坐标系下的实体矩形，不足三个图元时无需避让。</returns>
+    private static (double X, double Y, double W, double H)[]? EntityBounds(IReadOnlyList<CanvasShapeNode>? shapes) =>
+        shapes is not { Count: >= 3 } ? null : shapes
+            .Where(s => s.Kind is DiagramSymbolKind.ConceptualEntity or DiagramSymbolKind.LogicalEntity)
+            .Select(ComputeShapeRect).Select(r => (r.X, r.Y, r.Width, r.Height)).ToArray();
 
-        return ManualRelationshipPath.Visible((source.X, source.Y, source.Width, source.Height),
-            (target.X, target.Y, target.Width, target.Height), bends, sourceAnchor, targetAnchor)
-            .Select(p => new Point(p.X, p.Y)).ToList();
-    }
-
-    /// <summary>取两实体中心连线与本矩形的交点，支持水平、垂直和倾斜方向。</summary>
-    private static Point BorderToward(Rect rect, Point target)
-    {
-        var delta = target - rect.Center;
-        double lengthFactor = Math.Max(Math.Abs(delta.X) / Math.Max(.5, rect.Width / 2), Math.Abs(delta.Y) / Math.Max(.5, rect.Height / 2));
-        return lengthFactor == 0 ? rect.Center : rect.Center + delta / lengthFactor;
-    }
+    /// <summary>将共享的 ER 走线投影到画布，拖动预览、端点手柄和线条命中共用同一组顶点。</summary>
+    /// <param name="source">源图符当前显示边界。</param>
+    /// <param name="target">目标图符当前显示边界。</param>
+    /// <param name="self">是否连接同一图符。</param>
+    /// <param name="bends">已提交或拖动预览中的折点。</param>
+    /// <param name="sourceAnchor">原生起点锚点，可为空。</param>
+    /// <param name="targetAnchor">原生终点锚点，可为空。</param>
+    /// <param name="preferences">当前图纸的走线设置，缺省使用正交模式。</param>
+    /// <param name="lane">同一对图符的平行线位置。</param>
+    /// <param name="insertIndices">命中绿色控点时接收可见段到手工折点下标的映射。</param>
+    /// <param name="entities">同一张图中需要避让的实体范围。</param>
+    /// <returns>按关系方向排列的画布逻辑坐标。</returns>
+    private static List<Point> GetErPath(Rect source, Rect target, bool self, IReadOnlyList<DiagramPoint> bends,
+        DiagramPoint? sourceAnchor, DiagramPoint? targetAnchor, DiagramDisplayPreferences? preferences, (int Index, int Count) lane,
+        List<int>? insertIndices = null, (double X, double Y, double W, double H)[]? entities = null) =>
+        ErRelationshipPath.Visible((source.X, source.Y, source.Width, source.Height),
+            (target.X, target.Y, target.Width, target.Height), self, preferences?.LineRoutingStyle == "Direct",
+            bends, sourceAnchor, targetAnchor, lane, insertIndices, entities).ConvertAll(p => new Point(p.X, p.Y));
 
     /// <summary>信息工程记法使用细线和无底色的关系名。起终点分别使用自己的基数和局部路径方向。</summary>
     private static void DrawCrowFootRelation(DrawingContext context, List<Point> path,

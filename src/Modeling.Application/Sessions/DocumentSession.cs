@@ -3803,7 +3803,7 @@ public sealed partial class DocumentSession
     }
 
     /// <summary>
-    /// 更新指定外键连线符号的手工拖拽转折点列表（BendPoints），支持单步撤销。
+    /// 更新外键连线的手工折点。首次加点时将当前可见端点与折点一起提交，支持单步撤销。
     /// </summary>
     /// <param name="diagramId">图纸稳定标识。</param>
     /// <param name="fkSymbolId">外键连线符号稳定标识。</param>
@@ -3816,11 +3816,38 @@ public sealed partial class DocumentSession
             ForeignKeySymbol? sym = diag?.ForeignKeySymbols.FirstOrDefault(s =>
                 string.Equals(s.Id, fkSymbolId, StringComparison.Ordinal)
                 || string.Equals(s.ForeignKeyId, fkSymbolId, StringComparison.Ordinal));
-            if (sym is not null)
+            if (diag is not null && sym is not null)
             {
+                if (sym.BendPoints.Count == 0 && bendPoints.Count > 0 && diag.DisplayPreferences.LineRoutingStyle != "Direct")
+                    PinVisibleEndpoints(doc, diag, sym);
                 sym.BendPoints = bendPoints.Select(p => p.Clone()).ToList();
             }
         });
+    }
+
+    /// <summary>自动路径转手工折线时固定两端，避免第一次拖动中点就跳回文件中已失效的旧边。</summary>
+    /// <param name="doc">当前编辑副本，用于获取决定表显示高度的列数。</param>
+    /// <param name="diagram">外键所在图纸，决定平行关系的显示顺序。</param>
+    /// <param name="edge">将要添加折点的外键图符，缺少任一端表图符时保留原锚点。</param>
+    private static void PinVisibleEndpoints(ModelDocument doc, Diagram diagram, ForeignKeySymbol edge)
+    {
+        var source = diagram.TableSymbols.FirstOrDefault(s => s.Id == edge.SourceTableSymbolId);
+        var target = diagram.TableSymbols.FirstOrDefault(s => s.Id == edge.TargetTableSymbolId);
+        if (source is null || target is null) return;
+
+        int sourceColumns = doc.FindTable(source.TableId)?.Columns.Count ?? 0;
+        int targetColumns = doc.FindTable(target.TableId)?.Columns.Count ?? 0;
+        var a = TableSymbol.DisplaySize(source.Width, source.Height, sourceColumns);
+        var b = TableSymbol.DisplaySize(target.Width, target.Height, targetColumns);
+        var from = (source.X, source.Y, a.Width, a.Height);
+        var to = (target.X, target.Y, b.Width, b.Height);
+        var route = ErRelationshipPath.Visible(from, to, source.Id == target.Id, false, [],
+            source.DisplayAnchor(edge.SourceAnchor, sourceColumns), target.DisplayAnchor(edge.TargetAnchor, targetColumns),
+            ErRelationshipPath.ParallelLanes(diagram).GetValueOrDefault(edge.Id));
+
+        // 显示时表可能被撑大。写回原生尺寸下的相对位置，防止下次投影时重复放大。
+        edge.SourceAnchor = ManualRelationshipPath.Reframe(route[0], from, (source.X, source.Y, source.Width, source.Height));
+        edge.TargetAnchor = ManualRelationshipPath.Reframe(route[^1], to, (target.X, target.Y, target.Width, target.Height));
     }
 
     /// <summary>

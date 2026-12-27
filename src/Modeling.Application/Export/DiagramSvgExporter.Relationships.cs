@@ -26,44 +26,26 @@ public sealed partial class DiagramSvgExporter
     }
 
     /// <summary>导出 ER 关系的可见端点、走线和关系名称，并为自引用保留外部环路。</summary>
+    /// <param name="svg">追加关系图形和标签的 SVG 内容。</param>
+    /// <param name="preferences">图纸的走线及基数记法设置。</param>
+    /// <param name="ends">按图符方向排列的两端基数。</param>
+    /// <param name="label">显示在线段旁的关系名称，空串表示隐藏。</param>
+    /// <param name="self">两端是否属于同一个图符。</param>
+    /// <param name="source">起点可见矩形。</param>
+    /// <param name="target">终点可见矩形。</param>
+    /// <param name="bends">原生中间折点序列。</param>
+    /// <param name="startAnchor">映射到可见边界的起点锚点，可为空。</param>
+    /// <param name="endAnchor">映射到可见边界的终点锚点，可为空。</param>
+    /// <param name="lane">同一对图符之间的布线序号和总数。</param>
+    /// <param name="entities">同图概念或逻辑实体的矩形，供走线避让使用。</param>
     private static void AddErLine(StringBuilder svg, DiagramDisplayPreferences preferences,
         (CardinalityKind Source, CardinalityKind Target) ends, string label, bool self,
         (double X, double Y, double W, double H) source, (double X, double Y, double W, double H) target,
-        IReadOnlyList<DiagramPoint> bends, DiagramPoint? startAnchor, DiagramPoint? endAnchor)
+        IReadOnlyList<DiagramPoint> bends, DiagramPoint? startAnchor, DiagramPoint? endAnchor, (int Index, int Count) lane,
+        (double X, double Y, double W, double H)[]? entities = null)
     {
-        bool direct = preferences.LineRoutingStyle == "Direct";
-        var path = new List<DiagramPoint>();
-        var from = new DiagramPoint(source.X + source.W / 2, source.Y + source.H / 2);
-        var to = new DiagramPoint(target.X + target.W / 2, target.Y + target.H / 2);
-        if (self && (direct || bends.Count == 0))
-        {
-            double right = source.X + source.W;
-            double top = source.Y + source.H / 3, bottom = source.Y + 2 * source.H / 3;
-            path.AddRange([new(right, top), new(right + 32, top), new(right + 32, bottom), new(right, bottom)]);
-        }
-        else if (!direct && (bends.Count > 0 || startAnchor != null || endAnchor != null))
-        {
-            path.AddRange(ManualRelationshipPath.Visible(source, target, bends, startAnchor, endAnchor));
-        }
-        else if (direct)
-        {
-            path.Add(ClipToBorder(from, to, source.W, source.H));
-            path.Add(ClipToBorder(to, from, target.W, target.H));
-        }
-        else if (Math.Abs(from.X - to.X) >= Math.Abs(from.Y - to.Y))
-        {
-            var start = new DiagramPoint(from.X + Math.Sign(to.X - from.X) * source.W / 2, from.Y);
-            var end = new DiagramPoint(to.X - Math.Sign(to.X - from.X) * target.W / 2, to.Y);
-            double x = (start.X + end.X) / 2;
-            path.AddRange([start, new(x,start.Y), new(x,end.Y), end]);
-        }
-        else
-        {
-            var start = new DiagramPoint(from.X, from.Y + Math.Sign(to.Y - from.Y) * source.H / 2);
-            var end = new DiagramPoint(to.X, to.Y - Math.Sign(to.Y - from.Y) * target.H / 2);
-            double y = (start.Y + end.Y) / 2;
-            path.AddRange([start, new(start.X,y), new(end.X,y), end]);
-        }
+        var path = ErRelationshipPath.Visible(source, target, self, preferences.LineRoutingStyle == "Direct",
+            bends, startAnchor, endAnchor, lane, entities: entities);
 
         string points = string.Join(" ", path.Select(p => FormattableString.Invariant($"{p.X:0.##},{p.Y:0.##}")));
         bool crow = preferences.RelationshipNotation == RelationshipNotation.CrowFoot;
@@ -89,14 +71,5 @@ public sealed partial class DiagramSvgExporter
         svg.AppendLine(string.Format(CultureInfo.InvariantCulture,
             "<text x=\"{0:0.##}\" y=\"{1:0.##}\" text-anchor=\"{2}\" font-family=\"sans-serif\" font-size=\"10.5\" fill=\"#334155\">{3}</text>",
             labelX, labelY, beside ? "start" : "middle", Escape(label)));
-    }
-
-    /// <summary>将中心连线裁剪到矩形边框，避免端点符号被稍后绘制的不透明实体遮住。</summary>
-    private static DiagramPoint ClipToBorder(DiagramPoint center, DiagramPoint toward, double width, double height)
-    {
-        double dx = toward.X - center.X, dy = toward.Y - center.Y;
-        if (dx == 0 && dy == 0) return center;
-        double scale = Math.Max(Math.Abs(dx) / Math.Max(.5, width / 2), Math.Abs(dy) / Math.Max(.5, height / 2));
-        return new DiagramPoint(center.X + dx / scale, center.Y + dy / scale);
     }
 }

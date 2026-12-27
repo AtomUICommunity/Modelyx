@@ -78,7 +78,7 @@ public sealed partial class DiagramCanvasControl
                 ShapeNodes?.Any(s => s.SymbolId == edge.SourceSymbolId && s.Kind == DiagramSymbolKind.ConceptualEntity) != true ||
                 !TryGetSymbolRect(edge.SourceSymbolId, out var source) ||
                 !TryGetSymbolRect(edge.TargetSymbolId, out var target)) continue;
-            yield return (edge, GetGenericEdgePath(edge, source, target, DisplayPreferences));
+            yield return (edge, GetGenericEdgePath(edge, source, target, DisplayPreferences, EntityBounds(ShapeNodes)));
         }
     }
 
