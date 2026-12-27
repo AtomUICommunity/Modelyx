@@ -70,7 +70,11 @@ public sealed partial class DiagramCanvasControl
         return true;
     }
 
-    private IEnumerable<(CanvasGenericEdge Edge, List<Point> Path)> SelectedConceptualPaths()
+    /// <summary>仅为允许重接的已选中概念关系计算路径，确保端点手柄紧贴避障后的可见端点。</summary>
+    /// <param name="entities">当前渲染或命中时共用的前景遮挡矩形。</param>
+    /// <returns>可重接的关系图符及其有序顶点。</returns>
+    private IEnumerable<(CanvasGenericEdge Edge, List<Point> Path)> SelectedConceptualPaths(
+        (double X, double Y, double W, double H)[] entities)
     {
         foreach (var edge in GenericEdges ?? [])
         {
@@ -78,22 +82,24 @@ public sealed partial class DiagramCanvasControl
                 ShapeNodes?.Any(s => s.SymbolId == edge.SourceSymbolId && s.Kind == DiagramSymbolKind.ConceptualEntity) != true ||
                 !TryGetSymbolRect(edge.SourceSymbolId, out var source) ||
                 !TryGetSymbolRect(edge.TargetSymbolId, out var target)) continue;
-            yield return (edge, GetGenericEdgePath(edge, source, target, DisplayPreferences, EntityBounds(ShapeNodes)));
+            yield return (edge, GetGenericEdgePath(edge, source, target, DisplayPreferences, entities));
         }
     }
 
     private bool BeginEndpointDrag(Point point, IPointer pointer)
     {
-        if (ReconnectCommand is null) return false;
+        if (ReconnectCommand is null || (Edges?.Any(e => e.IsSelected) != true &&
+            GenericEdges?.Any(e => e.IsSelected && e.ErEndpoints.HasValue) != true)) return false;
+        var entities = EntityBounds(Nodes, ShapeNodes, Annotations);
         foreach (var edge in Edges ?? [])
         {
             if (!edge.IsSelected || !TryGetSymbolRect(edge.SourceSymbolId, out var source) ||
                 !TryGetSymbolRect(edge.TargetSymbolId, out var target)) continue;
-            var path = GetEdgePath(edge, source, target, edge.BendPoints, DisplayPreferences);
+            var path = GetEdgePath(edge, source, target, edge.BendPoints, DisplayPreferences, entities);
             if (Begin(path, edge.SymbolId, edge.SourceSymbolId, edge.TargetSymbolId, false,
                 () => Edges?.Contains(edge) == true)) return true;
         }
-        foreach (var (edge, path) in SelectedConceptualPaths())
+        foreach (var (edge, path) in SelectedConceptualPaths(entities))
             if (Begin(path, edge.SymbolId, edge.SourceSymbolId, edge.TargetSymbolId, true,
                 () => GenericEdges?.Contains(edge) == true)) return true;
         return false;

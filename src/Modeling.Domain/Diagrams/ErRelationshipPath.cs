@@ -40,16 +40,43 @@ public static class ErRelationshipPath
     /// <param name="end">文件中的终点锚点，可能已不在朝向源的一边。</param>
     /// <param name="lane">同一对图符中当前线的序号和总数，默认表示单条关系。</param>
     /// <param name="insertIndices">可选的空列表，按可见线段顺序接收手工折点的插入下标。</param>
-    /// <param name="entities">概念或逻辑图的实时实体范围，用于避让跨行或跨列的连线。手工编辑外键时不传。</param>
+    /// <param name="entities">同帧表、实体及前景图符的可见矩形，直线模式不参与避让。</param>
     /// <returns>从源边框到目标边框的有序顶点，首尾也是基数标记和重接手柄的位置。</returns>
     public static List<DiagramPoint> Visible((double X, double Y, double W, double H) source,
         (double X, double Y, double W, double H) target, bool self, bool direct,
         IReadOnlyList<DiagramPoint> bends, DiagramPoint? start, DiagramPoint? end, (int Index, int Count) lane = default,
         List<int>? insertIndices = null, (double X, double Y, double W, double H)[]? entities = null)
     {
-        if (!direct && bends.Count > 0 &&
-            ManualRelationshipPath.Orthogonal(source, target, bends, start, end, insertIndices) is { } manual)
-            return self || bends.Count > 1 ? manual : AvoidEntities(manual, source, target, entities);
+        var manual = !direct && bends.Count > 0
+            ? ManualRelationshipPath.Orthogonal(source, target, bends, start, end, insertIndices) : null;
+        var path = manual ?? Automatic(source, target, self, direct, lane);
+        var visible = direct || entities is not { Length: > 0 } ? path :
+            ErObstacleRouter.Avoid(path, source, target, self, lane, entities);
+
+        // 避让可能增减线段，不能再用原路径的段号访问折点。被遮住的手工点只在用户主动改线时替换。
+        if (insertIndices != null && (manual == null || visible != manual))
+        {
+            insertIndices.Clear();
+            int next = 0;
+            for (int i = 0; i < visible.Count - 1; i++)
+            {
+                while (next < bends.Count && bends[next].X == visible[i].X && bends[next].Y == visible[i].Y) next++;
+                insertIndices.Add(next);
+            }
+        }
+        return visible;
+    }
+
+    /// <summary>只依据两个端点生成初始路径，所有正交分支在返回画布之前统一检查遮挡。</summary>
+    /// <param name="source">源图符的可见边界。</param>
+    /// <param name="target">目标图符的可见边界。</param>
+    /// <param name="self">是否生成自引用环路。</param>
+    /// <param name="direct">是否指定两端直连。</param>
+    /// <param name="lane">平行线在图符边上的分布序号与数量。</param>
+    /// <returns>未进行避让的可见顶点序列。</returns>
+    private static List<DiagramPoint> Automatic((double X, double Y, double W, double H) source,
+        (double X, double Y, double W, double H) target, bool self, bool direct, (int Index, int Count) lane)
+    {
         if (self)
         {
             double right = source.X + source.W, outer = right + 32 + lane.Index * 24;
@@ -62,8 +89,6 @@ public static class ErRelationshipPath
         // 只比较中心距离会使宽表上下排列时连到左右边。按边框净距选轴，竖向情况交换坐标复用同一算法。
         double gapX = Math.Max(target.X - (source.X + source.W), source.X - (target.X + target.W));
         double gapY = Math.Max(target.Y - (source.Y + source.H), source.Y - (target.Y + target.H));
-        var originalSource = source;
-        var originalTarget = target;
         bool vertical = gapY > gapX;
         if (vertical)
         {
@@ -95,7 +120,7 @@ public static class ErRelationshipPath
         {
             // 只依赖实时边界，避免预览使用移动前的绝对锚点，松手后端点再次跳动。
             double cross = (low + high) / 2 + Offset(lane, high - low);
-            return AvoidEntities([Point(from, cross), Point(to, cross)], originalSource, originalTarget, entities);
+            return [Point(from, cross), Point(to, cross)];
         }
 
         // 两个方向都留有空隙时，只需一个直角。按空间次序确定拐角，交换起终点也不会翻到另一侧。
@@ -106,8 +131,7 @@ public static class ErRelationshipPath
             double x = right.X + right.W / 2, y = left.Y + left.H / 2;
             var a = Point(left.X + left.W, y);
             var b = Point(x, left.Y < right.Y ? right.Y : right.Y + right.H);
-            return AvoidEntities(forward ? [a, Point(x, y), b] : [b, Point(x, y), a],
-                originalSource, originalTarget, entities);
+            return forward ? [a, Point(x, y), b] : [b, Point(x, y), a];
         }
 
         // 图符错开时在空隙中转弯。平行线的中间段也要分开，并给两端的基数符号预留直线长度。
@@ -118,67 +142,11 @@ public static class ErRelationshipPath
         return [Point(from, y1), Point(middle, y1), Point(middle, y2), Point(to, y2)];
     }
 
-    /// <summary>直连或单折线被第三个实体遮挡时，在两排或两列图符之间找一条无阻挡的通道。</summary>
-    /// <param name="path">初选的正交路径。</param>
-    /// <param name="source">源图符可见矩形。</param>
-    /// <param name="target">目标图符可见矩形。</param>
-    /// <param name="entities">本图实体矩形，不包含批注和背景图形。</param>
-    /// <returns>优先保留原走线。没有可用通道时也保留原路，避免丢失连线。</returns>
-    private static List<DiagramPoint> AvoidEntities(List<DiagramPoint> path,
-        (double X, double Y, double W, double H) source, (double X, double Y, double W, double H) target,
-        (double X, double Y, double W, double H)[]? entities)
-    {
-        if (entities is not { Length: >= 3 } || path.Count > 3) return path;
-
-        /// <summary>检查各条横竖线段是否穿过其他表的内部，边框相切不视为穿表。</summary>
-        /// <param name="points">待检查的正交顶点序列。</param>
-        /// <returns>所有线段都在其他表外时为真。</returns>
-        bool Clear(List<DiagramPoint> points)
-        {
-            foreach (var rect in entities)
-            {
-                if (rect == source || rect == target) continue;
-                for (int i = 1; i < points.Count; i++)
-                {
-                    var a = points[i - 1];
-                    var b = points[i];
-                    if (Math.Max(a.X, b.X) > rect.X && Math.Min(a.X, b.X) < rect.X + rect.W &&
-                        Math.Max(a.Y, b.Y) > rect.Y && Math.Min(a.Y, b.Y) < rect.Y + rect.H)
-                        return false;
-                }
-            }
-            return true;
-        }
-
-        if (Clear(path)) return path;
-        // 保留已经在相对边上的端点。换边时偏向对端，避开居中的同行、同列直连线。
-        bool down = target.Y > source.Y, right = target.X > source.X;
-        double y1 = down ? source.Y + source.H : source.Y, y2 = down ? target.Y : target.Y + target.H;
-        double x1 = right ? source.X + source.W : source.X, x2 = right ? target.X : target.X + target.W;
-        if ((down ? y2 - y1 : y1 - y2) >= 40)
-        {
-            double a = path[0].Y == y1 ? path[0].X : source.X + source.W * (right ? .75 : .25);
-            double b = path[^1].Y == y2 ? path[^1].X : target.X + target.W * (right ? .25 : .75);
-            double y = (y1 + y2) / 2;
-            List<DiagramPoint> across = [new(a, y1), new(a, y), new(b, y), new(b, y2)];
-            if (a != b && Clear(across)) return across;
-        }
-        if ((right ? x2 - x1 : x1 - x2) >= 40)
-        {
-            double a = path[0].X == x1 ? path[0].Y : source.Y + source.H * (down ? .75 : .25);
-            double b = path[^1].X == x2 ? path[^1].Y : target.Y + target.H * (down ? .25 : .75);
-            double x = (x1 + x2) / 2;
-            List<DiagramPoint> along = [new(x1, a), new(x, a), new(x, b), new(x2, b)];
-            if (a != b && Clear(along)) return along;
-        }
-        return path;
-    }
-
     /// <summary>在两端均能容纳的范围内，以中线为基准均分平行关系。</summary>
     /// <param name="lane">当前关系的零基序号及同组线条数。</param>
     /// <param name="span">可用于分布的边长或净距，单位为逻辑像素。</param>
     /// <returns>相对中线的有符号偏移，单条关系居中。</returns>
-    private static double Offset((int Index, int Count) lane, double span) =>
+    internal static double Offset((int Index, int Count) lane, double span) =>
         lane.Count < 2 ? 0 : (lane.Index - (lane.Count - 1) / 2.0) *
             Math.Min(32, Math.Max(0, span - 2 * CornerMargin) / (lane.Count - 1));
 
