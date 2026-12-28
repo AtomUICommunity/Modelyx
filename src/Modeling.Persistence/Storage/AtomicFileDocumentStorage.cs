@@ -42,6 +42,18 @@ public sealed class AtomicFileDocumentStorage : IDocumentStorage
     public async Task SaveToFileAtomicallyAsync(
         string filePath,
         ModelDocument document,
+        CancellationToken cancellationToken = default) =>
+        await SaveCheckedAsync(filePath, document, null, cancellationToken);
+
+    /// <summary>校验临时文件后再核对源文件内容，避免批量保存时覆盖其他窗口或外部工具的修改。</summary>
+    /// <param name="filePath">本地 JSON 文件路径。</param>
+    /// <param name="document">启动写入时的模型快照。</param>
+    /// <param name="expectedContent">上次打开或写入的原始文本，传空表示未指定内容检查。</param>
+    /// <param name="cancellationToken">写入和回读期间的取消信号。</param>
+    /// <returns>实际写出的 JSON 文本，用于下次保存前比对。</returns>
+    /// <exception cref="IOException">原文件已改变、被删除或写入失败。</exception>
+    /// <exception cref="InvalidOperationException">临时文件未通过回读校验。</exception>
+    public async Task<string> SaveCheckedAsync(string filePath, ModelDocument document, string? expectedContent,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
@@ -73,8 +85,14 @@ public sealed class AtomicFileDocumentStorage : IDocumentStorage
                 throw new InvalidOperationException("临时文件回读校验失败，已中止覆盖原模型文件。");
             }
 
+            // 核对原文而非重新序列化的结果，兼容不同缩进及旧版本模型。删除同样不能视为允许重建。
+            if (expectedContent != null && !string.Equals(
+                await File.ReadAllTextAsync(fullPath, cancellationToken), expectedContent, StringComparison.Ordinal))
+                throw new IOException("原文件在打开后已被其它程序修改。请保留当前编辑，另存为副本或重新打开原文件。");
+
             // 3. 同卷原子替换目标文件
             File.Move(tempPath, fullPath, overwrite: true);
+            return json;
         }
         finally
         {

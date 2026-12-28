@@ -196,7 +196,7 @@ public sealed partial class WorkbenchViewModel
 
                 IsModelGenerationOpen = false;
                 OpenDocument(standalonePdm, null, null, [], sourceFolderId,
-                    prepare: vm => vm.SharedOrigin = SharedOrigin);
+                    prepare: vm => vm.SharedOrigin = SharedOrigin, isNew: true);
                 if (Workspace.ActiveDocument is { } pdmTarget) Workspace.RegisterTargetModelLink(this, pdmTarget);
                 if (ModelGenerationAutoLayout && Workspace.ActiveDocument is { } newVm)
                 {
@@ -257,7 +257,7 @@ public sealed partial class WorkbenchViewModel
                 }
 
                 IsModelGenerationOpen = false;
-                OpenDocument(standaloneLdm, null, null, [], sourceFolderId);
+                OpenDocument(standaloneLdm, null, null, [], sourceFolderId, isNew: true);
                 if (Workspace.ActiveDocument is { } ldmTarget) Workspace.RegisterTargetModelLink(this, ldmTarget);
                 if (ModelGenerationAutoLayout && Workspace.ActiveDocument is { } newVm)
                 {
@@ -305,7 +305,7 @@ public sealed partial class WorkbenchViewModel
             }
 
             IsModelGenerationOpen = false;
-            OpenDocument(standaloneOom, null, null, [], sourceFolderId);
+            OpenDocument(standaloneOom, null, null, [], sourceFolderId, isNew: true);
             if (Workspace.ActiveDocument is { } oomTarget) Workspace.RegisterTargetModelLink(this, oomTarget);
             if (ModelGenerationAutoLayout && Workspace.ActiveDocument is { } newVm)
             {

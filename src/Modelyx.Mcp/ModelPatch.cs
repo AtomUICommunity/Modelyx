@@ -1,4 +1,7 @@
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
+using Modeling.Domain.Documents;
+using Modeling.Persistence.Serialization;
 using ModelContextProtocol;
 
 namespace Modelyx.Mcp;
@@ -49,6 +52,11 @@ internal static class ModelPatch
     }
 
     /// <summary>只比较写入位置和沿途对象的身份。数组下标移位时即使目标字段值相同，也不能改到另一个对象。</summary>
+    /// <param name="before">客户端读取的版本，已包含本批之前的操作。</param>
+    /// <param name="now">最新版本，已同步执行本批之前的操作。</param>
+    /// <param name="path">已通过根字段限制的 JSON Pointer。</param>
+    /// <param name="op">待执行的补丁操作。</param>
+    /// <returns>两份快照的操作目标一致，或可以无冲突地新增成员时为真。</returns>
     private static bool Unchanged(JsonNode? before, JsonNode? now, string path, string op)
     {
         var parts = path[1..].Split('/');
@@ -57,8 +65,12 @@ internal static class ModelPatch
             string key = Decode(parts[position]);
             if (before is JsonObject a && now is JsonObject b)
             {
-                if (!JsonNode.DeepEquals(a["id"], b["id"]) ||
-                    !a.TryGetPropertyValue(key, out before) || !b.TryGetPropertyValue(key, out now)) return false;
+                if (!JsonNode.DeepEquals(a["id"], b["id"])) return false;
+                bool existed = a.TryGetPropertyValue(key, out before);
+                bool exists = b.TryGetPropertyValue(key, out now);
+                // 两端原本都省略的可选属性可以新增。另一方已经写入或删除该属性时不能覆盖。
+                if (!existed || !exists)
+                    return position == parts.Length - 1 && op == "add" && !existed && !exists;
             }
             else if (before is JsonArray left && now is JsonArray right)
             {
@@ -76,7 +88,35 @@ internal static class ModelPatch
         return JsonNode.DeepEquals(before, now);
     }
 
+    /// <summary>沿模型的源生成 JSON 契约检查被省略的属性，避免把拼错的字段写入后又在反序列化时丢弃。</summary>
+    /// <param name="parentPath">已由 <see cref="Read"/> 验证对象存在且数组下标有效的父路径。</param>
+    /// <param name="key">已解码的末级 JSON 属性名，大小写须与模型输出一致。</param>
+    /// <returns>父对象声明了可读写的模型属性时为真，不接受任意字典键或只读计算属性。</returns>
+    private static bool CanAddProperty(string parentPath, string key)
+    {
+        var options = ModelJsonContext.Default.Options;
+        var contract = options.GetTypeInfo(typeof(ModelDocument));
+        foreach (string part in parentPath.Split('/').Skip(1).Select(Decode))
+        {
+            Type? child = contract.Kind switch
+            {
+                JsonTypeInfoKind.Object => contract.Properties.FirstOrDefault(p => p.Name == part && p.Get is not null)?.PropertyType,
+                JsonTypeInfoKind.Enumerable => contract.ElementType,
+                _ => null
+            };
+            if (child is null) return false;
+            contract = options.GetTypeInfo(child);
+        }
+        return contract.Kind == JsonTypeInfoKind.Object &&
+            contract.Properties.Any(p => p.Name == key && p.Get is not null && p.Set is not null);
+    }
+
     /// <summary>执行已校验的单项操作。每个副本独占其 JSON 值，测试失败时中止本批提交。</summary>
+    /// <param name="root">本批操作独占的模型副本。</param>
+    /// <param name="path">目标属性或数组位置的 JSON Pointer。</param>
+    /// <param name="op">已校验的操作名称。</param>
+    /// <param name="value">写入或比较的值，删除时忽略。</param>
+    /// <exception cref="McpException">路径、属性名无效或测试值不匹配。</exception>
     private static void ApplyOne(JsonNode root, string path, string op, JsonNode? value)
     {
         if (op == "test")
@@ -94,7 +134,7 @@ internal static class ModelPatch
             else if (op == "remove") list.RemoveAt(index);
             else list[index] = value;
         }
-        else if (parent is JsonObject obj && obj.ContainsKey(key))
+        else if (parent is JsonObject obj && (obj.ContainsKey(key) || op == "add" && CanAddProperty(path[..slash], key)))
         {
             if (op == "remove") obj.Remove(key);
             else obj[key] = value;

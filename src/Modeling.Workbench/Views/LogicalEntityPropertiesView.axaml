@@ -57,10 +57,11 @@
                             <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding ReusableAttributes}"
                                       SelectedItem="{Binding ReuseSource, Mode=TwoWay}" PlaceholderText="{DynamicResource Ui.NoMatchingAttributes}">
                                 <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="ldm:LogicalAttribute">
+                                    <DataTemplate x:DataType="vm:LogicalReusableAttributeItem">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <TextBlock Text="{Binding DisplayName}"/>
+                                            <TextBlock Text="{Binding DisplayName}" FontWeight="Medium"/>
                                             <TextBlock Text="{Binding Code}" Opacity="0.85"/>
+                                            <TextBlock Text="{Binding SourceLabel}" Opacity="0.6" FontSize="11"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ComboBox.ItemTemplate>

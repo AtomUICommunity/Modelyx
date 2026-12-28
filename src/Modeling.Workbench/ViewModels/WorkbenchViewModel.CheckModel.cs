@@ -14,6 +14,7 @@ public sealed partial class WorkbenchViewModel
 {
     private const int CheckResultsTabIndex = 8;
     private string? _checkDocumentId;
+    private PersistedCheckSettings? _loadedCheckSettings;
     private Dictionary<string, CheckRuleViewModel> _confirmedRules = [];
     private HashSet<string> _excludedCheckObjects = [];
     private List<DiagnosticItemViewModel> _lastCheck = [];
@@ -135,27 +136,42 @@ public sealed partial class WorkbenchViewModel
         CheckAgain();
     }
 
-    /// <summary>将已确认的 F4 规则启停、自定义严重级别与自动更正开关持久化写入模型文档，便于保存与重开还原。</summary>
+    /// <summary>仅在检查规则实际变化时生成一条可撤销的编辑。保留未识别的规则及不属于 F4 窗口的生成选项。</summary>
     private void PersistCheckSettingsToDocument()
     {
-        PersistedCheckSettings settings = CurrentDocument.CheckSettings ?? new PersistedCheckSettings();
-        settings.BlockGenerationOnError = CheckBeforeGeneration;
-        settings.RuleOverrides = _confirmedRules.Values
-            .Select(rule => new PersistedCheckRuleOverride
+        // 原生 XML 没有 Modelyx 的检查参数字段。此时与只读评审一样，仅使用本页签确认的规则。
+        if (IsCheckReadOnly || _saveInNativeFormat) return;
+
+        var settings = CurrentDocument.CheckSettings?.Clone() ?? new PersistedCheckSettings();
+        bool changed = false;
+        foreach (var rule in _confirmedRules.Values)
+        {
+            // 旧版文件可能保存了所有默认值，按实际行为比较，单纯运行检查不改变模型。
+            var previous = settings.RuleOverrides.LastOrDefault(item => item.RuleCode == rule.Code);
+            int severity = previous?.Severity switch { "Error" => 1, "Warning" => 2, _ => 0 };
+            if (rule.IsEnabled == (previous?.IsEnabled ?? true) && rule.SeverityIndex == severity &&
+                rule.AutoCorrect == (rule.SupportsAutoCorrection && previous?.AutoCorrect == true)) continue;
+
+            changed = true;
+            settings.RuleOverrides.RemoveAll(item => item.RuleCode == rule.Code);
+            if (rule.IsEnabled && rule.SeverityIndex == 0 && !rule.AutoCorrect) continue;
+            settings.RuleOverrides.Add(new PersistedCheckRuleOverride
             {
                 RuleCode = rule.Code,
                 IsEnabled = rule.IsEnabled,
                 Severity = rule.SeverityIndex switch { 1 => "Error", 2 => "Warning", _ => "Default" },
                 AutoCorrect = rule.AutoCorrect
-            })
-            .ToList();
-        CurrentDocument.CheckSettings = settings;
+            });
+        }
+        if (changed) _session.ExecuteEdit("修改模型检查规则", doc => doc.CheckSettings = settings);
     }
 
     /// <summary>从当前文档已持久化的 <see cref="PersistedCheckSettings"/> 恢复 F4 检查规则参数。</summary>
     private void RestorePersistedCheckSettings()
     {
-        if (CurrentDocument.CheckSettings is not { } settings) return;
+        _confirmedRules.Clear();
+        _loadedCheckSettings = CurrentDocument.CheckSettings;
+        if (_loadedCheckSettings is not { } settings) return;
         Dictionary<string, CheckRuleViewModel> catalog = CheckModelCatalog.Rules().ToDictionary(r => r.Code, StringComparer.Ordinal);
         foreach (PersistedCheckRuleOverride item in settings.RuleOverrides)
         {
@@ -239,9 +255,14 @@ public sealed partial class WorkbenchViewModel
     /// <summary>文档身份改变时清除上一份模型的选项及结果，并从新文档还原持久化的 F4 检查参数。</summary>
     private void ResetCheckForNewModel()
     {
-        if (_checkDocumentId == CurrentDocument.Id) return;
+        if (_checkDocumentId == CurrentDocument.Id)
+        {
+            // 撤销、重做及自动化编辑会更换同一模型的快照。只同步规则，不重置当前对象选择。
+            if (!ReferenceEquals(_loadedCheckSettings, CurrentDocument.CheckSettings))
+                RestorePersistedCheckSettings();
+            return;
+        }
         _checkDocumentId = CurrentDocument.Id;
-        _confirmedRules.Clear();
         _excludedCheckObjects.Clear();
         _lastCheck.Clear();
         CheckResults.Clear();

@@ -8,6 +8,9 @@ using Avalonia.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Modeling.Domain.Shared;
+using Modeling.ModelXml.Export;
+using Modeling.ModelXml.Parsing;
+using Modeling.Persistence.Serialization;
 using Modeling.Workbench.Bootstrap;
 using Modeling.Workbench.Localization;
 using Modeling.Workbench.Services;
@@ -75,7 +78,7 @@ try
         return workspace.ActiveDocument!;
     }
     var vm = OpenProject();
-    BrowserTreeNodeViewModel Root() => vm.WorkspaceExplorerRoots.Single().Children.Single();
+    BrowserTreeNodeViewModel Root() => vm.WorkspaceExplorerRoots.Single().Children.Single(n => n.ObjectId == vm.CurrentDocument.Id);
     BrowserTreeNodeViewModel Folder() => Root().Children.Single(n => n.Category == "ProjectFolder" && n.Title == "NEW");
     int count = vm.CurrentDocument.ProjectDocuments.Count;
     var view = new WorkspaceView { DataContext = vm.Workspace };
@@ -119,6 +122,59 @@ try
     picker.FilePath = null;
     Wait(vm.OpenProjectMemberCommand.ExecuteAsync(Folder().Children.Single(n => n.ObjectId == item.Id)));
     Check(vm.Workspace.ActiveDocument!.CurrentDocument.Kind == ModelKind.Conceptual && vm.Workspace.ActiveDocument.CurrentDocument.Id == item.ModelId, "无法按引用打开模型");
+
+    // 同名文件放在不同目录中，修改引用时旧页签应脱离工程，保留尚未保存的编辑。
+    var first = vm.Workspace.ActiveDocument!;
+    var draft = first.CurrentDocument.Clone();
+    draft.DisplayName = "未保存的 HC";
+    first.ApplyAutomationChanges(draft);
+    const string nextLocation = "Archive/HC.cdm";
+    Directory.CreateDirectory(Path.Combine(temp.FullName, "Archive"));
+    File.WriteAllText(Path.Combine(temp.FullName, nextLocation), """
+        <Model xmlns:o="object" xmlns:a="attribute"><o:Model Id="o1"><a:Name>Archive</a:Name>
+        <a:ObjectID>00000000-0000-0000-0000-000000000002</a:ObjectID></o:Model></Model>
+        """);
+    var oldRow = Folder().Children.Single(n => n.ProjectLocation == item.Location);
+    vm.OpenBrowserPropertiesCommand.Execute(oldRow);
+    var editor = (ExtendedObjectPropertiesViewModel)vm.ObjectProperties!;
+    editor.FindField("Location").Value = nextLocation;
+    editor.AcceptCommand.Execute(null);
+    Check(!editor.HasError && Folder().Children.Any(n => n.ProjectLocation == nextLocation && n.Category == "ProjectDocument"),
+        "改址后原模型仍挂在项目成员位置");
+    Wait(vm.OpenProjectMemberCommand.ExecuteAsync(oldRow));
+    var second = vm.Workspace.ActiveDocument!;
+    Check(second != first && second.CurrentDocument.DisplayName == "Archive" && first.HasUnsavedChanges, "改址后复用了旧会话或丢失编辑");
+    Check(second.GetAutomationDirectory() == temp.FullName, "新成员未关联工程目录");
+    vm.UndoCommand.Execute(null);
+    Wait(vm.OpenProjectMemberCommand.ExecuteAsync(Folder().Children.Single(n => n.ProjectLocation == item.Location)));
+    Check(vm.Workspace.ActiveDocument == first && first.CurrentDocument.DisplayName == draft.DisplayName
+        && second.GetAutomationDirectory() == Path.Combine(temp.FullName, "Archive"), "撤销改址后未恢复旧页签或未解除新关联");
+    vm.RedoCommand.Execute(null);
+    Wait(vm.OpenProjectMemberCommand.ExecuteAsync(Folder().Children.Single(n => n.ProjectLocation == nextLocation)));
+    Check(vm.Workspace.ActiveDocument == second && vm.Workspace.Documents.Count == 3, "重做改址没有复用新页签");
+    vm.UndoCommand.Execute(null);
+
+    // 重开 JSON 后不再有原 XML 底稿。相同目录名只能在各自的父目录下复用，跨目录依赖要绑定正确的对象。
+    var snapshot = vm.CurrentDocument.Clone();
+    var source = snapshot.ProjectDocuments.Single(i => i.Id == item.Id);
+    var target = snapshot.ProjectDocuments.Single(i => i.Location == "file:///%[PRJ_ROOT_DIR]%/HC.pdm");
+    source.FolderPath = ["业务", "共享"];
+    target.FolderPath = ["研发", "共享"];
+    snapshot.ProjectDocuments.Add(new() { Name = "逻辑模型", Location = "LegacyModel", Kind = ModelKind.Logical });
+    snapshot.ProjectDependencies.Add(new() { SourceDocumentId = source.Id, TargetDocumentId = target.Id, DependencyType = "生成" });
+    var serializer = new JsonDocumentSerializer();
+    var reopened = serializer.DeserializeFromJson(serializer.SerializeToJson(snapshot)).Document!;
+    var xml = new MultiFormatXmlExporter().ExportPrjXml(reopened);
+    var imported = new MultiModelXmlImporter().ImportFromXml(xml, "RoundTrip.prj").Document!;
+    var exportedSource = imported.ProjectDocuments.Single(i => i.Location == source.Location);
+    var exportedTarget = imported.ProjectDocuments.Single(i => i.Location == target.Location);
+    Check(exportedSource.FolderPath.SequenceEqual(source.FolderPath) && exportedTarget.FolderPath.SequenceEqual(target.FolderPath)
+        && exportedSource.SourceObjectId == source.SourceObjectId && exportedSource.ModelId == source.ModelId
+        && exportedSource.ModelClassId == source.ModelClassId, "JSON 重开后导出 PRJ 丢失目录或模型标识");
+    Check(imported.ProjectDependencies.Any(link => link.SourceDocumentId == exportedSource.Id
+        && link.TargetDocumentId == exportedTarget.Id && link.DependencyType == "生成"), "跨目录依赖丢失或端点错误");
+    Check(imported.ProjectDocuments.Any(i => i.Location == "LegacyModel" && i.Kind == ModelKind.Logical
+        && i.FolderPath.Length == 0), "根目录无后缀成员的登记类型丢失");
     Check(File.ReadAllBytes(cdm).SequenceEqual(original), "源模型被改写");
     Console.WriteLine($"PRJ OK: {count} -> {count + 1} (NEW/HC.cdm) -> {count + 2} (+HC.pdm), reopen OK");
 }

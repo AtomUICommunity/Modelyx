@@ -10,6 +10,15 @@ public sealed class CanvasGenericEdge
     /// <summary>该图符实际起点和终点的 ER 基数；无 ER 语义的连线为空。</summary>
     public (CardinalityKind Source, CardinalityKind Target)? ErEndpoints { get; set; }
 
+    /// <summary>是否按 ER 正交规整与障碍避让规则计算走线（包含概念/逻辑关系线及继承线）。</summary>
+    public bool UsesErRouting { get; set; }
+
+    /// <summary>起点图符是否为 ISA 继承枢纽三角形，用于将画布端点头尾贴合到三角形斜边。</summary>
+    public bool SourceIsInheritanceHub { get; set; }
+
+    /// <summary>终点图符是否为 ISA 继承枢纽三角形，用于将画布端点头尾贴合到三角形斜边。</summary>
+    public bool TargetIsInheritanceHub { get; set; }
+
     /// <summary>同一对实体图符之间的零基布线序号与总数，仅 ER 自动走线使用，默认值表示单条线。</summary>
     internal (int Index, int Count) ParallelLane { get; set; }
 

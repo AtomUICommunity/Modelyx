@@ -220,15 +220,18 @@ internal static class ErObstacleRouter
             var frame = Expand(rect, gap);
             int left = Array.IndexOf(xs, frame.Left), right = Array.IndexOf(xs, frame.Right);
             int top = Array.IndexOf(ys, frame.Top), bottom = Array.IndexOf(ys, frame.Bottom);
+            // 小尺寸图符（如 ISA 继承枢纽）按四分之一边长收窄留白，避免候选端口全部被角部边距过滤。
+            double marginX = Math.Min(10, rect.W / 4);
+            double marginY = Math.Min(10, rect.H / 4);
             for (int i = left + 1; i < right; i++)
             {
-                if (xs[i] < rect.X + 10 || xs[i] > rect.X + rect.W - 10) continue;
+                if (xs[i] < rect.X + marginX || xs[i] > rect.X + rect.W - marginX) continue;
                 Add(i, top, new(xs[i], rect.Y), false);
                 Add(i, bottom, new(xs[i], rect.Y + rect.H), false);
             }
             for (int i = top + 1; i < bottom; i++)
             {
-                if (ys[i] < rect.Y + 10 || ys[i] > rect.Y + rect.H - 10) continue;
+                if (ys[i] < rect.Y + marginY || ys[i] > rect.Y + rect.H - marginY) continue;
                 Add(left, i, new(rect.X, ys[i]), true);
                 Add(right, i, new(rect.X + rect.W, ys[i]), true);
             }

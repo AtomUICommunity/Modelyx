@@ -475,6 +475,11 @@ public sealed partial class WorkbenchViewModel
             items.Add(new QuickCommandPaletteItem(Localization.UiText.Get("AppearanceSettings"), Localization.UiText.Get("ChooseAppearance"), Localization.UiText.Get("Settings"), "#475569", "Theme", ""));
 
         // 5. 高频工程命令
+        if (Workspace.SupportsSaveAll && Workspace.HasDocuments &&
+            Matches("全部保存", "SaveAll", "Ctrl+Alt+S", Localization.UiText.Get("SaveAll"), Localization.UiText.Get("SaveAllHint")))
+            items.Add(new QuickCommandPaletteItem(Localization.UiText.Get("SaveAll") + " (Ctrl+Alt+S)",
+                Localization.UiText.Get("SaveAllHint"), Localization.UiText.Get("CommandType"), "#334155", "Command", "SaveAll"));
+
         (string Title, string Sub, string Key)[] commands =
         [
             ("生成物理数据模型 (PDM · Ctrl+Shift+P)", "从 CDM/LDM 一步生成独立 PDM 模型与表继承", "GeneratePdm"),
@@ -561,6 +566,9 @@ public sealed partial class WorkbenchViewModel
                 break;
             case "SaveWorkspace":
                 _ = SaveWorkspaceSwsAsync();
+                break;
+            case "SaveAll":
+                if (Workspace.SaveAllCommand.CanExecute(null)) Workspace.SaveAllCommand.Execute(null);
                 break;
             case "Undo":
                 Undo();

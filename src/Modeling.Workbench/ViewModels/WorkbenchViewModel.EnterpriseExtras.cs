@@ -122,7 +122,7 @@ public sealed partial class WorkbenchViewModel
         };
 
         ModelDocument oom = _codeReverseEngineer.ReverseEngineer(ReverseSourceCodeText, lang, $"逆向类图 ({lang})");
-        OpenDocument(oom, null, null, []);
+        OpenDocument(oom, null, null, [], isNew: true);
         StatusMessage = $"已从 {lang} 源码逆向生成 OOM 模型（共 {oom.OomClassifiers.Count} 个分类器、{oom.OomRelationships.Count} 条关系）。";
     }
 

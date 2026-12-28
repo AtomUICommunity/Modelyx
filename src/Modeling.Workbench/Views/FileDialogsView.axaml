@@ -232,7 +232,9 @@
                         Background="{Binding SelectedTheme.HeaderBgBrush}">
                     <TextBlock Text="{loc:Translate {Binding FileMessageTitle}}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding SelectedTheme.HeaderFgBrush}" TextWrapping="Wrap" />
                 </Border>
-                <SelectableTextBlock Grid.Row="1" Margin="16,14" Text="{Binding FileMessageText}" FontSize="12.5" TextWrapping="Wrap" />
+                <ScrollViewer Grid.Row="1" MaxHeight="320" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <SelectableTextBlock Margin="16,14" Text="{Binding FileMessageText}" FontSize="12.5" TextWrapping="Wrap" />
+                </ScrollViewer>
                 <Border Grid.Row="2"
                         Padding="14,10"
                         CornerRadius="0,0,5,5"

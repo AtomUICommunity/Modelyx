@@ -48,8 +48,16 @@ internal sealed class WorkbenchActionTools(WorkbenchRuntime runtime, ModelFiles 
             return new JsonObject { ["outputPath"] = outputPath, ["state"] = runtime.Status() };
         }, cancellationToken, revision);
 
+    /// <summary>在目标页签上预览或提交整批操作，只有内容改变时才建立一条可撤销命令。</summary>
+    /// <param name="revision">客户端读取模型时的版本票据，用于检测并发修改。</param>
+    /// <param name="changes">按顺序作用于同一份模型副本的 JSON Patch 操作。</param>
+    /// <param name="cancellationToken">排队或开始执行之前取消本次调用。</param>
+    /// <param name="apply">为真时提交通过校验的改动，否则仅预览。</param>
+    /// <param name="tab">从零开始的目标页签索引，省略时使用当前页签。</param>
+    /// <returns>包含提交模式、操作数、实际内容差异和最新页签状态的 JSON。</returns>
+    /// <exception cref="McpException">票据、操作或模型无效，或者并发修改发生冲突。</exception>
     [McpServerTool(Name = "workbench_patch", ReadOnly = false, Destructive = true, OpenWorld = false)]
-    [Description("编辑模型的表、列、键、关系或图形。传入 workbench_model 的 revision 和相同的 tab（默认当前页）。changes 为 JSON Patch 数组，支持 test、add、replace、remove。默认预览，apply=true 整批提交。自动合并不冲突的并发修改，冲突时请重新读取。")]
+    [Description("编辑模型的表、列、键、关系或图形。传入 workbench_model 的 revision 和相同的 tab（默认当前页）。changes 为 JSON Patch 数组，支持 test、add、replace、remove。可用 add 补充省略的可选属性。默认预览，apply=true 整批提交。changed 表示补丁是否产生内容差异，无差异时保留版本和撤销记录。自动合并不冲突的并发修改，冲突时请重新读取。")]
     public Task<string> Patch(string revision, JsonArray changes, CancellationToken cancellationToken, bool apply = false, int? tab = null) =>
         runtime.RunAsync(() =>
         {
@@ -57,16 +65,25 @@ internal sealed class WorkbenchActionTools(WorkbenchRuntime runtime, ModelFiles 
             var original = runtime.PatchBase(vm, revision);
             var current = vm.CurrentDocument;
             var serializer = new JsonDocumentSerializer();
-            var root = JsonNode.Parse(serializer.SerializeToJson(current))!;
+            var snapshot = JsonNode.Parse(serializer.SerializeToJson(current))!;
+            var root = snapshot.DeepClone();
             ModelPatch.Apply(root, changes, original is null ? null : JsonNode.Parse(serializer.SerializeToJson(original)));
-            var updated = files.ParseJson(root.ToJsonString());
-            var baseline = validator.Validate(current).Where(d => d.Severity == DiagnosticSeverity.Error)
-                .Select(d => (d.Code, d.TargetObjectId, d.Message)).ToHashSet();
-            var errors = updated.Diagnostics.Concat(validator.Validate(updated.Document)).Where(d =>
-                d.Severity == DiagnosticSeverity.Error && !baseline.Contains((d.Code, d.TargetObjectId, d.Message))).ToArray();
-            if (errors.Length > 0) throw new McpException("变更未应用。 " + string.Join(" / ", errors.Take(4).Select(d => d.Message)));
-            if (apply) runtime.ApplyPatch(vm, updated.Document);
-            return Task.FromResult<JsonNode?>(new JsonObject { ["applied"] = apply, ["changes"] = changes.Count, ["state"] = runtime.Status(vm) });
+            // 与合并前的最新模型比较，不能把其他客户端已经提交的变化算成本次修改。
+            bool changed = !JsonNode.DeepEquals(snapshot, root);
+            if (changed)
+            {
+                var updated = files.ParseJson(root.ToJsonString());
+                var baseline = validator.Validate(current).Where(d => d.Severity == DiagnosticSeverity.Error)
+                    .Select(d => (d.Code, d.TargetObjectId, d.Message)).ToHashSet();
+                var errors = updated.Diagnostics.Concat(validator.Validate(updated.Document)).Where(d =>
+                    d.Severity == DiagnosticSeverity.Error && !baseline.Contains((d.Code, d.TargetObjectId, d.Message))).ToArray();
+                if (errors.Length > 0) throw new McpException("变更未应用。 " + string.Join(" / ", errors.Take(4).Select(d => d.Message)));
+                if (apply) runtime.ApplyPatch(vm, updated.Document);
+            }
+            return Task.FromResult<JsonNode?>(new JsonObject
+            {
+                ["applied"] = apply, ["changes"] = changes.Count, ["changed"] = changed, ["state"] = runtime.Status(vm)
+            });
         }, cancellationToken);
 
     [McpServerTool(Name = "workbench_set", ReadOnly = false, Destructive = true, OpenWorld = false)]

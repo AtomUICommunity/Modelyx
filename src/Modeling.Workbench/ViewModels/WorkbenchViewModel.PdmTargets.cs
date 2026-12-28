@@ -118,11 +118,13 @@ public sealed partial class WorkbenchViewModel
         {
             try
             {
-                var loaded = _serializer.DeserializeFromJson(await ReadModelFileAsync(path));
+                string content = await ReadModelFileAsync(path);
+                var loaded = _serializer.DeserializeFromJson(content);
                 if (!IsModelGenerationOpen || choice != SelectedPdmTarget || !Workspace.Documents.Contains(this)) return null;
                 if (!loaded.IsFutureSchemaVersion && loaded.Document is not null && loaded.Document.Id == choice.DocumentId && MatchesPdm(loaded.Document) &&
                     !Workspace.Documents.Any(vm => SamePath(vm._sourceFile, path)))
-                    return OpenDocument(loaded.Document, path, path, loaded.Diagnostics, Workspace.GetDocumentFolderId(this));
+                    return OpenDocument(loaded.Document, path, path, loaded.Diagnostics, Workspace.GetDocumentFolderId(this),
+                        prepare: vm => vm._jsonContent = content);
             }
             catch (Exception ex)
             {

@@ -5,8 +5,18 @@ Open	打开…	Open…	開く…
 OpenProjectFolder	打开工程目录…	Open Project Folder…	プロジェクトフォルダーを開く…
 OpenWorkspaceSws	打开工作空间 (.sws)…	Open Workspace (.sws)…	ワークスペースを開く (.sws)…
 SaveWorkspaceSws	保存工作空间 (.sws)…	Save Workspace (.sws)…	ワークスペースを保存 (.sws)…
+WorkspaceNeedsFiles	工作空间需要已有文件的本地模型。请先保存模型。	Save a local model before saving the workspace.	ワークスペースを保存するには、先にローカルモデルを保存してください。
+WorkspaceFilesSaved	已保存工作空间“{0}”，登记 {1} 个模型，跳过 {2} 个页签。	Saved workspace “{0}” with {1} models. Skipped tabs: {2}.	ワークスペース「{0}」にモデルを {1} 件登録しました。スキップしたタブは {2} 件です。
+WorkspaceFilesOpened	已打开工作空间“{0}”，恢复 {1}/{2} 个模型。	Opened workspace “{0}”. Restored {1} of {2} models.	ワークスペース「{0}」を開き、モデルを {2} 件中 {1} 件復元しました。
+WorkspaceSkippedFiles	以下文件不存在、无法读取或格式不受支持。	These files are missing, unreadable or unsupported.	次のファイルが存在しないか、読み込めないか、対応していない形式です。
 CloseModel	关闭模型	Close Model	モデルを閉じる
 Save	保存	Save	保存
+SaveAll	全部保存	Save All	すべて保存
+WaitForSave	正在保存模型，请等待保存完成后再关闭。	Wait for the model to finish saving before closing.	モデルの保存が完了してから閉じてください。
+SaveAllHint	按页签顺序保存有修改的本地模型，不提交团队工作副本	Save changed local models in tab order without committing team copies	変更したローカルモデルをタブ順に保存します。チームの作業コピーはコミットしません
+SaveAllResult	已保存 {0} 个本地模型，仍有 {1} 个页签未保存。	Saved {0} local models. Unsaved tabs remaining: {1}.	ローカルモデルを {0} 件保存しました。未保存のタブは {1} 件です。
+SaveAllStopped	已保存 {0} 个本地模型，在“{1}”处停止。请检查未保存的修改。	Saved {0} local models. Stopped at “{1}”. Check the unsaved changes.	ローカルモデルを {0} 件保存し、「{1}」で停止しました。未保存の変更を確認してください。
+SavedEarlierVersion	已写入“{0}”，当前版本仍有未保存的修改。	Wrote “{0}”. The current version still has unsaved changes.	「{0}」に書き込みました。現在のバージョンには未保存の変更があります。
 SaveAsXMLModel	另存为 XML 模型…	Save as XML Model…	XML モデルとして保存…
 SaveAs	另存为…	Save As…	名前を付けて保存…
 ImportXMLModelPdmCdmLdmPrj	导入 XML 模型 (.pdm / .cdm / .ldm / .prj)…	Import XML Model (.pdm / .cdm / .ldm / .prj)…	XML モデルをインポート (.pdm / .cdm / .ldm / .prj)…
@@ -1101,6 +1111,8 @@ CreatedModel	已新建“{0}”。	Created “{0}”.	「{0}」を作成しま�
 OpenedModel	已打开“{0}”。	Opened “{0}”.	「{0}」を開きました。
 DiagramSwitched	已切换至图纸“{0}”（{1}）。	Switched to “{0}” ({1}).	「{0}」（{1}）に切り替えました。
 ReorderDiagrams	调整图纸顺序	Reorder diagrams	図の並べ替え
+SetDefaultDiagram	将当前图纸设为默认	Set current diagram as default	現在の図を既定に設定
+DefaultDiagramSet	已将“{0}”设为默认图纸，保存后重新打开模型时生效。	“{0}” is now the default diagram. Save and reopen the model to start there.	「{0}」を既定の図に設定しました。保存してモデルを開き直すと、この図が表示されます。
 DiagramReordered	已调整图纸“{0}”的顺序，可撤销。	Moved “{0}”. You can undo this change.	図「{0}」の順序を変更しました。元に戻せます。
 SymbolMoved	已移动图形符号至 ({0:0}, {1:0})。	Moved symbol to ({0:0}, {1:0}).	シンボルを ({0:0}, {1:0}) に移動しました。
 LoadedSample	已打开企业示例。可从文件菜单新建或打开其他模型。	Sample loaded. Use File to create or open another model.	サンプルを開きました。「ファイル」から別のモデルを作成または開けます。
@@ -1324,3 +1336,27 @@ ScriptCreated	已生成脚本 {0} · {1}	Generated {0} · {1}	{0} を生成し�
 ScriptFailed	生成数据库脚本失败。{0}	Could not generate the database script. {0}	データベーススクリプトの生成に失敗しました。{0}
 DbFailed	数据库脚本生成失败。	Database script generation failed.	データベーススクリプトの生成に失敗しました。
 DbStopped	已停止数据库生成 · {0}	Database generation stopped · {0}	データベース生成を停止しました · {0}
+UnsavedDraftChanges	有未应用修改	Unsaved changes	未適用の変更あり
+DuplicateRow	复制行	Duplicate	行を複製
+QuickReuseDataItemTitle	快速复用共享数据项（点击即追加）	Quick reuse data item (click to add)	データ項目をすばやく再利用（クリックで追加）
+FilterAttributesPlaceholder	筛选当前表字段…	Filter attributes…	属性を絞り込み…
+LengthPrecisionCol	长度 / 精度	Length / Prec	長さ / 精度
+QuickReuseConflictItem	一键改用复用引入	Reuse existing item	既存項目を再利用
+ConfirmDiscardEntityChanges	当前实体有尚未应用的属性修改，关闭将丢失这些更改。	This entity has unapplied changes. Closing will discard them.	未適用の変更があります。閉じると変更は破棄されます。
+KeepEditing	继续编辑	Keep editing	編集を続ける
+DiscardAndClose	放弃修改并关闭	Discard & close	破棄して閉じる
+ApplyAndClose	应用并关闭	Apply & close	適用して閉じる
+EntityDialogShortcutHint	Enter 跳下一项（不误关窗） · Ctrl+Enter 确定 · Ctrl+S 应用 · Ctrl+D 复制行 · Alt+↑/↓ 排序	Enter: next field · Ctrl+Enter: OK · Ctrl+S: Apply · Ctrl+D: Duplicate · Alt+Up/Down: Reorder	Enter: 次の項目 · Ctrl+Enter: 確定 · Ctrl+S: 適用 · Ctrl+D: 複製 · Alt+↑/↓: 並替
+GlobalUniqueCodesSetting	全局代码唯一（重复代码仅允许复用）	Global unique codes (reuse required)	グローバルコード一意性（重複時は再利用必須）
+GlobalUniqueCodesHint	默认开启：跨实体或跨模型使用已有代码时禁止直接重复新建，只能通过复用方式引入；关闭后才允许代码重复。	Enabled by default: existing codes cannot be recreated manually across entities or models and must be reused. Turn off to allow duplicate codes.	既定で有効：既存コードは手動で重複作成できず再利用が必要です。オフにすると重複コードを許可します。
+MinimizeToStatusBar	— 收起	— Minimize	— 最小化
+MinimizeUpdateCardHint	收起到状态栏，不影响后台下载与背景工程操作	Minimize to status bar without blocking the workspace	ステータスバーに最小化（操作を妨げません）
+BackgroundDownloadingHint	正在后台下载并校验 SHA-256…	Downloading and verifying SHA-256 in background…	バックグラウンドでダウンロード・検証中…
+UpdateInstallerStarting	✓ 所有工程已安全处理，正在启动升级程序并重启 Modelyx…	✓ Workspace ready. Starting installer and restarting Modelyx…	✓ 準備完了。アップデータを起動して再起動します…
+MinimizeToHandleProjects	收起去处理	Minimize & handle	最小化して対応
+ConfirmCloseOneByOne	逐一确认关闭	Review & close	個別に確認して閉じる
+SaveAllAndRestartUpdate	全部保存并重启安装	Save all & restart	すべて保存して再起動
+RetryRestartInstall	重新检查并重启	Re-check & restart	再確認して再起動
+Later	稍后处理	Later	あとで
+BackgroundDownload	后台下载（收起）	Download in background	バックグラウンド実行
+RestartAndInstallNow	立即重启并安装	Restart & install now	今すぐ再起動してインストール

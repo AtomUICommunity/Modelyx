@@ -84,6 +84,40 @@ public sealed partial class TablePropertiesViewModel
         ApplyCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>检查物理表代码是否与其他已打开物理模型中的表代码冲突。</summary>
+    /// <param name="code">待校验的物理表代码。</param>
+    /// <returns>冲突来源模型名；无冲突时返回空。</returns>
+    private string? FindExternalTableCodeConflict(string code)
+    {
+        foreach (var model in _externalModels)
+        {
+            if (model.Tables.Any(t => string.Equals(t.Code, code, StringComparison.OrdinalIgnoreCase)))
+                return model.DisplayName;
+        }
+        return null;
+    }
+
+    /// <summary>检查新增或改名列代码是否与本模型其他表或其他已打开物理模型的列代码冲突。</summary>
+    /// <param name="code">待校验的列代码。</param>
+    /// <returns>冲突来源位置描述；无冲突时返回空。</returns>
+    private string? FindReusableColumnCodeConflict(string code)
+    {
+        foreach (var table in _session.Document.Tables.Where(t => t.Id != _source.Id))
+        {
+            if (table.Columns.Any(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)))
+                return $"当前模型 / {table.DisplayName} ({table.Code})";
+        }
+        foreach (var model in _externalModels)
+        {
+            foreach (var table in model.Tables)
+            {
+                if (table.Columns.Any(c => string.Equals(c.Code, code, StringComparison.OrdinalIgnoreCase)))
+                    return $"{model.DisplayName} / {table.DisplayName} ({table.Code})";
+            }
+        }
+        return null;
+    }
+
     /// <summary>放弃本次定义选择，保留独立草稿。</summary>
     [RelayCommand]
     private void KeepIndependent()

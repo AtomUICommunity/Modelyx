@@ -8,6 +8,7 @@ using Modeling.Domain.Diagrams;
 using Modeling.Domain.Documents;
 using Modeling.Domain.Extensions;
 using Modeling.Domain.Physical;
+using Modeling.Domain.ProjectModel;
 using Modeling.Domain.Shared;
 using Modeling.Domain.Workspace;
 using Modeling.Persistence.Workspace;
@@ -108,6 +109,9 @@ public sealed partial class WorkbenchViewModel
         ModelCatalog.FirstOrDefault(type => type.Model == kind)?.ShortCode ?? "DOC";
     /// <summary>桌面窗口逐份确认退出时使用的脏状态。</summary>
     public bool HasUnsavedChanges => _session.IsDirty;
+
+    /// <summary>本地批量保存仅处理有修改的本地文档，团队工作副本仍由用户选择提交或另存。</summary>
+    internal bool NeedsLocalSave => HasUnsavedChanges && !_isSharedWorkingCopy && !IsHistoricalPreview;
     /// <summary>文档标签是否对应当前编辑器。</summary>
     public bool IsActiveDocument => Workspace.ActiveDocument == this;
     /// <summary>工作区切换后刷新当前标签的选中外观与标题徽章。</summary>
@@ -213,7 +217,7 @@ public sealed partial class WorkbenchViewModel
             {
                 vm._isSharedWorkingCopy = true;
                 vm.SharedOrigin = _draftOrigin;
-            } : null);
+            } : null, isNew: true);
         if (shared) opened.StatusMessage = "已新建共享草稿。编辑完成后，使用「团队 → 提交当前模型」。";
     }
 
@@ -251,18 +255,21 @@ public sealed partial class WorkbenchViewModel
         }
     }
 
-    /// <summary>将当前窗口中可由本地路径恢复的模型保存为 兼容的 <c>.sws</c> 工作空间文件。</summary>
+    /// <summary>只在 <c>.sws</c> 中登记已有文件的模型，避免为未保存的页签猜测文件名并在恢复时打开同名文件。</summary>
+    /// <returns>写出工作空间清单或用户取消后完成的任务，不改变模型保存状态。</returns>
     [RelayCommand]
     private async Task SaveWorkspaceSwsAsync()
     {
         if (!Workspace.HasDocuments) return;
         // SWS 只保存本机文件引用。远程工作副本必须通过其团队工作区重新打开。
-        var localDocuments = Workspace.Documents.Where(document => !document._isSharedWorkingCopy).ToList();
+        var localDocuments = Workspace.Documents.Where(document => !document._isSharedWorkingCopy && !document.IsHistoricalPreview &&
+            document._sourceFile is { Length: > 0 } path && IsSharedFile(path)).ToList();
         if (localDocuments.Count == 0)
         {
-            StatusMessage = "当前窗口没有可保存到本地工作空间的模型。";
+            SetStatus("WorkspaceNeedsFiles");
             return;
         }
+        int skipped = Workspace.Documents.Count - localDocuments.Count;
         WorkspaceFileModel sws = new()
         {
             Name = "Modelyx Workspace",
@@ -282,7 +289,7 @@ public sealed partial class WorkbenchViewModel
             sws.Models.Add(new WorkspaceModelEntry
             {
                 Name = docVm.DocumentDisplayName,
-                FilePath = docVm._sourceFile ?? docVm._session.FilePath ?? $"{SanitizeFileName(docVm.DocumentDisplayName)}.json",
+                FilePath = docVm._sourceFile!,
                 Kind = docVm.CurrentDocument.Kind,
                 ModelId = docVm.CurrentDocument.Id,
                 FolderPath = Workspace.GetFolderPath(Workspace.GetDocumentFolderId(docVm))
@@ -294,7 +301,7 @@ public sealed partial class WorkbenchViewModel
         var saved = await ExportTextFileAsync("保存工作空间 (.sws)", "Modelyx.sws", "sws", xml);
         if (saved is { } file)
         {
-            StatusMessage = $"已保存工作空间 {file.LocalPath ?? file.FileName}（共 {sws.Models.Count} 个模型）。";
+            SetStatus("WorkspaceFilesSaved", file.LocalPath ?? file.FileName, sws.Models.Count, skipped);
         }
     }
 
@@ -321,28 +328,39 @@ public sealed partial class WorkbenchViewModel
                 Workspace.EnsureFolderPath(folderPath);
             }
 
-            int restored = 0;
+            List<string> skipped = [];
             WorkbenchViewModel? preferred = null;
             for (int i = 0; i < sws.Models.Count; i++)
             {
                 WorkspaceModelEntry entry = sws.Models[i];
-                if (!string.IsNullOrWhiteSpace(entry.FilePath) && File.Exists(entry.FilePath))
+                try
                 {
-                    await OpenModelPathAsync(entry.FilePath);
-                    restored++;
-                    if (!string.IsNullOrWhiteSpace(entry.FolderPath) && Workspace.ActiveDocument is { } openedDoc)
+                    // 单项失败后活动页签仍是上一份模型，必须按实际打开结果归档，不能移动无关页签。
+                    string path = Path.GetFullPath(entry.FilePath);
+                    var opened = OpenModelFile((Path.GetFileName(path), path, await ReadModelFileAsync(path)), showErrors: false);
+                    if (opened is null)
                     {
-                        string? folderId = Workspace.EnsureFolderPath(entry.FolderPath);
-                        Workspace.AssignDocumentFolder(openedDoc, folderId);
+                        skipped.Add(entry.FilePath);
+                        continue;
                     }
-
-                    if (i == sws.ActiveModelIndex) preferred = Workspace.ActiveDocument;
+                    if (!string.IsNullOrWhiteSpace(entry.FolderPath))
+                        Workspace.AssignDocumentFolder(opened, Workspace.EnsureFolderPath(entry.FolderPath));
+                    if (i == sws.ActiveModelIndex) preferred = opened;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
+                    or NotSupportedException or InvalidOperationException or System.Xml.XmlException or System.Text.Json.JsonException)
+                {
+                    skipped.Add(entry.FilePath);
                 }
             }
 
             if (preferred is not null) Workspace.Open(preferred);
             Workspace.NotifyStructureChanged();
-            StatusMessage = $"已打开工作空间“{sws.Name}”，恢复 {restored}/{sws.Models.Count} 个模型（含 {sws.Folders.Count} 个目录）。";
+            var active = Workspace.ActiveDocument ?? this;
+            active.SetStatus("WorkspaceFilesOpened", sws.Name, sws.Models.Count - skipped.Count, sws.Models.Count);
+            if (skipped.Count > 0)
+                active.ShowFileError("打开工作空间 (.sws)", active.StatusMessage + Environment.NewLine +
+                    Localization.UiText.Get("WorkspaceSkippedFiles") + Environment.NewLine + string.Join(Environment.NewLine, skipped));
         }
         catch (Exception ex)
         {
@@ -397,11 +415,12 @@ public sealed partial class WorkbenchViewModel
     /// <param name="diagnostics">打开模型时产生的诊断。</param>
     /// <param name="folderId">可选的工作区目录标识。</param>
     /// <param name="prepare">加入工作区前设置原生保存与项目归属信息的回调。</param>
+    /// <param name="isNew">仅新建或生成的文档需要首次保存，打开的副本、示例和预览保持原状。</param>
     /// <returns>已经加入工作区的编辑会话。</returns>
     private WorkbenchViewModel OpenDocument(ModelDocument model, string? source, string? jsonSavePath, IEnumerable<ModelDiagnostic> diagnostics,
-        string? folderId = null, Action<WorkbenchViewModel>? prepare = null)
+        string? folderId = null, Action<WorkbenchViewModel>? prepare = null, bool isNew = false)
     {
-        var opened = new WorkbenchViewModel(_platformService, _liveDatabaseCatalogReader, Workspace, model);
+        var opened = new WorkbenchViewModel(_platformService, _liveDatabaseCatalogReader, Workspace, model, isNew);
         opened._sourceFile = source;
         opened._externalDiagnostics.AddRange(diagnostics);
         if (jsonSavePath != null) opened._session.MarkSaved(jsonSavePath);
@@ -493,17 +512,21 @@ public sealed partial class WorkbenchViewModel
         var exported = Generate(document);
         if (_nativeBaseline == null || _nativeContent == null || document.NativeModelXml != null) return exported;
         var before = Generate(_nativeBaseline);
-        return (exported.Extension, before.Xml == exported.Xml
-            ? _nativeContent : new NativeXmlChanges(_nativeContent).Apply(before.Xml, exported.Xml));
+        // ER 导出器默认写入首图引用，用户明确选择首图后两份 XML 投影可能完全相同。
+        bool erModel = document.Kind is ModelKind.Conceptual or ModelKind.Logical or ModelKind.Physical;
+        bool wasImplicit = erModel && _nativeBaseline.DefaultDiagramId is null;
+        bool isImplicit = erModel && document.DefaultDiagramId is null;
+        return (exported.Extension, before.Xml == exported.Xml && wasImplicit == isImplicit
+            ? _nativeContent : new NativeXmlChanges(_nativeContent).Apply(before.Xml, exported.Xml, wasImplicit, isImplicit));
     }
 
     /// <summary>打开单模型文件，项目成员在加入工作区前登记到其 PRJ 条目。</summary>
     /// <param name="file">选择或读取到的模型文件。</param>
-    /// <param name="projectMemberId">由当前 PRJ 打开文件时传入的项目条目标识。</param>
+    /// <param name="projectMember">由当前 PRJ 打开文件时传入的项目条目快照，包含成员标识与实际登记位置。</param>
     /// <param name="showErrors">批量导入时由目录加载器汇总失败条目。</param>
     /// <returns>新打开或找到的会话，解析失败时返回空。</returns>
     private WorkbenchViewModel? OpenModelFile((string FileName, string? LocalPath, string Content) file,
-        string? projectMemberId = null, bool showErrors = true)
+        ProjectDocumentItem? projectMember = null, bool showErrors = true)
     {
         string operation = $"打开“{file.FileName}”";
         string? source = file.LocalPath ?? file.FileName;
@@ -511,10 +534,10 @@ public sealed partial class WorkbenchViewModel
             !doc._isSharedWorkingCopy && string.Equals(doc._sourceFile, file.LocalPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
         if (existing != null)
         {
-            if (projectMemberId != null)
+            if (projectMember != null)
             {
                 existing._saveInNativeFormat = true;
-                Workspace.ProjectMemberSessions[(this, projectMemberId)] = existing;
+                Workspace.RegisterProjectMember(this, projectMember, existing);
                 Workspace.NotifyStructureChanged();
             }
             Workspace.Open(existing);
@@ -548,12 +571,13 @@ public sealed partial class WorkbenchViewModel
         }
         return OpenDocument(model, source, writableJsonPath, diagnostics, prepare: opened =>
         {
-            if (projectMemberId != null) Workspace.ProjectMemberSessions[(this, projectMemberId)] = opened;
+            if (writableJsonPath != null) opened._jsonContent = file.Content;
+            if (projectMember != null) Workspace.RegisterProjectMember(this, projectMember, opened);
             if (!NativeExtensions.Contains(Path.GetExtension(file.FileName))) return;
             opened._nativeBaseline = opened.CurrentDocument;
             opened._nativeContent = file.Content;
             opened._nativePath = file.LocalPath;
-            opened._saveInNativeFormat = projectMemberId != null || model.Kind == ModelKind.Project || file.LocalPath != null;
+            opened._saveInNativeFormat = projectMember != null || model.Kind == ModelKind.Project || file.LocalPath != null;
         });
     }
 
@@ -604,6 +628,8 @@ public sealed partial class WorkbenchViewModel
     /// <param name="continuation">用户确认关闭后才可调用的后续操作。</param>
     internal void ConfirmClose(Action continuation)
     {
+        // 正在写入时即使刚好撤销到旧保存点，写完后的磁盘内容仍可能与当前模型不同。
+        if (IsSaveInProgress) { SetStatus("WaitForSave"); return; }
         if (!_session.IsDirty) { continuation(); return; }
         _afterCloseConfirmation = continuation;
         IsCloseConfirmation = true;
@@ -628,6 +654,7 @@ public sealed partial class WorkbenchViewModel
     [RelayCommand]
     private void DiscardAndClose()
     {
+        if (IsSaveInProgress) { SetStatus("WaitForSave"); return; }
         var finish = _afterCloseConfirmation;
         CancelFileDialog();
         finish?.Invoke();

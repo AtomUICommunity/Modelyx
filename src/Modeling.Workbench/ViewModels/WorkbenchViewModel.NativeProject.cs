@@ -18,7 +18,6 @@ public sealed partial class WorkbenchViewModel
     private string? _nativeContent;
     private string? _nativePath;
     private bool _saveInNativeFormat;
-    private bool _nativeSaveInProgress;
 
     /// <summary>团队项目的成员由服务器管理，审阅者不可修改工程引用。</summary>
     internal bool CanAddProjectMember => CurrentDocument.Kind == ModelKind.Project && !IsTeamDocument && !_session.IsReadOnly;
@@ -96,11 +95,17 @@ public sealed partial class WorkbenchViewModel
     }
 
     /// <summary>从项目树的右键入口打开成员，调用该树节点所属的项目会话。</summary>
+    /// <param name="node">已展开的模型或待解析的项目条目。空节点不执行操作。</param>
+    /// <returns>切换到已打开会话或完成成员加载的任务。</returns>
     [RelayCommand]
     private Task OpenProjectMemberAsync(BrowserTreeNodeViewModel? node)
     {
-        if (node is { ProjectOwner: not null, Owner: { } member })
+        if (node is { ProjectOwner: { } project, ProjectMemberId: { } id, Owner: { } member })
         {
+            // 右键菜单可能仍持有改址前的树节点，此时按当前条目重新定位。
+            if (!Workspace.Documents.Contains(member) || !project.CurrentDocument.ProjectDocuments.Any(
+                    item => item.Id == id && item.Location == node.ProjectLocation))
+                return project.OpenProjectMemberByIdAsync(id);
             Workspace.ActiveDocument = member;
             node.IsExpanded = true;
             return Task.CompletedTask;
@@ -115,7 +120,7 @@ public sealed partial class WorkbenchViewModel
     private async Task OpenProjectMemberByIdAsync(string id)
     {
         if (CurrentDocument.ProjectDocuments.FirstOrDefault(i => i.Id == id) is not { } member) return;
-        if (Workspace.ProjectMemberSessions.TryGetValue((this, id), out var opened))
+        if (Workspace.FindProjectMember(this, member) is { } opened)
         {
             Workspace.ActiveDocument = opened;
             return;
@@ -126,7 +131,7 @@ public sealed partial class WorkbenchViewModel
             string location = ProjectMemberLocation(member);
             if (_isSharedWorkingCopy)
             {
-                await Workspace.Team.OpenProjectReferenceAsync(this, id, location);
+                await Workspace.Team.OpenProjectReferenceAsync(this, member, location);
                 return;
             }
             string name = location.Split('/').Last();
@@ -139,13 +144,13 @@ public sealed partial class WorkbenchViewModel
             string? path = _nativePath == null ? null : ResolveMemberPath(_nativePath, location);
             if (!OperatingSystem.IsBrowser() && path != null && File.Exists(path))
             {
-                OpenModelFile((Path.GetFileName(path), path, await ReadModelFileAsync(path)), projectMemberId: id);
+                OpenModelFile((Path.GetFileName(path), path, await ReadModelFileAsync(path)), projectMember: member);
                 return;
             }
             if (await _platformService.OpenTextFileAsync($"定位项目模型 {name}", [$"*{extension}"]) is not { } selected) return;
             if (!string.Equals(selected.FileName, name, StringComparison.OrdinalIgnoreCase))
                 throw new IOException($"项目成员需要文件“{name}”，选择的是“{selected.FileName}”。");
-            OpenModelFile(selected, projectMemberId: id);
+            OpenModelFile(selected, projectMember: member);
         }
         catch (Exception ex) { ShowFileError($"打开项目成员“{member.Name}”", ex.Message); }
     }
@@ -228,11 +233,10 @@ public sealed partial class WorkbenchViewModel
     /// <summary>保存原生会话并更新底稿。成员文件由其自身页签保存，项目页签保存工程定义。</summary>
     private async Task<bool> TrySaveNativeModelAsync()
     {
-        if (_nativeSaveInProgress) return false;
-        _nativeSaveInProgress = true;
         try
         {
             var snapshot = CurrentDocument;
+            var markSaved = _session.CaptureSavePoint();
             var (extension, content) = BuildNativeExport(snapshot);
             if (_pdImporter.ImportFromXml(content, $"model.{extension}").Document is not { } verified || verified.Kind != snapshot.Kind)
                 throw new IOException("保存内容未通过模型格式回读，已停止写入。");
@@ -257,13 +261,11 @@ public sealed partial class WorkbenchViewModel
             }
             _nativeContent = content;
             _nativeBaseline = snapshot;
-            if (!ReferenceEquals(snapshot, CurrentDocument)) return false;
             _sourceFile = name;
-            _session.MarkSaved();
-            StatusMessage = $"已保存模型：{name}";
-            return true;
+            markSaved(null);
+            SetStatus(HasUnsavedChanges ? "SavedEarlierVersion" : "ModelSaved", name);
+            return !HasUnsavedChanges;
         }
         catch (Exception ex) { ShowFileError("保存模型文件", ex.Message); return false; }
-        finally { _nativeSaveInProgress = false; }
     }
 }

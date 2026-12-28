@@ -18,6 +18,7 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     private readonly Action _close;
     private readonly Func<SqlServerScriptOptions>? _previewFormat;
     private readonly Func<string, string, Task<bool>>? _savePreview;
+    private readonly Func<bool>? _enforceUniqueCodes;
     private readonly DdlGeneratorRegistry _ddlRegistry = new(new ModelValidator());
     private Table _source;
     private List<DatabaseTrigger> _sourceTriggers = [];
@@ -30,14 +31,17 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
     /// <param name="close">确认或取消时关闭当前属性窗口。</param>
     /// <param name="previewFormat">读取工作区共享的单表格式。</param>
     /// <param name="savePreview">通过宿主保存当前预览，取消时返回 false。</param>
+    /// <param name="enforceUniqueCodes">读取工作区全局代码唯一开关。</param>
     public TablePropertiesViewModel(DocumentSession session, Table table, string? columnId, Action close,
-        Func<SqlServerScriptOptions>? previewFormat = null, Func<string, string, Task<bool>>? savePreview = null)
+        Func<SqlServerScriptOptions>? previewFormat = null, Func<string, string, Task<bool>>? savePreview = null,
+        Func<bool>? enforceUniqueCodes = null)
     {
         _session = session;
         _source = table;
         _close = close;
         _previewFormat = previewFormat;
         _savePreview = savePreview;
+        _enforceUniqueCodes = enforceUniqueCodes;
         _name = table.DisplayName;
         _code = table.Code;
         _owner = table.Schema;
@@ -482,14 +486,24 @@ public sealed partial class TablePropertiesViewModel : ObservableObject
         else if (others.Any(t => string.Equals(t.PackageName ?? "", _source.PackageName ?? "", StringComparison.OrdinalIgnoreCase)
             && string.Equals(t.DisplayName, name, StringComparison.OrdinalIgnoreCase)))
             ErrorText = $"同一包中已存在名称为“{name}”的表。";
+        else if (_enforceUniqueCodes?.Invoke() == true
+            && !string.Equals(code, _source.Code, StringComparison.OrdinalIgnoreCase)
+            && FindExternalTableCodeConflict(code) is { } externalTableOwner)
+            ErrorText = $"表代码“{code}”已在模型“{externalTableOwner}”中存在。当前已开启全局代码唯一，请修改代码或在「设置」中关闭全局代码唯一。";
         if (HasError) { SelectedTab = 0; return false; }
         HashSet<string> names = new(StringComparer.OrdinalIgnoreCase), codes = new(StringComparer.OrdinalIgnoreCase);
+        bool enforceUnique = _enforceUniqueCodes?.Invoke() == true;
+        var originalCodes = _source.Columns.ToDictionary(c => c.Id, c => c.Code, StringComparer.Ordinal);
         foreach (var row in Columns)
         {
             if (string.IsNullOrWhiteSpace(row.Name) || string.IsNullOrWhiteSpace(row.Code))
                 ErrorText = "列的名称和代码不能为空。";
             else if (!names.Add(row.Name.Trim())) ErrorText = $"表内的列名称“{row.Name}”重复。";
             else if (!codes.Add(row.Code.Trim())) ErrorText = $"表内的列代码“{row.Code}”重复。";
+            else if (enforceUnique && !_bindings.ContainsKey(row.Id)
+                && (!originalCodes.TryGetValue(row.Id, out var oldCode) || !string.Equals(oldCode, row.Code.Trim(), StringComparison.OrdinalIgnoreCase))
+                && FindReusableColumnCodeConflict(row.Code.Trim()) is { } columnConflict)
+                ErrorText = $"列代码“{row.Code.Trim()}”已在「{columnConflict}」中存在。当前已开启全局代码唯一，请通过下方「复用定义」引入，或在「设置」中关闭全局代码唯一。";
             if (HasError) { SelectedTab = 1; SelectedColumn = row; return false; }
         }
         if (Keys.Validate() is { } keyError) { SelectedTab = 2; ErrorText = keyError; return false; }

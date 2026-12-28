@@ -51,17 +51,54 @@ async Task<string> Call(McpClient client, string name, Dictionary<string, object
     return text;
 }
 
-/// <summary>为同一份快照构造独立的字段替换操作。</summary>
-Task<string> Patch(McpClient client, string revision, string path, string value, int tab, bool error = false) =>
+/// <summary>通过真实管道向指定页签提交单条字符串字段操作，并核对成功或拒绝状态。</summary>
+/// <param name="client">提交补丁的独立客户端。</param>
+/// <param name="revision">读取目标模型时取得的票据。</param>
+/// <param name="path">字段的 JSON Pointer。</param>
+/// <param name="value">待写入或比较的字段值。</param>
+/// <param name="tab">从零开始的页签下标。</param>
+/// <param name="error">为真时预期工具拒绝本次操作。</param>
+/// <param name="op">测试、替换或新增字段的操作名称。</param>
+/// <returns>供后续核对版本和差异标记的工具响应。</returns>
+Task<string> Patch(McpClient client, string revision, string path, string value, int tab, bool error = false, string op = "replace") =>
     Call(client, "workbench_patch", new()
     {
         ["tab"] = tab, ["revision"] = revision, ["apply"] = true,
-        ["changes"] = new JsonArray(new JsonObject { ["op"] = "replace", ["path"] = path, ["value"] = value })
+        ["changes"] = new JsonArray(new JsonObject { ["op"] = op, ["path"] = path, ["value"] = value })
     }, error);
 
 /// <summary>从指定页签获取快照票据，不改变活动页签。</summary>
 async Task<string> Revision(McpClient client, int tab) =>
     JsonNode.Parse(await Call(client, "workbench_model", new() { ["tab"] = tab }))!["revision"]!.GetValue<string>();
+
+/// <summary>在已保存的后台页签制造可重做的修改，验证测试、等值写入及批内抵消都不占用历史记录。</summary>
+/// <param name="client">连接当前窗口的可编辑客户端。</param>
+/// <returns>完成管道调用并实际重做、撤销一次原修改的任务。</returns>
+async Task CheckUnchangedPatch(McpClient client)
+{
+    var doc = workspace.Documents[0];
+    string name = doc.CurrentDocument.DisplayName;
+    await Patch(client, await Revision(client, 0), "/displayName", "redo me", 0);
+    doc.UndoCommand.Execute(null);
+    string revision = await Revision(client, 0);
+    foreach (string op in new[] { "test", "replace" })
+    {
+        string response = await Patch(client, revision, "/displayName", name, 0, op: op);
+        if (JsonNode.Parse(response)!["changed"]!.GetValue<bool>()) throw new Exception(op + " 误报内容变化");
+    }
+    await Call(client, "workbench_patch", new()
+    {
+        ["tab"] = 0, ["revision"] = revision, ["apply"] = true,
+        ["changes"] = new JsonArray(
+            new JsonObject { ["op"] = "replace", ["path"] = "/displayName", ["value"] = "temporary" },
+            new JsonObject { ["op"] = "replace", ["path"] = "/displayName", ["value"] = name })
+    });
+    if (doc.HasUnsavedChanges || doc.CanUndo || !doc.CanRedo || revision != await Revision(client, 0))
+        throw new Exception("无变化的补丁改变了保存状态、版本或历史记录");
+    doc.RedoCommand.Execute(null);
+    if (doc.CurrentDocument.DisplayName != "redo me") throw new Exception("原编辑无法重做");
+    doc.UndoCommand.Execute(null);
+}
 
 /// <summary>用真实桌面打开流程加载临时模型，验证跨项目切换时已建立的连接不需要重启。</summary>
 async Task Open(string file)
@@ -142,6 +179,8 @@ async Task Exercise()
         string files = await Call(a, "list_models");
         if (!files.Contains("two.json") || files.Contains("one.json")) throw new Exception("目录未跟随活动页签");
         await Call(b, "list_models", new() { ["directory"] = ".." }, true);
+        Console.WriteLine("Checking unchanged patches and redo");
+        await CheckUnchangedPatch(a);
         string revision = await Revision(a, 0);
         Console.WriteLine("Checking parallel edits");
         if (revision != await Revision(b, 0)) throw new Exception("版本不一致");
@@ -151,6 +190,16 @@ async Task Exercise()
         if (model.DisplayName != "alpha" || model.Diagrams[0].Name != "beta") throw new Exception("并发修改丢失");
         await Patch(a, revision, "/displayName", "conflict", 0, true);
         await Patch(b, revision, "/displayName", "wrong-tab", 1, true);
+        // 新建图纸未指定 Code。允许 add 与不相关的名称修改合并，拒绝拼写错误、缺失字段替换和旧票据覆盖。
+        Console.WriteLine("Checking omitted model fields");
+        string beforeAdd = await Revision(a, 0);
+        await Patch(a, beforeAdd, "/diagrams/0/Code", "typo", 0, error: true, op: "add");
+        await Patch(a, beforeAdd, "/diagrams/0/code", "missing", 0, error: true);
+        string added = await Patch(a, revision, "/diagrams/0/code", "D01", 0, op: "add");
+        await Patch(b, beforeAdd, "/diagrams/0/code", "D02", 0, error: true, op: "add");
+        var diagram = workspace.Documents[0].CurrentDocument.Diagrams[0];
+        if (!JsonNode.Parse(added)!["changed"]!.GetValue<bool>() || diagram.Code != "D01" || diagram.Name != "beta")
+            throw new Exception("补充图纸代码时未保留正确的并发修改");
         var first = await Revision(a, 0);
         var second = await Revision(b, 1);
         await Task.WhenAll(Patch(a, first, "/displayName", "left", 0), Patch(b, second, "/displayName", "right", 1));

@@ -8,6 +8,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using System.Xml.Linq;
 using Modeling.Workbench.Bootstrap;
 using Modeling.Workbench.Services;
 using Modeling.Workbench.ViewModels;
@@ -93,13 +94,13 @@ try
         window.MouseUp(to, MouseButton.Left);
         Refresh();
     }
-    void Expect(string[] order)
+    void Expect(string[] order, string? expectedDefault = null)
     {
         Check(vm.CurrentDocument.Diagrams.Select(d => d.Id).SequenceEqual(order), "模型图纸顺序不正确");
         Check(vm.Diagrams.Select(d => d.Id).SequenceEqual(order), "图纸下拉框未同步");
         Check(vm.WorkspaceExplorerRoots.Single().Children.Single().Children.Where(n => n.Category == "ModelDiagram")
             .Select(n => n.ObjectId).SequenceEqual(order.Select(id => vm.CurrentDocument.Id + "|" + id)), "对象树顺序不正确");
-        Check(vm.CurrentDocument.DefaultDiagramId == ids[0], "默认图纸被改变");
+        Check(vm.CurrentDocument.DefaultDiagramId == (expectedDefault ?? ids[0]), "默认图纸不正确");
     }
 
     var point = Row(2, .5);
@@ -128,6 +129,82 @@ try
     vm = Open();
     Expect(reordered);
     Check(vm.ActiveDiagramId == ids[0], "重新打开时没有定位原默认图纸");
+    Check(vm.IsActiveDiagramDefault && !vm.SetDefaultDiagramCommand.CanExecute(null), "已有默认图纸时应禁用重复设置");
+    vm.SelectedDiagramTab = vm.Diagrams.Single(d => d.Id == ids[2]);
+    vm.CurrentUserRole = "Reviewer";
+    Check(!vm.SetDefaultDiagramCommand.CanExecute(null), "只读角色可修改默认图纸");
+    vm.SetDefaultDiagramCommand.Execute(null);
+    Check(!vm.CanUndo && !vm.HasUnsavedChanges, "只读操作产生了编辑记录");
+    vm.CurrentUserRole = "Architect";
+    Check(vm.SetDefaultDiagramCommand.CanExecute(null), "切换到另一张图纸后不能设为默认");
+    vm.SetDefaultDiagramCommand.Execute(null);
+    vm.SetDefaultDiagramCommand.Execute(null);
+    Expect(reordered, ids[2]);
+    Check(vm.IsActiveDiagramDefault && vm.HasUnsavedChanges, "指定默认图纸后状态未更新");
+    vm.UndoCommand.Execute(null);
+    Expect(reordered);
+    Check(!vm.HasUnsavedChanges && vm.ActiveDiagramId == ids[2], "撤销指定默认图纸不应切换画布或留下多余历史");
+    vm.RedoCommand.Execute(null);
+    Wait(vm.SaveJsonModelCommand.ExecuteAsync(null));
+    Check(!vm.HasUnsavedChanges, vm.FileMessageText);
+    vm = Open();
+    Expect(reordered, ids[2]);
+    Check(vm.ActiveDiagramId == ids[2], "重新打开后未展示新默认图纸");
+
+    // 外部提供的 CDM 可能包含其他对象对图纸的引用，删除和改写 XML 仅使用脚本内置样本。
+    if (args.Length == 0 || kind != "Conceptual")
+    {
+        var deleted = vm.WorkspaceExplorerRoots.Single().Children.Single().Children.Single(n =>
+            n.Category == "ModelDiagram" && n.ObjectId.EndsWith("|" + ids[2]));
+        string[] remaining = [ids[1], ids[0]];
+        vm.DeleteActiveDiagramCommand.Execute(null);
+        Expect(remaining, ids[1]);
+        vm.DeleteBrowserNodeCommand.Execute(deleted);
+        Expect(remaining, ids[1]);
+        vm.UndoCommand.Execute(null);
+        Expect(reordered, ids[2]);
+        Check(!vm.HasUnsavedChanges, "删除图纸及修复默认引用必须能一次撤销");
+        vm.RedoCommand.Execute(null);
+        Wait(vm.SaveJsonModelCommand.ExecuteAsync(null));
+        Check(!vm.HasUnsavedChanges, vm.FileMessageText);
+        vm = Open();
+        Expect(remaining, ids[1]);
+        Check(vm.ActiveDiagramId == ids[1], "删除默认图纸后未定位存留图纸");
+
+        var legacy = XDocument.Load(file);
+        legacy.Descendants(XName.Get("DefaultDiagram", "collection")).Single().Remove();
+        legacy.Save(file);
+        vm = Open();
+        Check(vm.CurrentDocument.DefaultDiagramId is null && vm.ActiveDiagramId == ids[1], "旧模型应按顺序打开首图");
+        vm.SetDefaultDiagramCommand.Execute(null);
+        Wait(vm.SaveJsonModelCommand.ExecuteAsync(null));
+        Check(!vm.HasUnsavedChanges && Open().CurrentDocument.DefaultDiagramId == ids[1], "显式指定首张图纸未写入旧模型");
+        vm.UndoCommand.Execute(null);
+        Wait(vm.SaveJsonModelCommand.ExecuteAsync(null));
+        Check(!vm.HasUnsavedChanges && Open().CurrentDocument.DefaultDiagramId is null, "撤销首次设置后未清除原生默认引用");
+
+        // 早期 XML 仅靠文件内的 Id 引用图纸，没有跨文件的 ObjectID。
+        var sheets = legacy.Descendants(XName.Get(kind + "Diagrams", "collection")).Single();
+        sheets.Elements().Elements(XName.Get("ObjectID", "attribute")).Remove();
+        legacy.Save(file);
+        vm = Open();
+        vm.SelectedDiagramTab = vm.Diagrams.Last();
+        vm.SetDefaultDiagramCommand.Execute(null);
+        Wait(vm.SaveJsonModelCommand.ExecuteAsync(null));
+        Check(!vm.HasUnsavedChanges, vm.FileMessageText);
+        vm = Open();
+        Check(vm.IsActiveDiagramDefault && vm.ActiveDiagramId == vm.Diagrams.Last().Id, "默认引用未指向旧图纸的 XML Id");
+
+        // 只有模型定义时，打开会自动生成总图。保存默认引用还需补上这张图纸的原生定义。
+        sheets.Remove();
+        legacy.Save(file);
+        vm = Open();
+        vm.SetDefaultDiagramCommand.Execute(null);
+        Wait(vm.SaveJsonModelCommand.ExecuteAsync(null));
+        Check(!vm.HasUnsavedChanges && Open().IsActiveDiagramDefault, "缺少原始图纸定义时默认图纸无法写回");
+        vm.AddBpmDiagramCommand.Execute(null);
+        Check(!vm.SupportsDefaultDiagram && !vm.SetDefaultDiagramCommand.CanExecute(null), "跨类型图纸不能作为原生 ER 模型默认图");
+    }
     Console.WriteLine($"{kind} diagram order OK ({ids.Length} diagrams)");
 }
 finally

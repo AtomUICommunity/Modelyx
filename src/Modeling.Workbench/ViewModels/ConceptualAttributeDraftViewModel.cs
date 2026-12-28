@@ -13,11 +13,24 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
     private readonly DataItem? _item;
 
     /// <summary>从已有绑定或新行创建独立草稿，以稳定标识保留共享引用。</summary>
-    public ConceptualAttributeDraftViewModel(ConceptualAttribute attribute, DataItem? item, bool isNewItem = false)
+    /// <param name="attribute">实体中的属性绑定对象。</param>
+    /// <param name="item">关联的共享数据项，引用丢失时为空。</param>
+    /// <param name="isNewItem">是否为本次编辑新建的本地数据项。</param>
+    /// <param name="isExplicitlyReused">是否明确通过复用入口引入（包含跨模型复用）。</param>
+    /// <param name="reusedFromModel">跨模型复用时的来源模型名称。</param>
+    public ConceptualAttributeDraftViewModel(
+        ConceptualAttribute attribute,
+        DataItem? item,
+        bool isNewItem = false,
+        bool isExplicitlyReused = false,
+        string? reusedFromModel = null)
     {
         _attribute = attribute;
         _item = item;
         IsNewItem = isNewItem;
+        IsExplicitlyReused = isExplicitlyReused;
+        ReusedFromModel = reusedFromModel;
+        OriginalCode = item?.Code ?? "";
         _name = item?.DisplayName ?? "";
         _code = item?.Code ?? "";
         _originalType = _selectedType = ConceptualDataType.Resolve(item?.LogicalType ?? LogicalDataType.NVarChar, item?.RawDataType);
@@ -32,18 +45,40 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
 
     /// <summary>属性绑定在当前实体中的稳定标识。</summary>
     public string Id => _attribute.Id;
+
     /// <summary>属性引用的数据项标识。</summary>
     public string DataItemId => _attribute.DataItemId;
+
     /// <summary>新行的数据项仅在成功应用时创建。</summary>
     public bool IsNewItem { get; }
+
+    /// <summary>是否明确通过「复用数据项」流程引入，用于放行全局代码唯一约束。</summary>
+    public bool IsExplicitlyReused { get; }
+
+    /// <summary>跨模型复用时的来源模型名，仅用于来源追踪与提示。</summary>
+    public string? ReusedFromModel { get; }
+
+    /// <summary>加载草稿时的原始代码，用于判断用户本次是否手工修改了代码。</summary>
+    public string OriginalCode { get; }
+
     /// <summary>原模型引用丢失，可复用另一个有效数据项修复此绑定。</summary>
     public bool IsMissing => _item is null;
+
     /// <summary>属性类型选择器使用原生类型列表。</summary>
     public static IReadOnlyList<ConceptualDataType> Types => ConceptualDataType.Choices;
+
+    /// <summary>行在当前实体属性列表中的 1 基序号。</summary>
+    [ObservableProperty] private int _rowNumber;
+
+    /// <summary>当前行是否处于校验失败高亮状态。</summary>
+    [ObservableProperty] private bool _hasValidationError;
+
     /// <summary>数据项业务名称。</summary>
     [ObservableProperty] private string _name;
+
     /// <summary>数据项代码。</summary>
     [ObservableProperty] private string _code;
+
     /// <summary>数据项逻辑类型。</summary>
     public LogicalDataType LogicalType
     {
@@ -69,12 +104,74 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
             OnPropertyChanged(nameof(IsMax));
             if (!value.HasPrecision) Precision = "";
             if (!value.HasScale) Scale = "";
+            NotifySpecChanged();
         }
     }
+
+    /// <summary>当前类型是否支持长度或精度参数，用于决定行内规格输入框是否可编辑。</summary>
+    public bool HasSpec => SelectedType.HasLength || SelectedType.HasPrecision || SelectedType.IsCustom;
+
+    /// <summary>行内规格列输入提示文本。</summary>
+    public string SpecPlaceholder => SelectedType.IsCustom ? "自定义类型"
+        : SelectedType.HasLength ? (SelectedType.SupportsMax ? "如 64 / MAX" : "如 64")
+        : SelectedType.HasPrecision ? (SelectedType.HasScale ? "如 18,2" : "如 18")
+        : "—";
+
+    /// <summary>行内紧凑规格编辑文本：字符/二进制显示长度或 MAX，数值显示精度或 精度,小数位。</summary>
+    public string SpecText
+    {
+        get
+        {
+            if (SelectedType.IsCustom) return CustomType;
+            if (SelectedType.HasLength) return IsMax ? "MAX" : Length;
+            if (SelectedType.HasPrecision)
+            {
+                string prec = Precision.Trim();
+                string scale = Scale.Trim();
+                if (SelectedType.HasScale && scale.Length > 0) return $"{prec},{scale}";
+                return prec;
+            }
+            return "";
+        }
+        set
+        {
+            string text = value?.Trim() ?? "";
+            if (SelectedType.IsCustom)
+            {
+                CustomType = text;
+            }
+            else if (SelectedType.HasLength)
+            {
+                if (string.Equals(text, "MAX", StringComparison.OrdinalIgnoreCase) && SelectedType.SupportsMax)
+                    Length = "MAX";
+                else
+                    Length = text;
+            }
+            else if (SelectedType.HasPrecision)
+            {
+                int comma = text.IndexOfAny([',', '，']);
+                if (comma >= 0 && SelectedType.HasScale)
+                {
+                    Precision = text[..comma].Trim();
+                    Scale = text[(comma + 1)..].Trim();
+                }
+                else
+                {
+                    Precision = text;
+                    if (SelectedType.HasScale) Scale = "";
+                }
+            }
+            NotifySpecChanged();
+        }
+    }
+
     /// <summary>数据项业务注释。</summary>
     [ObservableProperty] private string _comment;
+
     /// <summary>Other 仅接受自定义类型标识符，原文件中的未知声明仍按原样保留。</summary>
     [ObservableProperty] private string _customType;
+
+    partial void OnCustomTypeChanged(string value) => NotifySpecChanged();
 
     private string OriginalLength => ConceptualDataType.IsMax(_item?.RawDataType) ? "MAX" : Number(_item?.Length);
 
@@ -89,23 +186,35 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         }
     }
 
-    partial void OnLengthChanged(string value) => OnPropertyChanged(nameof(IsMax));
+    partial void OnLengthChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsMax));
+        NotifySpecChanged();
+    }
 
     /// <summary>可选字符串或二进制长度，保留未通过验证的输入。</summary>
     [ObservableProperty] private string _length;
+
     /// <summary>可选数值精度。</summary>
     [ObservableProperty] private string _precision;
+
+    partial void OnPrecisionChanged(string value) => NotifySpecChanged();
+
     /// <summary>可选小数位数。</summary>
     [ObservableProperty] private string _scale;
+
+    partial void OnScaleChanged(string value) => NotifySpecChanged();
+
     /// <summary>当前实体中是否必须填写该属性。</summary>
     [ObservableProperty] private bool _isMandatory;
+
     /// <summary>是否构成实体的主标识，可与多行共同形成复合主标识。</summary>
     [ObservableProperty] private bool _isPrimaryIdentifier;
 
-    /// <summary>默认同名同码的数据项在名称变化时同步代码；手动指定的独立代码继续保留。</summary>
+    /// <summary>默认同名同码且新名称为 ASCII 标识符时同步代码；输入中文业务名时不把物理代码覆盖成中文。</summary>
     partial void OnNameChanged(string? oldValue, string newValue)
     {
-        if (Code == oldValue) Code = newValue;
+        if (Code == oldValue && IsIdentifierLike(newValue)) Code = newValue;
     }
 
     /// <summary>主标识按照源文件规则始终必填，取消主标识后可自行调整必填。</summary>
@@ -178,11 +287,34 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
     }
 
     /// <summary>复用另一数据项后使用原属性的稳定标识和本地标记。</summary>
-    public ConceptualAttributeDraftViewModel Rebind(DataItem item)
+    /// <param name="item">要绑定的目标数据项。</param>
+    /// <param name="isNewItem">跨模型复用克隆为本地数据项时为 <c>true</c>。</param>
+    /// <param name="reusedFromModel">跨模型复用时的来源模型名。</param>
+    /// <returns>重新绑定后的属性草稿行。</returns>
+    public ConceptualAttributeDraftViewModel Rebind(DataItem item, bool isNewItem = false, string? reusedFromModel = null)
     {
         var attribute = ToAttribute();
         attribute.DataItemId = item.Id;
-        return new(attribute, item);
+        return new(attribute, item, isNewItem: isNewItem, isExplicitlyReused: true, reusedFromModel: reusedFromModel);
+    }
+
+    /// <summary>通知规格编辑文本与占位符刷新，保持表格列与详情卡片实时联动。</summary>
+    private void NotifySpecChanged()
+    {
+        OnPropertyChanged(nameof(HasSpec));
+        OnPropertyChanged(nameof(SpecPlaceholder));
+        OnPropertyChanged(nameof(SpecText));
+    }
+
+    /// <summary>判断文本是否由纯 ASCII 字母、数字、下划线或空白构成，避免中文业务名覆盖物理代码。</summary>
+    private static bool IsIdentifierLike(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return true;
+        foreach (char ch in text)
+        {
+            if (ch > 127) return false;
+        }
+        return true;
     }
 
     private static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "";

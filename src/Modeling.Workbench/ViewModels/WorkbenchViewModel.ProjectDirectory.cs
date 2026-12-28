@@ -124,7 +124,7 @@ public sealed partial class WorkbenchViewModel
                 // 相同文件只解析一次。工程之间相互引用也通过同一映射终止。
                 if (loaded.TryGetValue(path, out var opened))
                 {
-                    Workspace.ProjectMemberSessions[(item.Session, member.Id)] = opened;
+                    Workspace.RegisterProjectMember(item.Session, member, opened);
                     continue;
                 }
 
@@ -137,7 +137,7 @@ public sealed partial class WorkbenchViewModel
                 try
                 {
                     opened = item.Session.OpenModelFile((Path.GetFileName(path), null, await directory.ReadTextAsync(path)),
-                        projectMemberId: member.Id, showErrors: false);
+                        projectMember: member, showErrors: false);
                     if (opened is not null)
                     {
                         loaded.Add(path, opened);

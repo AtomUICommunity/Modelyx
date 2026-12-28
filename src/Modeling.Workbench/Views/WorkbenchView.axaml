@@ -152,6 +152,7 @@
             <KeyBinding Gesture="Ctrl+N" Command="{Binding ShowNewModelCommand}"/>
             <KeyBinding Gesture="Ctrl+O" Command="{Binding OpenJsonModelCommand}"/>
             <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveJsonModelCommand}"/>
+            <KeyBinding Gesture="Ctrl+Alt+S" Command="{Binding Workspace.SaveAllCommand}"/>
             <KeyBinding Gesture="Ctrl+Shift+S" Command="{Binding SaveModelAsCommand}"/>
             <KeyBinding Gesture="Ctrl+Z" Command="{Binding UndoCommand}"/>
             <KeyBinding Gesture="Ctrl+Y" Command="{Binding RedoCommand}"/>
@@ -180,6 +181,8 @@
                 <MenuItem Header="{DynamicResource Ui.CloseModel}" InputGesture="Ctrl+Alt+F4" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding CloseModelCommand}"/>
                 <Separator/>
                 <MenuItem Header="{DynamicResource Ui.Save}" InputGesture="Ctrl+S" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveJsonModelCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.SaveAll}" InputGesture="Ctrl+Alt+S" IsVisible="{Binding Workspace.SupportsSaveAll}"
+                          IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding Workspace.SaveAllCommand}"/>
                 <MenuItem Header="{DynamicResource Ui.SaveAsXMLModel}" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding ExportNativeModelCommand}"/>
                 <MenuItem Header="{DynamicResource Ui.SaveAs}" InputGesture="Ctrl+Shift+S" IsEnabled="{Binding Workspace.HasDocuments}" Command="{Binding SaveModelAsCommand}"/>
                 <Separator/>
@@ -244,6 +247,8 @@
                     <MenuItem Header="{DynamicResource Ui.DataMovementAndETLDMM}" Command="{Binding AddDmmDiagramCommand}"/>
                     <MenuItem Header="{DynamicResource Ui.FreeformDiagramFEM}" Command="{Binding AddFreeModelDiagramCommand}"/>
                 </MenuItem>
+                <MenuItem Header="{DynamicResource Ui.SetDefaultDiagram}" IsVisible="{Binding SupportsDefaultDiagram}"
+                          ToggleType="CheckBox" IsChecked="{Binding IsActiveDiagramDefault, Mode=OneWay}" Command="{Binding SetDefaultDiagramCommand}"/>
                 <MenuItem Header="{DynamicResource Ui.NewTable}" Command="{Binding AddTableCommand}"/>
                 <MenuItem Header="{DynamicResource Ui.NewPhysicalPackage}" IsVisible="{Binding CanOpenDatabaseGeneration}" Command="{Binding NewPhysicalPackageCommand}" />
                 <MenuItem Header="{DynamicResource Ui.NewView}" Command="{Binding AddDatabaseViewCommand}"/>
@@ -324,6 +329,11 @@
               </MenuItem>
               <MenuItem Header="{DynamicResource Ui.Settings}">
                 <MenuItem Header="{DynamicResource Ui.AppearanceAndLanguage}" Command="{Binding Workspace.ShowAppearanceCommand}"/>
+                <MenuItem Header="{DynamicResource Ui.GlobalUniqueCodesSetting}"
+                          ToggleType="CheckBox"
+                          IsChecked="{Binding Workspace.EnforceUniqueCodes, Mode=OneWay}"
+                          Command="{Binding Workspace.ToggleEnforceUniqueCodesCommand}"/>
+                <Separator/>
                 <MenuItem Header="{DynamicResource Ui.CheckForUpdates}" IsVisible="{Binding Workspace.Updates.Enabled}" Command="{Binding Workspace.Updates.CheckCommand}"/>
               </MenuItem>
             </Menu>
@@ -1887,7 +1897,7 @@
                 BorderThickness="0,1,0,0"
                 BorderBrush="{Binding SelectedTheme.BorderBrush}"
                 Background="{Binding SelectedTheme.StatusBarBgBrush}">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12">
                 <TextBlock Grid.Column="0"
                            Text="{loc:Translate {Binding StatusMessage}}"
                            FontSize="11.5"
@@ -1895,6 +1905,20 @@
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />
                 <Button Grid.Column="1"
+                        IsVisible="{Binding Workspace.Updates.ShowStatusPill}"
+                        Padding="8,1"
+                        CornerRadius="9"
+                        Background="#2E3B82F6"
+                        BorderBrush="#663B82F6"
+                        BorderThickness="1"
+                        Command="{Binding Workspace.Updates.ToggleFromPillCommand}">
+                    <TextBlock Text="{Binding Workspace.Updates.PillText}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
+                               VerticalAlignment="Center" />
+                </Button>
+                <Button Grid.Column="2"
                         Padding="6,1"
                         Background="Transparent"
                         BorderThickness="0"
@@ -1906,20 +1930,20 @@
                                Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
                                VerticalAlignment="Center" />
                 </Button>
-                <TextBlock Grid.Column="2"
+                <TextBlock Grid.Column="3"
                            Text="{Binding SelectedDialect, StringFormat='DBMS: {0}'}"
                            IsVisible="{Binding CanOpenDatabaseGeneration}"
                            FontSize="11.5"
                            Opacity="0.92"
                            Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
                            VerticalAlignment="Center" />
-                <TextBlock Grid.Column="3"
+                <TextBlock Grid.Column="4"
                            Text="{loc:Translate {Binding SelectedTheme.DisplayName}, Format=ThemeStatus}"
                            FontSize="11.5"
                            Opacity="0.92"
                            Foreground="{Binding SelectedTheme.StatusBarFgBrush}"
                            VerticalAlignment="Center" />
-                <TextBlock Grid.Column="4"
+                <TextBlock Grid.Column="5"
                            Text="{loc:Translate {Binding ZoomPercentText}, Format=ZoomStatus}"
                            FontSize="11.5"
                            Opacity="0.92"
