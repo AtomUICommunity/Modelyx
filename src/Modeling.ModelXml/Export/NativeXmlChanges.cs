@@ -26,12 +26,25 @@ public sealed class NativeXmlChanges
     }
 
     /// <summary>比较同一编辑会话生成的两份模型 XML，并以原文件的命名空间、元数据和对象为底稿写回。</summary>
-    public string Apply(string before, string after)
+    public string Apply(string before, string after) => Apply(before, after, false, false);
+
+    /// <summary>合并原生 XML。导出器会为未指定默认图纸的 ER 模型生成首图引用，比较时排除这类临时引用。</summary>
+    /// <param name="before">上一次读取或保存时的模型投影。</param>
+    /// <param name="after">包含待保存编辑的模型投影。</param>
+    /// <param name="wasImplicit">保存前的投影仅按图纸顺序推断默认图。</param>
+    /// <param name="isImplicit">本次投影仅按图纸顺序推断默认图，例如撤销了首次指定。</param>
+    /// <returns>保留未编辑内容并应用本次变更的原生 XML。</returns>
+    /// <exception cref="InvalidOperationException">无法定位需修改的原始对象或编辑将使引用断开。</exception>
+    public string Apply(string before, string after, bool wasImplicit, bool isImplicit)
     {
-        if (before == after) return Serialize();
+        if (before == after && wasImplicit == isImplicit) return Serialize();
         XElement oldRoot = XDocument.Parse(before).Root!;
         XElement newRoot = XDocument.Parse(after).Root!;
         XElement originalRoot = _original.Root!;
+        // 用户即使选择首图，也必须把“未指定”到“显式指定”的改变写回模型根节点。
+        var defaultName = PdmXmlNamespaces.CollectionNs + "DefaultDiagram";
+        if (wasImplicit) oldRoot.Descendants(O + "Model").FirstOrDefault()?.Element(defaultName)?.Remove();
+        if (isImplicit) newRoot.Descendants(O + "Model").FirstOrDefault()?.Element(defaultName)?.Remove();
         var oldDefinitions = Definitions(oldRoot).ToArray();
         var newDefinitions = Definitions(newRoot).ToArray();
         var nativeDefinitions = Definitions(originalRoot).ToArray();
@@ -64,13 +77,12 @@ public sealed class NativeXmlChanges
 
         RewriteIds(oldRoot, _oldIds);
         RewriteIds(newRoot, _newIds);
-        // 缺少图纸定义的旧 CDM 在打开时生成默认图。首次改接时将该图作为新增图纸写回。
-        XNamespace collections = PdmXmlNamespaces.CollectionNs;
-        if (oldRoot.Descendants(collections + "ConceptualDiagrams").FirstOrDefault() is { } diagrams &&
-            !nativeDefinitions.Any(e => e.Name == O + "ConceptualDiagram") &&
-            !XNode.DeepEquals(diagrams, newRoot.Descendants(diagrams.Name).FirstOrDefault()))
+        // 没有图纸定义的旧模型在打开时生成总图。首次指定它为默认图或修改图纸时，连同定义一起写回。
+        if (oldDefinitions.FirstOrDefault(e => e.Name.LocalName is "ConceptualDiagram" or "LogicalDiagram" or "PhysicalDiagram")
+                is { Parent: { } diagrams } sheet && !nativeDefinitions.Any(e => e.Name == sheet.Name) &&
+            (wasImplicit && !isImplicit || !XNode.DeepEquals(diagrams, newRoot.Descendants(diagrams.Name).FirstOrDefault())))
         {
-            diagrams.Parent?.Element(collections + "DefaultDiagram")?.Remove();
+            diagrams.Parent?.Element(defaultName)?.Remove();
             diagrams.Remove();
         }
         _nativeById = Index(nativeDefinitions, e => e.Attribute("Id")!.Value);
@@ -79,6 +91,10 @@ public sealed class NativeXmlChanges
             .Select(r => r.Value).ToHashSet(StringComparer.Ordinal);
         Merge(originalRoot, oldRoot, newRoot);
         var remaining = Definitions(originalRoot).Select(e => e.Attribute("Id")!.Value).ToHashSet(StringComparer.Ordinal);
+        // 新增的默认引用不在原文件的已解析集合中，需独立检查，避免写入悬空的 Ref。
+        if (newRoot.Descendants(O + "Model").FirstOrDefault()?.Element(defaultName)?.Elements().FirstOrDefault()
+                ?.Attribute("Ref") is { } preferred && !remaining.Contains(preferred.Value))
+            throw new InvalidOperationException("无法定位默认图纸的原始定义，保存已停止。");
         if (originalRoot.Descendants().Attributes("Ref").Any(r => originallyResolved.Contains(r.Value) && !remaining.Contains(r.Value)))
             throw new InvalidOperationException("编辑会使文件中仍在使用的对象引用断开，保存已停止。");
         return Serialize();
@@ -137,6 +153,13 @@ public sealed class NativeXmlChanges
             : to.FirstOrDefault(e => ownerId != null && mapping.GetValueOrDefault(ownerId) == e.Attribute("Id")!.Value);
         if (parent == null) return null;
         var matchesInScope = parent.Element(old.Parent!.Name)?.Elements(old.Name).Where(e => e.Attribute("Id") != null).ToArray() ?? [];
+        if (mapping != null && old.Name.LocalName is "ConceptualDiagram" or "LogicalDiagram" or "PhysicalDiagram")
+        {
+            // 旧模型可能仅有 XML Id。只在原作用域内按唯一名称匹配，保留原始图纸及其扩展。
+            var name = old.Element(A + "Name")?.Value;
+            var matches = matchesInScope.Where(e => ObjectId(e) == "" && e.Element(A + "Name")?.Value == name).ToArray();
+            if (matches.Length == 1) return matches[0];
+        }
         if (old.Name.LocalName == "NoteSymbol")
             return mapping == null && ObjectId(old) != "" ? null :
                 matchesInScope.ElementAtOrDefault(old.ElementsBeforeSelf(old.Name).Count());

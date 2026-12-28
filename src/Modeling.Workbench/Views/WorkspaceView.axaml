@@ -5,7 +5,6 @@
     <ThemeVariantScope RequestedThemeVariant="{Binding ActiveDocument.SelectedTheme.Variant}">
     <Grid>
         <Grid IsEnabled="{Binding !Ai.IsOpen}">
-        <Grid IsEnabled="{Binding !Updates.IsOpen}">
         <Grid IsEnabled="{Binding !IsAppearanceOpen}">
             <views:WorkbenchView DataContext="{Binding ActiveDocument}" IsEnabled="{Binding !$parent[views:WorkspaceView].((vm:ModelWorkspaceViewModel)DataContext).Team.IsOpen}"/>
             <ThemeVariantScope RequestedThemeVariant="Light" IsVisible="{Binding Team.IsOpen}">
@@ -29,6 +28,20 @@
                                       SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
                                       AutomationProperties.Name="{DynamicResource Ui.InterfaceLanguage}"/>
                         </Grid>
+                        <Border Padding="12,10" CornerRadius="6"
+                                Background="{Binding ActiveDocument.SelectedTheme.ToolbarBgBrush}"
+                                BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}"
+                                BorderThickness="1">
+                            <StackPanel Spacing="4">
+                                <CheckBox Content="{DynamicResource Ui.GlobalUniqueCodesSetting}"
+                                          IsChecked="{Binding EnforceUniqueCodes, Mode=TwoWay}"
+                                          Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}"
+                                          FontWeight="SemiBold"/>
+                                <TextBlock Text="{DynamicResource Ui.GlobalUniqueCodesHint}"
+                                           FontSize="12" TextWrapping="Wrap"
+                                           Foreground="{Binding ActiveDocument.SelectedTheme.SecondaryTextBrush}"/>
+                            </StackPanel>
+                        </Border>
                         <ListBox ItemsSource="{Binding ActiveDocument.AvailableThemes}" SelectedItem="{Binding PreviewTheme, Mode=TwoWay}"
                                  Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}"
                                  BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}"
@@ -79,7 +92,7 @@
                 </ScrollViewer>
             </Border>
         </Grid>
-        </Grid>
+        <!-- 右上角非阻塞桌面更新浮卡，不锁死背景工作台 -->
         <views:DesktopUpdateView IsVisible="{Binding Updates.IsOpen}"/>
         </Grid>
         <Grid IsVisible="{Binding IsOpen}" DataContext="{Binding Ai}" x:DataType="vm:DesktopMcpViewModel"

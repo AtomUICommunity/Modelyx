@@ -6,6 +6,14 @@ public static class ErRelationshipPath
     // 给乌鸦脚、端点手柄和卡片圆角留出空间，单位为图纸逻辑像素。
     private const double CornerMargin = 10;
 
+    /// <summary>判断连线图符是否为概念或逻辑 ER 图中的继承连线，需与普通关系共用正交规整和避障路由。</summary>
+    /// <param name="diagram">连线所属的图纸。</param>
+    /// <param name="edge">待判定的通用连线图符。</param>
+    /// <returns>属于概念或逻辑图的继承主线或子分支时为真。</returns>
+    public static bool IsErInheritance(Diagram diagram, DiagramEdgeSymbol edge) =>
+        diagram.Kind is DiagramKind.ConceptualEr or DiagramKind.LogicalEr &&
+        edge.StyleKind is "Inheritance" or "InheritanceLink";
+
     /// <summary>按图符对分配平行线位置。反向关系也占一个位置，改为手工折线时保留其位置，防止其他线条跳动。</summary>
     /// <param name="diagram">当前图纸，图符的顺序决定同组线条的排列顺序。</param>
     /// <returns>需要错开的连线图符标识及其从零开始的序号、同组总数。</returns>
@@ -109,14 +117,17 @@ public static class ErRelationshipPath
         double gap = Math.Max(gapX, gapY);
         if (!direct && gap <= 0)
         {
-            // 拖动时卡片可能相接或部分重叠，此时从两张卡片外侧绕行，避免穿过重叠区域。
-            double a = forward ? source.X + CornerMargin : source.X + source.W - CornerMargin;
-            double b = forward ? target.X + target.W - CornerMargin : target.X + CornerMargin;
+            // 拖动时卡片可能相接或部分重叠，此时从两张卡片外侧绕行，避免穿过重叠区域；兼容窄小的 ISA 枢纽。
+            double sourceMargin = Math.Min(CornerMargin, source.W / 2);
+            double targetMargin = Math.Min(CornerMargin, target.W / 2);
+            double a = forward ? source.X + sourceMargin : source.X + source.W - sourceMargin;
+            double b = forward ? target.X + target.W - targetMargin : target.X + targetMargin;
             double outer = Math.Min(source.Y, target.Y) - 32 - lane.Index * 24;
             return [Point(a, source.Y), Point(a, outer), Point(b, outer), Point(b, target.Y)];
         }
 
-        if (!direct && high - low >= 2 * CornerMargin + Math.Max(0, lane.Count - 1) * 12)
+        double overlapMargin = Math.Min(CornerMargin, Math.Min(source.H, target.H) / 4);
+        if (!direct && high - low >= 2 * overlapMargin + Math.Max(0, lane.Count - 1) * 12)
         {
             // 只依赖实时边界，避免预览使用移动前的绝对锚点，松手后端点再次跳动。
             double cross = (low + high) / 2 + Offset(lane, high - low);
@@ -148,7 +159,7 @@ public static class ErRelationshipPath
     /// <returns>相对中线的有符号偏移，单条关系居中。</returns>
     internal static double Offset((int Index, int Count) lane, double span) =>
         lane.Count < 2 ? 0 : (lane.Index - (lane.Count - 1) / 2.0) *
-            Math.Min(32, Math.Max(0, span - 2 * CornerMargin) / (lane.Count - 1));
+            Math.Min(32, Math.Max(0, span - 2 * Math.Min(CornerMargin, span / 4)) / (lane.Count - 1));
 
     /// <summary>显式直线模式下，将两中心连线截到本图符的边框。</summary>
     /// <param name="rect">需要计算端点的图符矩形。</param>

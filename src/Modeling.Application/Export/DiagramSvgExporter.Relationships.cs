@@ -51,7 +51,43 @@ public sealed partial class DiagramSvgExporter
         bool crow = preferences.RelationshipNotation == RelationshipNotation.CrowFoot;
         string markers = crow ? $"marker-start=\"url(#er-{ends.Source})\" marker-end=\"url(#er-{ends.Target})\"" : "marker-end=\"url(#arrow)\"";
         svg.AppendLine($"<polyline points=\"{points}\" fill=\"none\" stroke=\"{(crow ? "#008c95" : "#475569")}\" stroke-width=\"{(crow ? "1" : "1.6")}\" {markers}/>");
-        if (label.Length == 0) return;
+        AppendErEdgeLabel(svg, path, label);
+    }
+
+    /// <summary>导出概念或逻辑 ER 继承连线，与普通关系共用正交规整和障碍避让路径。</summary>
+    /// <param name="svg">追加继承线条和标签的 SVG 内容。</param>
+    /// <param name="preferences">图纸的走线设置，支持正交与直线切换。</param>
+    /// <param name="hasArrow">指向父实体的继承主线为真，子实体连向 ISA 的分支为假。</param>
+    /// <param name="label">显示在线段旁的继承名称，空串表示不输出。</param>
+    /// <param name="self">两端是否属于同一个图符。</param>
+    /// <param name="source">起点可见矩形。</param>
+    /// <param name="target">终点可见矩形。</param>
+    /// <param name="bends">原生中间折点序列。</param>
+    /// <param name="startAnchor">映射到可见边界的起点锚点，可为空。</param>
+    /// <param name="endAnchor">映射到可见边界的终点锚点，可为空。</param>
+    /// <param name="lane">同一对图符之间的布线序号和总数。</param>
+    /// <param name="entities">图中实体、物理表和前景批注的矩形，供走线避让使用。</param>
+    private static void AddErInheritanceLine(StringBuilder svg, DiagramDisplayPreferences preferences,
+        bool hasArrow, string label, bool self,
+        (double X, double Y, double W, double H) source, (double X, double Y, double W, double H) target,
+        IReadOnlyList<DiagramPoint> bends, DiagramPoint? startAnchor, DiagramPoint? endAnchor, (int Index, int Count) lane,
+        (double X, double Y, double W, double H)[] entities)
+    {
+        var path = ErRelationshipPath.Visible(source, target, self, preferences.LineRoutingStyle == "Direct",
+            bends, startAnchor, endAnchor, lane, entities: entities);
+        string points = string.Join(" ", path.Select(p => FormattableString.Invariant($"{p.X:0.##},{p.Y:0.##}")));
+        string marker = hasArrow ? " marker-end=\"url(#inheritance-arrow)\"" : string.Empty;
+        svg.AppendLine($"<polyline points=\"{points}\" fill=\"none\" stroke=\"#FA8C16\" stroke-width=\"1.6\"{marker}/>");
+        AppendErEdgeLabel(svg, path, label);
+    }
+
+    /// <summary>在最长可见线段旁输出水平标签，竖向线段放在右侧、横向或斜向线段放在上方。</summary>
+    /// <param name="svg">追加文字节点的 SVG 内容。</param>
+    /// <param name="path">已经完成正交规整和避让的可见顶点序列。</param>
+    /// <param name="label">待输出的连线名称，空串时跳过。</param>
+    private static void AppendErEdgeLabel(StringBuilder svg, List<DiagramPoint> path, string label)
+    {
+        if (string.IsNullOrWhiteSpace(label) || path.Count < 2) return;
         var segment = path.Zip(path.Skip(1), (a, b) => (a, b)).MaxBy(s => Math.Pow(s.a.X - s.b.X, 2) + Math.Pow(s.a.Y - s.b.Y, 2));
         double labelX = (segment.a.X + segment.b.X) / 2;
         double labelY = (segment.a.Y + segment.b.Y) / 2;

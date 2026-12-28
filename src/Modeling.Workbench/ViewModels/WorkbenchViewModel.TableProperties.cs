@@ -73,7 +73,8 @@ public sealed partial class WorkbenchViewModel
     {
         var sheet = new TablePropertiesViewModel(_session, table, columnId, () => TableProperties = null,
             () => Workspace.SqlPreviewFormat,
-            async (name, sql) => (await _platformService.SaveTextFileAsync("导出单表 SQL", name, "sql", sql)) is not null);
+            async (name, sql) => (await _platformService.SaveTextFileAsync("导出单表 SQL", name, "sql", sql)) is not null,
+            () => Workspace.EnforceUniqueCodes);
         sheet.SetReuseSources(Workspace.Documents.Where(vm => vm != this && vm.SharedOrigin == SharedOrigin)
             .Select(vm => vm.CurrentDocument));
         return sheet;

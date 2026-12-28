@@ -347,6 +347,11 @@ public sealed class ModelDocument
         return Diagrams.FirstOrDefault(diagram => string.Equals(diagram.Id, diagramId, StringComparison.Ordinal));
     }
 
+    /// <summary>解析打开模型时应展示的图纸。旧文件可能没有指定默认图纸，或仍引用已删除的图纸。</summary>
+    /// <returns>有效的默认图纸，否则返回文档中的第一张图纸。空文档返回 <c>null</c>，不改写原始引用。</returns>
+    public Diagram? ResolveDefaultDiagram() =>
+        (DefaultDiagramId is { } id ? FindDiagram(id) : null) ?? Diagrams.FirstOrDefault();
+
     /// <summary>
     /// 根据稳定标识查找概念数据项（DataItem）。
     /// </summary>

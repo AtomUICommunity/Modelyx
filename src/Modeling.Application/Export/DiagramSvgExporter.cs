@@ -78,7 +78,7 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
         if (diagram.Kind is DiagramKind.PhysicalEr or DiagramKind.LogicalEr or DiagramKind.ConceptualEr &&
             diagram.DisplayPreferences.RelationshipNotation == RelationshipNotation.CrowFoot)
             AddCrowFootMarkers(sb);
-        sb.AppendLine("  <defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"#475569\"/></marker></defs>");
+        sb.AppendLine("  <defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M 0 0 L 10 5 L 0 10 z\" fill=\"#475569\"/></marker><marker id=\"inheritance-arrow\" viewBox=\"0 0 12 12\" refX=\"11\" refY=\"6\" markerWidth=\"9\" markerHeight=\"9\" orient=\"auto-start-reverse\"><path d=\"M 1 1 L 11 6 L 1 11 z\" fill=\"#FFFFFF\" stroke=\"#FA8C16\" stroke-width=\"1.4\"/></marker></defs>");
         sb.AppendLine(string.Format(CultureInfo.InvariantCulture, "  <rect x=\"{0}\" y=\"{1}\" width=\"{2}\" height=\"{3}\" fill=\"#F8FAFC\" />", vx, vy, width, height));
 
         /// <summary>按照画布绘制顺序输出批注，包和分区底色必须位于关系线与实体后方。</summary>
@@ -134,6 +134,13 @@ public sealed partial class DiagramSvgExporter : IDiagramSvgExporter
                 {
                     AddErLine(sb, diagram.DisplayPreferences, ends, edge.Label, edge.SourceNodeSymbolId == edge.TargetNodeSymbolId,
                         sr, tr, edge.BendPoints, edge.SourceAnchor, edge.TargetAnchor, parallelLanes.GetValueOrDefault(edge.Id), entities);
+                    continue;
+                }
+                if (ErRelationshipPath.IsErInheritance(diagram, edge))
+                {
+                    AddErInheritanceLine(sb, diagram.DisplayPreferences, edge.StyleKind == "Inheritance", edge.Label,
+                        edge.SourceNodeSymbolId == edge.TargetNodeSymbolId, sr, tr, edge.BendPoints, edge.SourceAnchor,
+                        edge.TargetAnchor, parallelLanes.GetValueOrDefault(edge.Id), entities);
                     continue;
                 }
                 string pts = BuildPolylinePoints(sr, tr, []);

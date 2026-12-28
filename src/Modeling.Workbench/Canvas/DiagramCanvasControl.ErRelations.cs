@@ -123,4 +123,67 @@ public sealed partial class DiagramCanvasControl
         var (text, origin) = RelationLabel(path, label, Brushes.Black);
         return new Rect(origin, new Size(text.Width, text.Height)).Inflate(2).Contains(pointer);
     }
+
+    /// <summary>将落在 ISA 继承枢纽外接矩形边框上的端点沿连线方向贴合到三角形实际斜边，消除水平/顶侧接入时的视觉空隙。</summary>
+    /// <param name="hub">ISA 继承枢纽的外接矩形，三角形顶点位于顶边中点、底边与矩形底边重合。</param>
+    /// <param name="endpoint">ER 正交路由算出的外接矩形边框端点。</param>
+    /// <param name="neighbor">与该端点相邻的下一个路径顶点，用于保持原有水平、垂直或斜向方向不变。</param>
+    /// <returns>贴合到三角形轮廓上的端点坐标。</returns>
+    private static Point SnapToInheritanceHub(Rect hub, Point endpoint, Point neighbor)
+    {
+        double halfWidth = hub.Width / 2;
+        if (halfWidth <= 0 || hub.Height <= 0) return endpoint;
+        double cx = hub.X + halfWidth;
+
+        // 水平接入左右边时沿原高度向内推至左右斜边，保持严格水平。
+        if (Math.Abs(endpoint.Y - neighbor.Y) < 1e-6 && endpoint.Y >= hub.Top && endpoint.Y <= hub.Bottom)
+        {
+            double halfSpan = Math.Clamp((endpoint.Y - hub.Top) / hub.Height, 0, 1) * halfWidth;
+            if (Math.Abs(endpoint.X - hub.Left) < 1e-3) return new Point(cx - halfSpan, endpoint.Y);
+            if (Math.Abs(endpoint.X - hub.Right) < 1e-3) return new Point(cx + halfSpan, endpoint.Y);
+            return endpoint;
+        }
+
+        // 竖直接入顶边时向下落到斜边，中心对齐时精确落在顶角；底边已与三角形重合无需调整。
+        if (Math.Abs(endpoint.X - neighbor.X) < 1e-6 && endpoint.X >= hub.Left && endpoint.X <= hub.Right)
+        {
+            if (Math.Abs(endpoint.Y - hub.Top) < 1e-3)
+            {
+                double y = hub.Top + Math.Clamp(Math.Abs(endpoint.X - cx) / halfWidth, 0, 1) * hub.Height;
+                return new Point(endpoint.X, y);
+            }
+            return endpoint;
+        }
+
+        // 直线模式等斜向接入时，取从相邻点指向三角形中心的线段与三角形三边的最近交点。
+        Point apex = new(cx, hub.Top);
+        Point bottomLeft = new(hub.Left, hub.Bottom);
+        Point bottomRight = new(hub.Right, hub.Bottom);
+        Point center = hub.Center;
+        double bestT = double.PositiveInfinity;
+        Point best = endpoint;
+        CheckSide(apex, bottomLeft);
+        CheckSide(apex, bottomRight);
+        CheckSide(bottomLeft, bottomRight);
+        return best;
+
+        /// <summary>计算外侧点到三角形中心线段与指定三角形边的交点，保留最靠近外侧的一处。</summary>
+        /// <param name="a">三角形边起点。</param>
+        /// <param name="b">三角形边终点。</param>
+        void CheckSide(Point a, Point b)
+        {
+            double rdx = center.X - neighbor.X, rdy = center.Y - neighbor.Y;
+            double sdx = b.X - a.X, sdy = b.Y - a.Y;
+            double denom = rdx * sdy - rdy * sdx;
+            if (Math.Abs(denom) < 1e-9) return;
+            double qpx = a.X - neighbor.X, qpy = a.Y - neighbor.Y;
+            double t = (qpx * sdy - qpy * sdx) / denom;
+            double u = (qpx * rdy - qpy * rdx) / denom;
+            if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && t < bestT)
+            {
+                bestT = t;
+                best = new Point(neighbor.X + t * rdx, neighbor.Y + t * rdy);
+            }
+        }
+    }
 }

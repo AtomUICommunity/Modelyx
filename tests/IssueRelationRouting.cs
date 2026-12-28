@@ -214,6 +214,69 @@ pdm.Annotations[0].FillColor = "Transparent";
 Check(Paths(pdmDocument).Single().Length == 2, "透明边框不应触发绕行");
 pdm.Annotations[0].FillColor = "#FFFBE6";
 Check(Clear(Paths(pdmDocument).Single(), block), "前景实心矩形应参与避让");
+
+// 概念及逻辑 ER 继承主线与子分支同样走自动正交规整与避障，小尺寸 ISA 枢纽拖动和绕障都保持正交。
+var role = new DiagramNodeSymbol { Id = "role", ModelObjectId = "e_role", Kind = DiagramSymbolKind.ConceptualEntity, X = 120, Y = 60, Width = 540, Height = 120 };
+var hub = new DiagramNodeSymbol { Id = "hub", ModelObjectId = "inh_1", Kind = DiagramSymbolKind.InheritanceHub, X = 520, Y = 240, Width = 44, Height = 28 };
+var child = new DiagramNodeSymbol { Id = "child", ModelObjectId = "e_child", Kind = DiagramSymbolKind.ConceptualEntity, X = 100, Y = 400, Width = 560, Height = 180 };
+var inhRoot = new DiagramEdgeSymbol
+{
+    Id = "inh_root", ModelRelationId = "inh_1", SourceNodeSymbolId = hub.Id, TargetNodeSymbolId = role.Id,
+    StyleKind = "Inheritance", SourceAnchor = new(542, 240), TargetAnchor = new(350, 180)
+};
+var inhBranch = new DiagramEdgeSymbol
+{
+    Id = "inh_branch", ModelRelationId = "inh_1", SourceNodeSymbolId = child.Id, TargetNodeSymbolId = hub.Id,
+    StyleKind = "InheritanceLink", SourceAnchor = new(360, 400), TargetAnchor = new(542, 268),
+    BendPoints = [new(400, 290)]
+};
+var cdmInheritanceDiagram = new Diagram
+{
+    Kind = DiagramKind.ConceptualEr,
+    NodeSymbols = [role, hub, child],
+    EdgeSymbols = [inhRoot, inhBranch]
+};
+var cdmInheritanceDoc = new ModelDocument
+{
+    Kind = ModelKind.Conceptual,
+    Diagrams = [cdmInheritanceDiagram],
+    ConceptualEntities = [new() { Id = "e_role" }, new() { Id = "e_child" }],
+    ConceptualInheritances = [new() { Id = "inh_1", ParentEntityId = "e_role", ChildEntityIds = ["e_child"] }]
+};
+var inhPaths = Paths(cdmInheritanceDoc);
+Check(inhPaths.Length == 2 && inhPaths[0].SequenceEqual([(542d, 240d), (542d, 180d)]),
+    "无折点的 CDM 继承主线应按实时位置竖直规整");
+Check(Orthogonal(inhPaths[1]) && inhPaths[1][0] == (400d, 400d) && inhPaths[1][^1] == (542d, 268d),
+    "带原生折点的 CDM 继承分支应自动补角保持正交");
+
+var inhSession = new DocumentSession(cdmInheritanceDoc);
+inhSession.MoveTableSymbol(cdmInheritanceDiagram.Id, hub.Id, 240, 220);
+var movedInh = Paths(inhSession.Document);
+Check(movedInh[0].SequenceEqual([(262d, 220d), (262d, 180d)]), "向左拖动 ISA 后继承主线应继续竖直规整");
+Check(Orthogonal(movedInh[1]) && movedInh[1][^1] == (262d, 248d), "向左拖动 ISA 后继承分支应继续保持正交");
+Check(inhSession.Document.Diagrams.Single().EdgeSymbols[1].BendPoints.Select(p => (p.X, p.Y)).SequenceEqual([(400d, 290d)]),
+    "继承线规整不得向原生折点列表写入临时转角");
+
+// 在小尺寸 ISA 与子实体之间放置障碍实体时，继承分支应绕开障碍并保持严格正交。
+var obstacle = new DiagramNodeSymbol { Id = "obs", ModelObjectId = "e_obs", Kind = DiagramSymbolKind.ConceptualEntity, X = 210, Y = 276, Width = 240, Height = 84 };
+cdmInheritanceDoc.ConceptualEntities.Add(new() { Id = "e_obs" });
+cdmInheritanceDiagram.NodeSymbols.Add(obstacle);
+var avoidedInh = Paths(cdmInheritanceDoc);
+Check(Clear(avoidedInh[1], (100, 400, 560, 180), (210, 276, 240, 84), (520, 240, 44, 28)),
+    "继承分支遇到前景实体遮挡时应自动正交避障");
+
+// LDM 继承线与直线模式同样遵循统一 ER 路由配置。
+cdmInheritanceDiagram.Kind = DiagramKind.LogicalEr;
+cdmInheritanceDiagram.NodeSymbols.Remove(obstacle);
+inhBranch.BendPoints.Clear();
+var ldmInh = Paths(cdmInheritanceDoc);
+Check(ldmInh.All(Orthogonal) && ldmInh[1].SequenceEqual([(542d, 400d), (542d, 268d)]),
+    "LDM 继承线无折点时也应竖直正交规整");
+cdmInheritanceDiagram.DisplayPreferences.LineRoutingStyle = "Direct";
+inhBranch.BendPoints = [new(400, 290)];
+var directInh = Paths(cdmInheritanceDoc);
+Check(directInh.All(p => p.Length == 2), "切换为直线模式时继承线应直连");
+
 Console.WriteLine("ER relationship routing passed");
 
 /// <summary>将领域路径转换为与 SVG 读回点相同的坐标表达。</summary>

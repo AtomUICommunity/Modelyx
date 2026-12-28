@@ -542,6 +542,8 @@ public sealed partial class WorkbenchViewModel
         else if (node.Category is "Diagram" or "ModelDiagram")
         {
             (WorkbenchViewModel dVm, string diagId) = ResolveDiagramNode(node);
+            // 编辑、撤销或协作补丁可能使原树节点失效。切换失败时不能继续删除当前画布。
+            if (dVm.CurrentDocument.FindDiagram(diagId) is null) return;
             if (!ReferenceEquals(dVm, this)) Workspace.ActiveDocument = dVm;
             dVm.SwitchToDiagram(diagId);
             dVm.DeleteActiveDiagramCommand.Execute(null);

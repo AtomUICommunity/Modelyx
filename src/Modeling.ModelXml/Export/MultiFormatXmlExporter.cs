@@ -210,24 +210,57 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
     /// <returns>OOM XML 文本。</returns>
     public string ExportOomXml(ModelDocument document) => new BehaviorModelXmlWriter(document, false).Write();
 
-    /// <summary>导出多模型项目依赖为标准 <c>.prj</c> XML（可由多模型导入器无损重读）。</summary>
-    /// <param name="document">多模型文档。</param>
-    /// <returns>PRJ XML 文本。</returns>
+    /// <summary>从模型快照重建 <c>.prj</c> 目录、成员及跨目录依赖，适用于新建工程和从 JSON 重新打开的工程。</summary>
+    /// <param name="document">包含工程成员及依赖的文档快照。</param>
+    /// <returns>可重新导入的工程 XML，成员保留原始位置与目标模型标识。</returns>
+    /// <exception cref="ArgumentNullException">未提供文档。</exception>
     public string ExportPrjXml(ModelDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
         int seq = 1;
         Dictionary<string, string> docIds = new(StringComparer.Ordinal);
-        XElement docsCol = new(C + "ModelsAndFiles");
+        XElement project = new(O + "Project", new XElement(C + "ModelsAndFiles"));
+        Dictionary<(XElement Parent, string Name), XElement> folders = [];
         foreach (ProjectDocumentItem item in document.ProjectDocuments)
         {
+            // 文件夹仅在同一个父节点内按名称复用，避免不同分支的同名末级目录合并。
+            var parent = project;
+            foreach (string name in item.FolderPath)
+            {
+                if (!folders.TryGetValue((parent, name), out var folder))
+                {
+                    folder = new XElement(O + "ProjectFolder", new XAttribute("Id", $"pf{seq++}"),
+                        new XElement(A + "Name", name), new XElement(A + "Code", name));
+                    ProjectCollection(parent, "Folders").Add(folder);
+                    folders.Add((parent, name), folder);
+                }
+                parent = folder;
+            }
+
+            // XML 局部 Id 在当前文件内分配，工程条目与被引用模型的全局标识分别保留。
             string xmlId = $"md{seq++}";
             docIds[item.Id] = xmlId;
-            docsCol.Add(new XElement(
+            var member = new XElement(
                 O + "ModelDocument",
                 new XAttribute("Id", xmlId),
+                new XElement(A + "ObjectID", item.SourceObjectId ?? PdmXmlExporter.FormatObjectId(item.Id)),
                 new XElement(A + "Name", item.Name),
-                new XElement(A + "Location", item.Location)));
+                new XElement(A + "Code", item.Name),
+                new XElement(A + "Location", item.Location));
+            // 旧工程允许位置不带后缀，回读时依靠单独登记的 Extension 识别模型类型。
+            var extension = Path.GetExtension(Uri.UnescapeDataString(item.Location?.Trim() ?? "")).TrimStart('.');
+            if (extension.Length == 0)
+                extension = item.Kind switch
+                {
+                    ModelKind.Conceptual => "cdm", ModelKind.Logical => "ldm", ModelKind.Project => "prj",
+                    ModelKind.BusinessProcess => "bpm", ModelKind.ObjectOriented => "oom", ModelKind.XmlSchema => "xsm",
+                    ModelKind.EnterpriseArchitecture => "eam", ModelKind.Requirements => "rqm", ModelKind.DataMovement => "dmm",
+                    _ => "pdm"
+                };
+            member.SetElementValue(A + "Extension", extension);
+            member.SetElementValue(A + "ModelDocument.ModelID", item.ModelId);
+            member.SetElementValue(A + "ModelClassID", item.ModelClassId);
+            ProjectCollection(parent, "ModelsAndFiles").Add(member);
         }
 
         XElement depsCol = new(C + "DependencyLinks");
@@ -237,12 +270,25 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
             depsCol.Add(new XElement(
                 O + "DependencyLink",
                 new XAttribute("Id", $"dl{seq++}"),
+                new XElement(A + "ObjectID", dep.Id),
                 new XElement(A + "Name", dep.DependencyType),
                 new XElement(C + "Object1", new XElement(O + "ModelDocument", new XAttribute("Ref", sRef))),
                 new XElement(C + "Object2", new XElement(O + "ModelDocument", new XAttribute("Ref", tRef)))));
         }
 
-        return WrapModelRoot(document, "PRJ", docsCol, depsCol);
+        return WrapModelRoot(document, "PRJ", [.. project.Elements(), depsCol]);
+    }
+
+    /// <summary>按需添加工程或虚拟目录下的集合，使同一目录中的所有成员和子目录分别归入唯一集合。</summary>
+    /// <param name="parent">工程根节点或项目目录节点。</param>
+    /// <param name="name">不带命名空间的集合名。</param>
+    /// <returns>已挂载到父节点的原有集合或新集合。</returns>
+    private static XElement ProjectCollection(XElement parent, string name)
+    {
+        if (parent.Element(C + name) is { } existing) return existing;
+        XElement collection = new(C + name);
+        parent.Add(collection);
+        return collection;
     }
 
     /// <summary>按 标准根结构封装模型集合节点。</summary>

@@ -70,6 +70,9 @@ Team collaboration requires an active team subscription. Each administrator or m
 
 - **Choose a language.** On first launch, choose 简体中文, English, or 日本語 in the desktop or web app. To switch later, open **Settings → Appearance and Language** (设置 → 外观与语言) and select **Done** to save. Model names, fields, and SQL stay unchanged.
 - **Start modeling.** On the start screen, create a model, open a model, or open a project folder. Press `Ctrl+K` to search for commands or `F4` to validate your model.
+- **Save all.** On desktop, press `Ctrl+Alt+S` to save changed local models in tab order. If you cancel or a save fails, Modelyx stops at that tab and keeps earlier saves. Commit team copies separately. A `.sws` workspace only stores references to existing model files.
+- **Choose a default diagram.** In a CDM, LDM or PDM, open the diagram, choose **Model → Set current diagram as default**, and save. The model will reopen on that diagram without changing the diagram order.
+- **Save validation rules.** Press `F4` to enable rules, change severity, or adjust automatic corrections. You can undo or redo these changes and save them in Modelyx JSON. In read-only reviews and native XML editing sessions, rule changes apply only to the current tab.
 - **Open an existing project.** Choose **File → Open Project Folder** (文件 → 打开工程目录) and select the folder containing the project file and its models. In the browser, Modelyx reads the selected files locally and downloads a copy when you save.
 - **Add an existing model.** Right-click a project or one of its folders in the Object Browser, choose **Add Existing Model…**, select a model such as a `.cdm` or `.pdm` file, and save the project. The project references the model in its current location. If the `.prj` file is read-only, check it out or save a copy.
 

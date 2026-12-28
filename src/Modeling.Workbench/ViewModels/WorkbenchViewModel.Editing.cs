@@ -2,11 +2,36 @@ using Modeling.Application.Sessions;
 using CommunityToolkit.Mvvm.Input;
 using Modeling.Workbench.Canvas;
 using Modeling.Domain.Diagrams;
+using Modeling.Domain.Shared;
 
 namespace Modeling.Workbench.ViewModels;
 
 public sealed partial class WorkbenchViewModel
 {
+    /// <summary>仅在当前 ER 图与模型的原生格式匹配时显示默认图纸命令，避免保存时丢失跨类型引用。</summary>
+    public bool SupportsDefaultDiagram => (CurrentDocument.Kind, ActiveDiagramKind) is
+        (ModelKind.Conceptual, DiagramKind.ConceptualEr) or
+        (ModelKind.Logical, DiagramKind.LogicalEr) or
+        (ModelKind.Physical, DiagramKind.PhysicalEr);
+
+    /// <summary>当前图纸是否被模型显式指定为默认图纸。旧文件仅按顺序打开首图时仍可明确指定。</summary>
+    public bool IsActiveDiagramDefault => ActiveDiagramId is { } id && id == CurrentDocument.DefaultDiagramId;
+
+    /// <summary>只读评审、图纸已失效或已经是默认图纸时禁用命令，重复操作不污染撤销历史。</summary>
+    private bool CanSetDefaultDiagram => SupportsDefaultDiagram && !_session.IsReadOnly && !IsActiveDiagramDefault
+        && ActiveDiagramId is { } id && CurrentDocument.FindDiagram(id) != null;
+
+    /// <summary>用一次可撤销编辑记录模型下次打开的图纸，不改变当前视图和对象树顺序。</summary>
+    [RelayCommand(CanExecute = nameof(CanSetDefaultDiagram))]
+    private void SetDefaultDiagram()
+    {
+        if (!Workspace.Documents.Contains(this) || !CanSetDefaultDiagram || ActiveDiagramId is not { } id) return;
+        var description = Localization.UiText.Get("SetDefaultDiagram");
+        if (!TryBeginModelEdit(description)) return;
+        _session.ExecuteEdit(description, doc => doc.DefaultDiagramId = id);
+        SetStatus("DefaultDiagramSet", CurrentDocument.FindDiagram(id)!.Name);
+    }
+
     /// <summary>对象树只允许在同一模型和包内排列同类数据模型图纸。</summary>
     internal bool CanReorderDiagram(BrowserTreeNodeViewModel source, BrowserTreeNodeViewModel target)
     {
@@ -33,6 +58,8 @@ public sealed partial class WorkbenchViewModel
         string name = CurrentDocument.Diagrams[from].Name;
         _session.ExecuteEdit(Localization.UiText.Get("ReorderDiagrams"), doc =>
         {
+            // 原文件未声明默认图时，首次改变首图位置要保留用户原先打开的图纸。
+            if (from == 0 || to == 0) doc.DefaultDiagramId ??= doc.Diagrams[0].Id;
             var diagram = doc.Diagrams[from];
             doc.Diagrams.RemoveAt(from);
             doc.Diagrams.Insert(to, diagram);

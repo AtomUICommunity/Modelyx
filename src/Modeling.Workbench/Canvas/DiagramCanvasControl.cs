@@ -3911,7 +3911,7 @@ public sealed partial class DiagramCanvasControl : Control
         }
         foreach (var edge in GenericEdges ?? [])
         {
-            if (edge.ErEndpoints.HasValue && DisplayPreferences?.LineRoutingStyle == "Direct") continue;
+            if ((edge.UsesErRouting || edge.ErEndpoints.HasValue) && DisplayPreferences?.LineRoutingStyle == "Direct") continue;
             foreach (var bend in edge.BendPoints) Include(new Rect(bend.X, bend.Y, 1, 1));
         }
         return union;
@@ -4056,7 +4056,7 @@ public sealed partial class DiagramCanvasControl : Control
         return GetErPath(source, target, self, bends, start, end, preferences, edge.ParallelLane, entities: entities);
     }
 
-    /// <summary>概念和逻辑关系按实时边界自动规整，其他模型保留各自的原生连接方式。</summary>
+    /// <summary>概念和逻辑关系及继承连线按实时边界自动规整，其他模型保留各自的原生连接方式。</summary>
     /// <param name="edge">通用连线的画布快照。</param>
     /// <param name="source">起点图元矩形。</param>
     /// <param name="target">终点图元矩形。</param>
@@ -4066,9 +4066,17 @@ public sealed partial class DiagramCanvasControl : Control
     private static List<Point> GetGenericEdgePath(CanvasGenericEdge edge, Rect source, Rect target, DiagramDisplayPreferences? preferences,
         (double X, double Y, double W, double H)[]? entities)
     {
-        if (edge.ErEndpoints.HasValue)
-            return GetErPath(source, target, edge.SourceSymbolId == edge.TargetSymbolId, edge.BendPoints,
+        if (edge.UsesErRouting || edge.ErEndpoints.HasValue)
+        {
+            List<Point> path = GetErPath(source, target, edge.SourceSymbolId == edge.TargetSymbolId, edge.BendPoints,
                 edge.SourceAnchor, edge.TargetAnchor, preferences, edge.ParallelLane, entities: entities);
+            if (path.Count >= 2)
+            {
+                if (edge.SourceIsInheritanceHub) path[0] = SnapToInheritanceHub(source, path[0], path[1]);
+                if (edge.TargetIsInheritanceHub) path[^1] = SnapToInheritanceHub(target, path[^1], path[^2]);
+            }
+            return path;
+        }
         return edge.BendPoints.Count == 0 && edge.SourceAnchor is null && edge.TargetAnchor is null
             ? ComputeOrthogonalPath(source, target, edge.SourceSymbolId, edge.TargetSymbolId)
             : BuildRoutedPath(source, target, edge.BendPoints, edge.SourceAnchor, edge.TargetAnchor);

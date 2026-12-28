@@ -58,6 +58,38 @@ public sealed partial class ModelWorkspaceViewModel
         }
     }
 
+    /// <summary>全局代码唯一开关；默认开启，开启时禁止直接新建或改成重复代码，只能通过复用引入。</summary>
+    [ObservableProperty] private bool _enforceUniqueCodes = true;
+
+    /// <summary>响应全局代码唯一开关变更，立即同步打开文档状态并落盘保存。</summary>
+    /// <param name="value">切换后的开关值。</param>
+    partial void OnEnforceUniqueCodesChanged(bool value)
+    {
+        foreach (var document in Documents)
+        {
+            document.NotifyUniqueCodePreferenceChanged();
+        }
+        if (!_initializingPreferences)
+        {
+            SavePreferences();
+        }
+    }
+
+    private bool _initializingPreferences;
+
+    /// <summary>切换全局代码唯一策略并在状态栏给出即时反馈。</summary>
+    [RelayCommand]
+    private void ToggleEnforceUniqueCodes()
+    {
+        EnforceUniqueCodes = !EnforceUniqueCodes;
+        if (ActiveDocument is { } doc)
+        {
+            doc.StatusMessage = EnforceUniqueCodes
+                ? "已开启全局代码唯一：重复代码需通过复用方式引入。"
+                : "已关闭全局代码唯一：允许直接录入重复代码。";
+        }
+    }
+
     /// <summary>宿主提供独立的本机用户或浏览器站点存储，读取失败仍能进入本地工作台。</summary>
     public void InitializeAppearance(Func<string?> read, Action<string> save)
     {
@@ -71,13 +103,23 @@ public sealed partial class ModelWorkspaceViewModel
         {
             // 个人设置损坏时允许重新选择，不影响工程加载。
         }
-        LanguageIndex = UiText.IndexOf(preference?.Language);
-        if (Enum.TryParse<WorkbenchThemeKind>(preference?.Theme, out var kind) && Enum.IsDefined(kind))
-            PreviewTheme = WorkbenchThemeCatalog.Get(kind);
-        SqlPreviewFormat = preference?.SqlPreviewFormat ?? new();
-        // 1.0.4 的偏好会自动写入 IncludeDbo=true，当时菜单没有此开关，升级后应使用新的默认值。
-        if (preference?.HasDboOption != true) SqlPreviewFormat.IncludeDbo = false;
-        IsFirstRun = IsAppearanceOpen = preference?.Completed != true;
+        _initializingPreferences = true;
+        try
+        {
+            LanguageIndex = UiText.IndexOf(preference?.Language);
+            if (Enum.TryParse<WorkbenchThemeKind>(preference?.Theme, out var kind) && Enum.IsDefined(kind))
+                PreviewTheme = WorkbenchThemeCatalog.Get(kind);
+            SqlPreviewFormat = preference?.SqlPreviewFormat ?? new();
+            // 1.0.4 的偏好会自动写入 IncludeDbo=true，当时菜单没有此开关，升级后应使用新的默认值。
+            if (preference?.HasDboOption != true) SqlPreviewFormat.IncludeDbo = false;
+            // 未显式保存过该字段的旧配置文件默认开启全局代码唯一。
+            EnforceUniqueCodes = preference?.HasUniqueCodeOption == true ? preference.EnforceUniqueCodes : true;
+            IsFirstRun = IsAppearanceOpen = preference?.Completed != true;
+        }
+        finally
+        {
+            _initializingPreferences = false;
+        }
     }
 
     /// <summary>从设置或速搜进入相同面板。</summary>
@@ -119,7 +161,14 @@ public sealed partial class ModelWorkspaceViewModel
 
     private void SavePreferences()
     {
-        var preference = new AppearancePreference(PreviewTheme?.Kind.ToString(), !IsFirstRun, SqlPreviewFormat, HasDboOption: true, Language: UiText.Current.Language);
+        var preference = new AppearancePreference(
+            PreviewTheme?.Kind.ToString(),
+            !IsFirstRun,
+            SqlPreviewFormat,
+            HasDboOption: true,
+            Language: UiText.Current.Language,
+            EnforceUniqueCodes: EnforceUniqueCodes,
+            HasUniqueCodeOption: true);
         try { _saveAppearance?.Invoke(JsonSerializer.Serialize(preference, PreferenceJsonContext.Default.AppearancePreference)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

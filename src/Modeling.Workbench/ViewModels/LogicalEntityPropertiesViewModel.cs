@@ -3,6 +3,7 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Modeling.Application.Sessions;
+using Modeling.Domain.Documents;
 using Modeling.Domain.Logical;
 using Modeling.Domain.Shared;
 
@@ -13,15 +14,27 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
 {
     private readonly DocumentSession _session;
     private readonly Action _close;
+    private readonly IReadOnlyList<ModelDocument> _externalModels;
+    private readonly Func<bool>? _enforceUniqueCodes;
+    private readonly HashSet<string> _externalReusedRows = [];
     private LogicalEntity _source;
     private bool _syncing;
 
     /// <summary>按真实属性或标识符的稳定标识打开对应页。</summary>
-    public LogicalEntityPropertiesViewModel(DocumentSession session, LogicalEntity entity, string? memberId, Action close)
+    /// <param name="session">当前文档会话。</param>
+    /// <param name="entity">待编辑的逻辑实体快照。</param>
+    /// <param name="memberId">可选的初始定位属性或标识符标识。</param>
+    /// <param name="close">关闭属性窗口的回调。</param>
+    /// <param name="externalModels">同一工作区中其他已打开的模型文档，供跨模型复用与全局代码唯一校验使用。</param>
+    /// <param name="enforceUniqueCodes">工作区全局代码唯一开关读取器。</param>
+    public LogicalEntityPropertiesViewModel(DocumentSession session, LogicalEntity entity, string? memberId, Action close,
+        IReadOnlyList<ModelDocument>? externalModels = null, Func<bool>? enforceUniqueCodes = null)
     {
         _session = session;
         _source = entity;
         _close = close;
+        _externalModels = externalModels ?? [];
+        _enforceUniqueCodes = enforceUniqueCodes;
         Load(memberId, memberId);
         SelectedTab = entity.Attributes.Any(a => a.Id == memberId) ? 1 : entity.Identifiers.Any(i => i.Id == memberId) ? 2 : 0;
     }
@@ -82,6 +95,7 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
         Code = _source.Code;
         Comment = _source.Comment;
         _reuseSources.Clear();
+        _externalReusedRows.Clear();
         foreach (var row in Attributes) row.PropertyChanged -= AttributeChanged;
         foreach (var id in Identifiers) id.PropertyChanged -= IdentifierChanged;
         Attributes.Clear();
@@ -160,18 +174,38 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
         Changed();
     }
 
-    /// <summary>可复用属性来自当前模型的其他实体。相同定义只展示一次，排除主标识。</summary>
-    public IReadOnlyList<LogicalAttribute> ReusableAttributes => _session.Document.LogicalEntities
-        .Where(e => e.Id != _source.Id)
-        .SelectMany(e => e.Attributes.Where(a => !e.Identifiers.Any(i => i.IsPrimary && i.AttributeIds.Contains(a.Id))))
-        .Where(a => Attributes.All(other => !string.Equals(a.Code, other.Code, StringComparison.OrdinalIgnoreCase)) &&
-            (a.DisplayName.Contains(ReuseSearch.Trim(), StringComparison.OrdinalIgnoreCase) || a.Code.Contains(ReuseSearch.Trim(), StringComparison.OrdinalIgnoreCase)))
-        .DistinctBy(a => a.SharedDefinitionId ?? a.Id).ToList();
+    /// <summary>可复用属性来自当前模型的其他实体以及其他已打开的逻辑模型。相同定义只展示一次，排除主标识。</summary>
+    public IReadOnlyList<LogicalReusableAttributeItem> ReusableAttributes
+    {
+        get
+        {
+            var query = ReuseSearch.Trim();
+            var existingCodes = Attributes.Select(a => a.Code.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var local = _session.Document.LogicalEntities
+                .Where(e => e.Id != _source.Id)
+                .SelectMany(e => e.Attributes
+                    .Where(a => !e.Identifiers.Any(i => i.IsPrimary && i.AttributeIds.Contains(a.Id)))
+                    .Select(a => new LogicalReusableAttributeItem(a, true, _session.Document.DisplayName, e.DisplayName)))
+                .Where(item => !existingCodes.Contains(item.Code)
+                    && (item.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) || item.Code.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                .DistinctBy(item => item.Attribute.SharedDefinitionId ?? item.Attribute.Id);
+
+            var external = _externalModels
+                .SelectMany(m => m.LogicalEntities.SelectMany(e => e.Attributes
+                    .Where(a => !e.Identifiers.Any(i => i.IsPrimary && i.AttributeIds.Contains(a.Id)))
+                    .Select(a => new LogicalReusableAttributeItem(a, false, m.DisplayName, e.DisplayName))))
+                .Where(item => !existingCodes.Contains(item.Code)
+                    && (item.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) || item.Code.Contains(query, StringComparison.OrdinalIgnoreCase)))
+                .DistinctBy(item => $"{item.SourceModelName}|{item.Attribute.SharedDefinitionId ?? item.Attribute.Id}");
+
+            return local.Concat(external).ToList();
+        }
+    }
 
     /// <summary>支持业务名与物理代码的即时筛选。</summary>
     [ObservableProperty] private string _reuseSearch = "";
     /// <summary>选择的来源属性，提交前不改变其他实体。</summary>
-    [ObservableProperty] private LogicalAttribute? _reuseSource;
+    [ObservableProperty] private LogicalReusableAttributeItem? _reuseSource;
     private readonly Dictionary<string, string> _reuseSources = [];
     partial void OnReuseSearchChanged(string value) => RefreshSources();
 
@@ -181,21 +215,24 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
         var selected = ReuseSource;
         OnPropertyChanged(nameof(ReusableAttributes));
         var matches = ReusableAttributes;
-        ReuseSource = matches.FirstOrDefault(a => a == selected) ?? matches.FirstOrDefault();
+        ReuseSource = matches.FirstOrDefault(a => selected != null && a.IsLocal == selected.IsLocal && a.Attribute.Id == selected.Attribute.Id) ?? matches.FirstOrDefault();
     }
 
-    /// <summary>手工选择来源时保留新行自己的身份，允许代码唯一关闭的模型明确复用。</summary>
+    /// <summary>手工选择来源时保留新行自己的身份，支持同模型共享以及跨已打开逻辑模型复用。</summary>
     [RelayCommand]
     private void ReuseAttribute()
     {
-        if (!AllowReuse || ReuseSource is not { } source || !ReusableAttributes.Contains(source)) return;
+        if (!AllowReuse || ReuseSource is not { } selected) return;
+        var source = selected.Attribute;
         var copy = source.Clone();
         copy.Id = Guid.NewGuid().ToString("N");
         copy.SourceObjectId = null;
+        if (!selected.IsLocal) copy.SharedDefinitionId = null;
         var row = new LogicalAttributeDraftViewModel(copy);
         row.PropertyChanged += AttributeChanged;
         Attributes.Add(row);
-        _reuseSources[row.Id] = source.Id;
+        if (selected.IsLocal) _reuseSources[row.Id] = source.Id;
+        else _externalReusedRows.Add(row.Id);
         SelectedAttribute = row;
         RefreshChoices();
         Changed();
@@ -335,12 +372,21 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(Name) || string.IsNullOrWhiteSpace(Code)) ErrorText = "实体名称和代码不能为空。";
         else if (_session.Document.LogicalEntities.Any(e => e.Id != _source.Id && string.Equals(e.Code, Code.Trim(), StringComparison.OrdinalIgnoreCase)))
             ErrorText = $"逻辑实体代码“{Code}”重复。";
+        else if (IsUniqueCodeEnforced() && !string.Equals(Code.Trim(), _source.Code, StringComparison.OrdinalIgnoreCase)
+            && FindExternalLogicalEntityConflict(Code.Trim()) is { } externalEntityModel)
+            ErrorText = $"逻辑实体代码“{Code.Trim()}”已在模型“{externalEntityModel}”中存在。当前已开启全局代码唯一，请修改代码或在「设置」中关闭全局代码唯一。";
         if (HasError) { SelectedTab = 0; return false; }
         HashSet<string> codes = new(StringComparer.OrdinalIgnoreCase);
+        bool enforceUnique = IsUniqueCodeEnforced();
+        var originalCodes = _source.Attributes.ToDictionary(a => a.Id, a => a.Code, StringComparer.Ordinal);
         foreach (var a in Attributes)
         {
             ErrorText = a.Validate() ?? "";
             if (!HasError && !codes.Add(a.Code.Trim())) ErrorText = $"属性代码“{a.Code}”重复。";
+            else if (!HasError && enforceUnique && !_reuseSources.ContainsKey(a.Id) && !_externalReusedRows.Contains(a.Id)
+                && (!originalCodes.TryGetValue(a.Id, out var oldCode) || !string.Equals(oldCode, a.Code.Trim(), StringComparison.OrdinalIgnoreCase))
+                && FindAttributeCodeConflict(a.Code.Trim()) is { } conflictOwner)
+                ErrorText = $"属性代码“{a.Code.Trim()}”已在「{conflictOwner}」中存在。当前已开启全局代码唯一，请通过「复用属性」引入，或在「设置」中关闭全局代码唯一。";
             if (HasError) { SelectedTab = 1; SelectedAttribute = a; return false; }
         }
         HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
@@ -365,7 +411,7 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
                 entity.Comment = Comment ?? "";
                 entity.Attributes = Attributes.Select(a => a.ToAttribute()).ToList();
                 entity.Identifiers = Identifiers.Select(i => i.ToIdentifier()).ToList();
-                LogicalDefinitionReuse.Synchronize(entity, _source, doc.LogicalEntities, AllowReuse && doc.UniqueDataItemCode, _reuseSources, doc.UniqueDataItemCode);
+                LogicalDefinitionReuse.Synchronize(entity, _source, doc.LogicalEntities, AllowReuse && enforceUnique, _reuseSources, uniqueCode: false);
             });
             _source = _session.Document.FindLogicalEntity(_source.Id)!;
             Load(attributeId, identifierId);
@@ -373,5 +419,43 @@ public sealed partial class LogicalEntityPropertiesViewModel : ObservableObject
             return true;
         }
         catch (InvalidOperationException ex) { ErrorText = ex.Message; return false; }
+    }
+
+    /// <summary>判断当前逻辑模型编辑是否需要强制代码唯一（优先受全局设置控制）。</summary>
+    /// <returns>需要禁止手工重复代码时返回 <c>true</c>。</returns>
+    private bool IsUniqueCodeEnforced() => _enforceUniqueCodes?.Invoke() ?? _session.Document.UniqueDataItemCode;
+
+    /// <summary>检查逻辑实体代码是否与其他已打开逻辑模型中的实体冲突。</summary>
+    /// <param name="code">待检查的实体代码。</param>
+    /// <returns>冲突模型名称；无冲突时返回空。</returns>
+    private string? FindExternalLogicalEntityConflict(string code)
+    {
+        foreach (var model in _externalModels)
+        {
+            if (model.LogicalEntities.Any(e => string.Equals(e.Code, code, StringComparison.OrdinalIgnoreCase)))
+                return model.DisplayName;
+        }
+        return null;
+    }
+
+    /// <summary>检查属性代码是否与当前模型其他实体或其他已打开逻辑模型的属性冲突。</summary>
+    /// <param name="code">待检查的属性代码。</param>
+    /// <returns>冲突来源位置描述；无冲突时返回空。</returns>
+    private string? FindAttributeCodeConflict(string code)
+    {
+        foreach (var entity in _session.Document.LogicalEntities.Where(e => e.Id != _source.Id))
+        {
+            if (entity.Attributes.Any(a => string.Equals(a.Code, code, StringComparison.OrdinalIgnoreCase)))
+                return $"当前模型 / {entity.DisplayName} ({entity.Code})";
+        }
+        foreach (var model in _externalModels)
+        {
+            foreach (var entity in model.LogicalEntities)
+            {
+                if (entity.Attributes.Any(a => string.Equals(a.Code, code, StringComparison.OrdinalIgnoreCase)))
+                    return $"{model.DisplayName} / {entity.DisplayName} ({entity.Code})";
+            }
+        }
+        return null;
     }
 }

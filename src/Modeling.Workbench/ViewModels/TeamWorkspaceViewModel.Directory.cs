@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Modeling.Domain.ProjectModel;
 using Modeling.Persistence.Repository.Collaboration;
 using Modeling.Workbench.Services;
 using Modeling.Workbench.Services.Collaboration;
@@ -88,7 +89,12 @@ public sealed partial class TeamWorkspaceViewModel
     }
 
     /// <summary>从 PRJ 成员条目打开同一团队目录中的真实文件，拒绝退回本机同名文件。</summary>
-    internal async Task OpenProjectReferenceAsync(WorkbenchViewModel project, string memberId, string location)
+    /// <param name="project">已连接当前团队的工程页签。</param>
+    /// <param name="member">发起请求时的工程成员，保留原始位置用于页签关联。</param>
+    /// <param name="location">解码后的成员路径，用于匹配团队目录中的文件。</param>
+    /// <returns>读取成员并刷新工程树的任务。</returns>
+    /// <exception cref="InvalidOperationException">未连接所属团队、缺少目录位置或找不到成员。</exception>
+    internal async Task OpenProjectReferenceAsync(WorkbenchViewModel project, ProjectDocumentItem member, string location)
     {
         if (IsBusy || !IsSignedIn || _client is not { } client || project.SharedOrigin != Origin)
             throw new InvalidOperationException("请先连接此工程所属的团队工作区。");
@@ -103,7 +109,7 @@ public sealed partial class TeamWorkspaceViewModel
             var file = path is null ? null : files.FirstOrDefault(item => item.RelativePath == path);
             if (file is null) throw new InvalidOperationException($"团队目录中找不到成员 {location}。");
             var opened = project.OpenSharedModel(await client.OpenAsync(file.Id), Origin);
-            workspace.ProjectMemberSessions[(project, memberId)] = opened;
+            workspace.RegisterProjectMember(project, member, opened);
             workspace.NotifyStructureChanged();
         }
         finally { IsBusy = false; }

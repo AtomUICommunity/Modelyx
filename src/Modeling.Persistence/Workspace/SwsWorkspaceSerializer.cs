@@ -255,10 +255,10 @@ public sealed class SwsWorkspaceSerializer
     private static string ResolveUrl(string rawUrl, string? workspaceDirectory)
     {
         string cleaned = rawUrl.Trim();
-        if (cleaned.StartsWith("file:///", StringComparison.OrdinalIgnoreCase))
-        {
-            cleaned = cleaned[8..];
-        }
+        // 由平台解析盘符、Unix 根目录和百分号转义，避免去掉 file:/// 后丢失根斜杠。
+        if (cleaned.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) &&
+            Uri.TryCreate(cleaned, UriKind.Absolute, out var uri) && uri.IsFile)
+            return uri.LocalPath;
 
         if (string.IsNullOrWhiteSpace(cleaned) || string.IsNullOrWhiteSpace(workspaceDirectory) || Path.IsPathRooted(cleaned))
         {

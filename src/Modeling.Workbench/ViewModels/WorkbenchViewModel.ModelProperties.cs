@@ -38,14 +38,18 @@ public sealed partial class WorkbenchViewModel
     {
         if (!CanOpenObjectProperties) return false;
         var doc = _session.Document;
+        var externalModels = Workspace.Documents
+            .Where(vm => vm != this && vm.SharedOrigin == SharedOrigin)
+            .Select(vm => vm.CurrentDocument)
+            .ToList();
         ObjectProperties = category switch
         {
             "ModelRelation" or "ForeignKey" when ExtendedObjectPropertiesViewModel.HasModelRelation(doc, id) =>
                 new ExtendedObjectPropertiesViewModel(_session, "ModelRelation", id, CloseObjectProperties),
             "CdmEntity" when doc.FindConceptualEntity(id) is { } entity =>
-                new ConceptualEntityPropertiesViewModel(_session, entity, memberId, CloseObjectProperties),
+                new ConceptualEntityPropertiesViewModel(_session, entity, memberId, CloseObjectProperties, externalModels, () => Workspace.EnforceUniqueCodes),
             "LogicalEntity" when doc.FindLogicalEntity(id) is { } logical =>
-                new LogicalEntityPropertiesViewModel(_session, logical, memberId, CloseObjectProperties),
+                new LogicalEntityPropertiesViewModel(_session, logical, memberId, CloseObjectProperties, externalModels, () => Workspace.EnforceUniqueCodes),
             "BpmNode" when doc.FindBpmNode(id) is { } node =>
                 new ModelObjectPropertiesViewModel(_session, node, CloseObjectProperties),
             "BpmParticipant" when doc.BpmLanes.Any(l => l.Id == id) =>

@@ -73,7 +73,7 @@ internal sealed class WorkbenchSurface(WorkbenchRuntime runtime)
         if (p.GetMethod?.IsPublic != true || p.GetIndexParameters().Length != 0 ||
             p.Name is "Ai" or "Updates" or "GenerationHistoryDirectory" or "Path" or "FilePath" or "ServiceAddress" or "InstallPrompt"
                 or "AccessCode" or "InvitationCode" or "NativeModelXml" or "Workspace" or "Editor" or "Owner"
-                or "LoadEnterpriseSampleCommand" or "OpenWorkspaceSwsCommand" or "SaveJsonModelCommand" or "SaveAndCloseCommand"
+                or "LoadEnterpriseSampleCommand" or "OpenWorkspaceSwsCommand" or "SaveJsonModelCommand" or "SaveAllCommand" or "SaveAndCloseCommand"
                 or "ExecuteQuickPaletteItemCommand" or "NewBlankModelCommand" or "DiscardAndCloseCommand" or "ReadLiveCatalogCommand" or "OpenProjectMemberCommand"
                 or "LoginCommand" or "AccountLoginCommand" or "RegisterCommand" or "SetupCommand" or "JoinCommand"
                 or "AcceptInvitationCommand" or "ConnectCommand" or "ChangeSiteCommand" or "PublishPricingCommand"

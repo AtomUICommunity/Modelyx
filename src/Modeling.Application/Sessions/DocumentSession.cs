@@ -30,17 +30,29 @@ public sealed partial class DocumentSession
 {
     private readonly Stack<IModelCommand> _undoStack = new();
     private readonly Stack<IModelCommand> _redoStack = new();
-    private IModelCommand? _savedAfterCommand;
+    // 初始版本没有对应命令，单独标识它，避免与从未保存过的模型（null）混淆。
+    private object _initialVersion = new();
+    private object? _savedVersion;
+
+    /// <summary>当前撤销位置的标识。撤销后再重做会回到相同位置，即使文档副本已经更换。</summary>
+    private object CurrentVersion => _undoStack.TryPeek(out var command) ? command : _initialVersion;
 
     /// <summary>
     /// 使用初始模型文档初始化文档会话。
     /// </summary>
     /// <param name="initialDocument">初始加载或新建的模型文档。</param>
-    public DocumentSession(ModelDocument initialDocument)
+    public DocumentSession(ModelDocument initialDocument) : this(initialDocument, isNew: false) { }
+
+    /// <summary>建立独立编辑会话，新建或生成的模型在首次保存前始终需要关闭确认。</summary>
+    /// <param name="initialDocument">作为撤销起点的模型，构造时复制以隔离外部变更。</param>
+    /// <param name="isNew">仅在模型尚无已保存版本时为真，不向撤销栈添加虚拟命令。</param>
+    /// <exception cref="ArgumentNullException">未提供初始模型时抛出。</exception>
+    public DocumentSession(ModelDocument initialDocument, bool isNew)
     {
         ArgumentNullException.ThrowIfNull(initialDocument);
         Document = initialDocument.Clone();
         EnsureAtLeastOneDiagram(Document);
+        _savedVersion = isNew ? null : _initialVersion;
     }
 
     /// <summary>
@@ -67,7 +79,7 @@ public sealed partial class DocumentSession
     /// <summary>
     /// 获取自上次保存或加载以来文档是否存在未保存变更。
     /// </summary>
-    public bool IsDirty => !ReferenceEquals(_savedAfterCommand, _undoStack.TryPeek(out var current) ? current : null);
+    public bool IsDirty => !ReferenceEquals(_savedVersion, CurrentVersion);
 
     /// <summary>
     /// 获取当前是否可执行撤销操作。
@@ -100,7 +112,7 @@ public sealed partial class DocumentSession
         Document = document.Clone();
         EnsureAtLeastOneDiagram(Document);
         FilePath = filePath;
-        _savedAfterCommand = null;
+        _savedVersion = _initialVersion = new object();
         _undoStack.Clear();
         _redoStack.Clear();
         OnDocumentChanged();
@@ -125,14 +137,32 @@ public sealed partial class DocumentSession
     /// 标记当前文档已完成保存，更新关联路径并清除未保存脏标记。
     /// </summary>
     /// <param name="filePath">保存成功的文件路径；浏览器下载场景可传 <c>null</c>。</param>
-    public void MarkSaved(string? filePath = null)
+    public void MarkSaved(string? filePath = null) => MarkVersionSaved(CurrentVersion, filePath);
+
+    /// <summary>在启动异步写入前记录文档所在的撤销位置，不改变当前保存状态。</summary>
+    /// <returns>写入成功后在会话线程调用一次，传入保存路径或空值。写入失败或取消时丢弃此回调。</returns>
+    public Action<string?> CaptureSavePoint()
+    {
+        var initial = _initialVersion;
+        var version = CurrentVersion;
+        return path =>
+        {
+            // 写入期间允许继续编辑或撤销，但加载其他模型后旧回调不能改写新模型的路径和保存点。
+            if (ReferenceEquals(initial, _initialVersion)) MarkVersionSaved(version, path);
+        };
+    }
+
+    /// <summary>将已写入的版本登记为保存点，通知界面按当前撤销位置重新计算未保存标记。</summary>
+    /// <param name="version">开始保存时的初始版本标识或撤销栈顶命令。</param>
+    /// <param name="filePath">新的本地文件路径，为空则沿用原有路径。</param>
+    private void MarkVersionSaved(object version, string? filePath)
     {
         if (!string.IsNullOrWhiteSpace(filePath))
         {
             FilePath = filePath;
         }
 
-        _savedAfterCommand = _undoStack.TryPeek(out var current) ? current : null;
+        _savedVersion = version;
         OnDocumentChanged();
     }
 
@@ -932,19 +962,27 @@ public sealed partial class DocumentSession
     }
 
     /// <summary>
-    /// 删除指定图纸（仅删除视图布局，不删除底层领域表和外键）。若只剩最后一张图纸则拒绝删除。
+    /// 删除指定图纸的视图布局，保留领域对象。不存在的图纸及最后一张图纸均不产生撤销记录。
+    /// 删除默认图纸时，同一次撤销可一并恢复图纸和默认引用。
     /// </summary>
     /// <param name="diagramId">待删除图纸稳定标识。</param>
     public void DeleteDiagram(string diagramId)
     {
-        if (Document.Diagrams.Count <= 1)
+        int index = Document.Diagrams.FindIndex(d => d.Id == diagramId);
+        if (Document.Diagrams.Count <= 1 || index < 0)
         {
             return;
         }
 
         ExecuteEdit("删除图纸", doc =>
         {
-            doc.Diagrams.RemoveAll(d => string.Equals(d.Id, diagramId, StringComparison.Ordinal));
+            var removed = doc.Diagrams[index];
+            doc.Diagrams.RemoveAt(index);
+            if (doc.DefaultDiagramId == diagramId)
+            {
+                // 混合模型优先保留同类图纸，使原生格式导出时仍能解析默认引用。
+                doc.DefaultDiagramId = (doc.Diagrams.FirstOrDefault(d => d.Kind == removed.Kind) ?? doc.Diagrams[0]).Id;
+            }
         });
     }
 

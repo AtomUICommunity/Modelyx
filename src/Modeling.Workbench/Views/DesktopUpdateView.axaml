@@ -1,29 +1,119 @@
 <UserControl xmlns:loc="using:Modeling.Workbench.Localization" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Modeling.Workbench.ViewModels" xmlns:atom="https://atomui.net"
-             x:Class="Modeling.Workbench.Views.DesktopUpdateView" x:DataType="vm:ModelWorkspaceViewModel">
-    <Grid Background="#60202D40">
-        <Border MaxWidth="500" Margin="20" VerticalAlignment="Center" CornerRadius="12" Padding="26"
-                Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}" BorderThickness="1"
-                BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}">
-            <StackPanel Spacing="14" TextElement.Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}">
-                <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Text="{DynamicResource Ui.ModelyxDesktopUpdate}" FontWeight="SemiBold"/>
-                    <TextBlock Grid.Column="1" Text="{Binding Updates.Summary}" FontSize="12"
-                               Foreground="{Binding ActiveDocument.SelectedTheme.SecondaryTextBrush}"/>
-                </Grid>
-                <StackPanel DataContext="{Binding Updates}" Spacing="14">
-                    <TextBlock Text="{loc:Translate {Binding Title}}" FontSize="22" FontWeight="SemiBold"/>
-                    <SelectableTextBlock Text="{loc:Translate {Binding Message}}" TextWrapping="Wrap" LineHeight="23" MaxHeight="175"/>
-                    <ProgressBar IsVisible="{Binding Busy}" IsIndeterminate="{Binding !Downloading}" Value="{Binding Percent}" Height="5"/>
-                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,6,0,0">
-                        <atom:Button Content="{DynamicResource Ui.GitHubReleases}" Command="{Binding OpenReleaseCommand}" HorizontalAlignment="Left"/>
-                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Close}" IsVisible="{Binding !Busy}" Command="{Binding CloseCommand}"/>
-                        <atom:Button Grid.Column="1" Content="{DynamicResource Ui.Cancel}" IsVisible="{Binding Busy}" Command="{Binding CloseCommand}"/>
-                        <atom:Button Grid.Column="2" Content="{loc:Translate {Binding DownloadLabel}}" IsVisible="{Binding CanDownload}" Command="{Binding DownloadCommand}" ButtonType="Primary"/>
-                        <atom:Button Grid.Column="2" Content="{DynamicResource Ui.OpenFolder}" IsVisible="{Binding Saved}" Command="{Binding LocateCommand}" ButtonType="Primary"/>
+             x:Class="Modeling.Workbench.Views.DesktopUpdateView" x:DataType="vm:ModelWorkspaceViewModel"
+             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,78,18,18">
+    <!-- 右上角非阻塞浮动更新卡片：不铺全屏遮罩、不锁死背景工作台，用户随时可切页签、保存或关闭工程 -->
+    <Border Width="450"
+            MaxWidth="470"
+            CornerRadius="10"
+            Padding="18,16"
+            Background="{Binding ActiveDocument.SelectedTheme.PanelBgBrush}"
+            BorderThickness="1"
+            BorderBrush="{Binding ActiveDocument.SelectedTheme.BorderBrush}"
+            BoxShadow="0 16 44 0 #66091322">
+        <StackPanel Spacing="12" TextElement.Foreground="{Binding ActiveDocument.SelectedTheme.PrimaryTextBrush}">
+            <!-- 顶栏：标题 + 当前版本 + 收起到状态栏 -->
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Border Grid.Column="0" Width="8" Height="8" CornerRadius="4" Background="#3B82F6" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{DynamicResource Ui.ModelyxDesktopUpdate}" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Updates.Summary}" FontSize="11" VerticalAlignment="Center"
+                           Foreground="{Binding ActiveDocument.SelectedTheme.SecondaryTextBrush}" />
+                <Button Grid.Column="3"
+                        Content="{DynamicResource Ui.MinimizeToStatusBar}"
+                        Padding="8,2"
+                        FontSize="11.5"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTip.Tip="{DynamicResource Ui.MinimizeUpdateCardHint}"
+                        Command="{Binding Updates.MinimizeCommand}" />
+            </Grid>
+
+            <StackPanel DataContext="{Binding Updates}" Spacing="11">
+                <TextBlock Text="{loc:Translate {Binding Title}}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <SelectableTextBlock Text="{loc:Translate {Binding Message}}" TextWrapping="Wrap" LineHeight="20" MaxHeight="120" FontSize="12.5" Opacity="0.9" />
+
+                <!-- 下载/检查进度条 -->
+                <StackPanel IsVisible="{Binding Busy}" Spacing="4">
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Downloading}">
+                        <TextBlock Text="{DynamicResource Ui.BackgroundDownloadingHint}" FontSize="11.5" Opacity="0.8" />
+                        <TextBlock Grid.Column="1" Text="{Binding Percent, StringFormat='{}{0}%'}" FontFamily="Consolas,Menlo,monospace" FontSize="11.5" FontWeight="SemiBold" />
                     </Grid>
+                    <ProgressBar IsIndeterminate="{Binding !Downloading}" Value="{Binding Percent}" Height="5" />
                 </StackPanel>
+
+                <!-- 醒目的未保存工程/弹窗阻塞引导区 -->
+                <Border IsVisible="{Binding HasBlockingItems}"
+                        Padding="11,9"
+                        CornerRadius="6"
+                        Background="#24F59E0B"
+                        BorderBrush="#66F59E0B"
+                        BorderThickness="1">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="{Binding BlockingHeadline}" FontSize="12" FontWeight="SemiBold" Foreground="#F59E0B" TextWrapping="Wrap" />
+                        <ScrollViewer MaxHeight="138">
+                            <ItemsControl ItemsSource="{Binding BlockingItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:UpdateBlockingItem">
+                                        <Button HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch"
+                                                Margin="0,0,0,4"
+                                                Padding="8,5"
+                                                CornerRadius="4"
+                                                Background="#18000000"
+                                                BorderThickness="1"
+                                                BorderBrush="#44F59E0B"
+                                                IsEnabled="{Binding CanLocate}"
+                                                Command="{Binding $parent[UserControl].((vm:ModelWorkspaceViewModel)DataContext).Updates.JumpToBlockingItemCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Reason}" FontSize="11" Opacity="0.78" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding ActionHint}" FontSize="11" Foreground="#F59E0B" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
+
+                <!-- 正在重启安装过渡态 -->
+                <Border IsVisible="{Binding IsRestarting}"
+                        Padding="10,8"
+                        CornerRadius="6"
+                        Background="#2422C55E"
+                        BorderBrush="#6622C55E"
+                        BorderThickness="1">
+                    <TextBlock Text="{DynamicResource Ui.UpdateInstallerStarting}" FontSize="12" Foreground="#22C55E" TextWrapping="Wrap" />
+                </Border>
+
+                <!-- 底部动作区：按当前阶段清晰展示对应动作 -->
+                <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" Padding="0,10,0,0">
+                    <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <!-- 当存在阻塞项时，提供一站式处理按钮组 -->
+                        <WrapPanel Grid.Row="0" HorizontalAlignment="Right" IsVisible="{Binding HasBlockingItems}">
+                            <atom:Button SizeType="Small" Margin="0,0,6,4" Content="{DynamicResource Ui.MinimizeToHandleProjects}" Command="{Binding MinimizeCommand}" />
+                            <atom:Button SizeType="Small" Margin="0,0,6,4" Content="{DynamicResource Ui.ConfirmCloseOneByOne}" IsVisible="{Binding CanConfirmCloseToRestart}" Command="{Binding ConfirmCloseAndRestartCommand}" />
+                            <atom:Button SizeType="Small" Margin="0,0,0,4" ButtonType="Primary" Content="{DynamicResource Ui.SaveAllAndRestartUpdate}" IsVisible="{Binding CanSaveAllToRestart}" Command="{Binding SaveAllAndRestartCommand}" />
+                            <atom:Button SizeType="Small" Margin="6,0,0,4" ButtonType="Primary" Content="{DynamicResource Ui.RetryRestartInstall}" IsVisible="{Binding !CanSaveAllToRestart}" Command="{Binding InstallAndRestartCommand}" />
+                        </WrapPanel>
+
+                        <!-- 常规阶段按钮组 -->
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                            <atom:Button SizeType="Small" Content="{DynamicResource Ui.GitHubReleases}" Command="{Binding OpenReleaseCommand}" HorizontalAlignment="Left" />
+                            <atom:Button Grid.Column="1" SizeType="Small" Content="{DynamicResource Ui.Cancel}" IsVisible="{Binding Downloading}" Command="{Binding CloseCommand}" />
+                            <atom:Button Grid.Column="1" SizeType="Small" Content="{DynamicResource Ui.Later}" IsVisible="{Binding !Downloading}" Command="{Binding MinimizeCommand}" />
+                            <atom:Button Grid.Column="2" SizeType="Small" Content="{DynamicResource Ui.BackgroundDownload}" IsVisible="{Binding Downloading}" Command="{Binding MinimizeCommand}" ButtonType="Primary" />
+                            <atom:Button Grid.Column="2" SizeType="Small" Content="{loc:Translate {Binding DownloadLabel}}" IsVisible="{Binding CanDownload}" Command="{Binding DownloadCommand}" ButtonType="Primary" />
+                            <atom:Button Grid.Column="2" SizeType="Small" Content="{DynamicResource Ui.RestartAndInstallNow}" IsVisible="{Binding CanDirectRestart}" Command="{Binding InstallAndRestartCommand}" ButtonType="Primary" />
+                            <atom:Button Grid.Column="3" SizeType="Small" Content="{DynamicResource Ui.OpenFolder}" IsVisible="{Binding Saved}" Command="{Binding LocateCommand}" ButtonType="Primary" />
+                        </Grid>
+                    </Grid>
+                </Border>
             </StackPanel>
-        </Border>
-    </Grid>
+        </StackPanel>
+    </Border>
 </UserControl>

@@ -26,10 +26,7 @@ public sealed partial class WorkbenchViewModel
         }
 
         foreach (var (link, member) in Workspace.ProjectMemberSessions)
-        {
-            if (link.Project.CurrentDocument.ProjectDocuments.Any(item => item.Id == link.MemberId))
-                Place(member, link.Project, link.MemberId);
-        }
+            Place(member, link.Project, link.MemberId);
 
         // 从文件菜单打开的模型也能归位。只使用文件路径匹配，避免把同名 CDM/PDM 混在一起。
         StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;

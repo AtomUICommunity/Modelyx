@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Modeling.Domain.Documents;
+using Modeling.Domain.ProjectModel;
 using Modeling.Workbench.Services.AuditFields;
 
 namespace Modeling.Workbench.ViewModels;
@@ -33,8 +36,38 @@ public sealed partial class ModelWorkspaceViewModel : ObservableObject
     private readonly Dictionary<WorkbenchViewModel, string?> _documentFolders = [];
     private readonly Dictionary<WorkbenchViewModel, List<WorkbenchViewModel>> _targetModelLinks = [];
 
-    /// <summary>记录经 PRJ 成员入口打开的会话及其登记位置，兼容宿主无法提供本地路径的情况。</summary>
-    internal Dictionary<(WorkbenchViewModel Project, string MemberId), WorkbenchViewModel> ProjectMemberSessions { get; } = [];
+    // 同一成员的文件位置可以修改、撤销和重做。分别保留各位置尚未关闭的页签，避免覆盖旧页签的未保存编辑。
+    private readonly Dictionary<(WorkbenchViewModel Project, string MemberId, string Location), WorkbenchViewModel> _projectMemberSessions = [];
+
+    /// <summary>仅列举当前工程快照仍引用的会话，供对象树与自动化目录解析共同使用。改址或删除后，旧页签独立保留。</summary>
+    internal IEnumerable<KeyValuePair<(WorkbenchViewModel Project, string MemberId), WorkbenchViewModel>> ProjectMemberSessions
+    {
+        get
+        {
+            if (_projectMemberSessions.Count == 0) yield break;
+            foreach (var project in Documents)
+                foreach (var item in project.CurrentDocument.ProjectDocuments)
+                    if (FindProjectMember(project, item) is { } member)
+                        yield return new((project, item.Id), member);
+        }
+    }
+
+    /// <summary>按发起读取时的工程条目登记页签，保留浏览器和团队工作区没有本地绝对路径的成员关联。</summary>
+    /// <param name="project">引用该成员的工程页签。</param>
+    /// <param name="item">读取前取得的成员快照，异步读取期间改址不会把旧文件挂到新位置。</param>
+    /// <param name="member">成功打开或复用的成员页签。</param>
+    internal void RegisterProjectMember(WorkbenchViewModel project, ProjectDocumentItem item, WorkbenchViewModel member)
+    {
+        if (Documents.Contains(project))
+            _projectMemberSessions[(project, item.Id, item.Location)] = member;
+    }
+
+    /// <summary>查找当前成员在指定位置打开的页签，文件位置改变后必须重新解析引用。</summary>
+    /// <param name="project">成员所属的工程页签。</param>
+    /// <param name="item">要打开的工程条目。</param>
+    /// <returns>匹配的已打开页签，未打开或已关闭时返回空。</returns>
+    internal WorkbenchViewModel? FindProjectMember(WorkbenchViewModel project, ProjectDocumentItem item) =>
+        _projectMemberSessions.GetValueOrDefault((project, item.Id, item.Location));
 
     /// <summary>是否有成员目录选择或批量加载正在进行，限制同一窗口同时只处理一次目录选择。</summary>
     [ObservableProperty] private bool _isOpeningProjectDirectory;
@@ -56,6 +89,75 @@ public sealed partial class ModelWorkspaceViewModel : ObservableObject
 
     /// <summary>工作区内是否有可编辑的文档。</summary>
     public bool HasDocuments => Documents.Count != 0;
+
+    /// <summary>检查是否还有编辑弹窗或文件写入占用工作台。逐一处理退出提示时需要反复核对。</summary>
+    internal bool IsWindowCloseBlocked
+    {
+        get
+        {
+            var active = ActiveDocument;
+            return Documents.Any(doc => doc.IsSaveInProgress) || (active != null &&
+                (active.IsFileDialogOpen || active.IsCheckModelOpen || active.IsTablePropertiesOpen ||
+                 active.IsConnectionEditOpen || active.IsObjectPropertiesOpen || active.IsDatabaseGenerationOpen ||
+                 active.PrintPreview.IsOpen || active.IsModelGenerationOrRenameOpen));
+        }
+    }
+
+    /// <summary>逐份确认未保存的文档。每次响应后重新检查所有页签，防止其他客户端在退出期间编辑了已处理的文档。</summary>
+    /// <param name="close">没有待处理的修改时在界面线程立即关闭当前窗口。</param>
+    internal void ConfirmWindowClose(Action close)
+    {
+        // 每次退出请求单独记录已确认的版本。取消会丢弃这组确认，再次退出仍需询问。
+        Dictionary<WorkbenchViewModel, ModelDocument> confirmed = [];
+        ConfirmNext();
+
+        /// <summary>只跳过仍然处于已确认版本的页签，最后一次核对与关闭之间不让出界面线程。</summary>
+        void ConfirmNext()
+        {
+            if (IsWindowCloseBlocked) return;
+            var next = Documents.FirstOrDefault(doc => doc.HasUnsavedChanges &&
+                !ReferenceEquals(confirmed.GetValueOrDefault(doc), doc.CurrentDocument));
+            if (next == null) { close(); return; }
+            var version = next.CurrentDocument;
+            ActiveDocument = next;
+            next.ConfirmClose(() =>
+            {
+                confirmed[next] = version;
+                Avalonia.Threading.Dispatcher.UIThread.Post(ConfirmNext);
+            });
+        }
+    }
+
+    /// <summary>浏览器无法确认一批下载是否全部获准，仅在桌面端提供批量写入。</summary>
+    public bool SupportsSaveAll => !OperatingSystem.IsBrowser();
+
+    /// <summary>按页签顺序逐份保存调用时有修改的本地文档。失败或取消后停在对应页签，保留之前已完成的保存。</summary>
+    /// <returns>所有待处理模型均写入，或第一项无法保存时完成的任务。</returns>
+    [RelayCommand(CanExecute = nameof(SupportsSaveAll))]
+    private async Task SaveAllAsync()
+    {
+        if (!SupportsSaveAll || !HasDocuments || SaveAllCommand.IsRunning) return;
+        var pending = Documents.Where(doc => doc.NeedsLocalSave).ToArray();
+        int saved = 0;
+        foreach (var document in pending)
+        {
+            // 文件选择期间页签可能已关闭，或已通过单独保存、撤销回到保存点。
+            if (!Documents.Contains(document) || !document.NeedsLocalSave) continue;
+            if (!await document.TrySaveModelAsync(false))
+            {
+                if (Documents.Contains(document))
+                {
+                    ActiveDocument = document;
+                    if (!document.IsFileMessageOpen) document.SetStatus("SaveAllStopped", saved, document.DocumentDisplayName);
+                }
+                return;
+            }
+            saved++;
+        }
+        // 不切换成功保存的后台页签。重新统计可能在保存期间发生的修改，避免误报已经全部保存。
+        int remaining = Documents.Count(doc => doc.HasUnsavedChanges);
+        ActiveDocument?.SetStatus("SaveAllResult", saved, remaining);
+    }
 
     /// <summary>活动文档切换时，仅更新前后两个文档标签的选中外观并通知工作区树同步。</summary>
     partial void OnActiveDocumentChanged(WorkbenchViewModel? oldValue, WorkbenchViewModel? newValue)
@@ -353,8 +455,9 @@ public sealed partial class ModelWorkspaceViewModel : ObservableObject
         if (index < 0) return;
         _documentFolders.Remove(document);
         _targetModelLinks.Remove(document);
-        foreach (var entry in ProjectMemberSessions.Where(entry => entry.Key.Project == document || entry.Value == document).ToArray())
-            ProjectMemberSessions.Remove(entry.Key);
+        // 同时移除已改址或撤销的关联，防止重做时再次激活已经关闭的页签。
+        foreach (var entry in _projectMemberSessions.Where(entry => entry.Key.Project == document || entry.Value == document).ToArray())
+            _projectMemberSessions.Remove(entry.Key);
         foreach (var targets in _targetModelLinks.Values) targets.Remove(document);
         Documents.RemoveAt(index);
         ActiveDocument = Documents.Count == 0 ? document.CreateStartPage() : Documents[Math.Max(0, index - 1)];

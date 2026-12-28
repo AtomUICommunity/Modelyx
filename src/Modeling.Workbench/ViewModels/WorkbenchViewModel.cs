@@ -55,7 +55,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     private readonly DocumentSession _session;
     private readonly IModelValidator _validator;
     private readonly IDocumentSerializer _serializer;
-    private readonly IDocumentStorage _fileStorage;
+    private readonly AtomicFileDocumentStorage _fileStorage;
+    // 仅本机就地保存需要原始 JSON。浏览器下载和无路径文档不保留额外副本。
+    private string? _jsonContent;
     private readonly DdlGeneratorRegistry _ddlRegistry;
     private readonly IDatabaseCatalogReader _catalogReader;
     private readonly IModelXmlImporter _pdImporter;
@@ -103,8 +105,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     /// <param name="liveDatabaseCatalogReader">当前宿主可用的数据库目录读取器。</param>
     /// <param name="workspace">拥有此文档的工作区。</param>
     /// <param name="document">要打开的模型。</param>
+    /// <param name="isNew">新建和转换生成的模型尚未保存，首次关闭前需要提醒用户。</param>
     private WorkbenchViewModel(IWorkbenchPlatformService platformService, ILiveDatabaseCatalogReader? liveDatabaseCatalogReader,
-        ModelWorkspaceViewModel workspace, ModelDocument document)
+        ModelWorkspaceViewModel workspace, ModelDocument document, bool isNew = false)
     {
         Workspace = workspace;
         _platformService = platformService ?? throw new ArgumentNullException(nameof(platformService));
@@ -132,7 +135,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         _svgExporter = new DiagramSvgExporter();
         _multiFormatExporter = new MultiFormatXmlExporter();
 
-        _session = new DocumentSession(document);
+        _session = new DocumentSession(document, isNew);
         _session.DocumentChanged += OnSessionDocumentChanged;
         PrintPreview = new DiagramPrintViewModel(_session, _platformService);
         InheritWorkspaceTheme();
@@ -148,7 +151,6 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         AvailableOomRelationKinds = Enum.GetValues<OomRelationKind>().Where(k => k is not (OomRelationKind.Include or OomRelationKind.Extend or OomRelationKind.UseCaseAssociation)).ToArray();
         AvailableEamLayers = Enum.GetValues<EamLayerKind>();
 
-        ActiveDiagramId = _session.Document.Diagrams.FirstOrDefault(d => d.Id == _session.Document.DefaultDiagramId)?.Id ?? _session.Document.Diagrams.FirstOrDefault()?.Id;
         RefreshAllProjections();
         RebuildToolbox();
         SelectFirstAvailableTable();
@@ -698,7 +700,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     private (string Key, object?[] Arguments)? _statusFormat;
 
     /// <summary>保留状态栏消息的模板参数，切换语言时不解析或替换模型名。</summary>
-    private void SetStatus(string key, params object?[] arguments)
+    internal void SetStatus(string key, params object?[] arguments)
     {
         StatusMessage = Localization.UiText.Format(key, arguments);
         _statusFormat = (key, arguments);
@@ -1026,13 +1028,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [RelayCommand]
     private void NewBlankModel()
     {
-        _externalDiagnostics.Clear();
-        PendingDeletionImpact = null;
-        _session.LoadDocument(SampleModelFactory.CreateBlankDocument(SelectedDialect));
-        ActiveDiagramId = _session.Document.Diagrams.FirstOrDefault()?.Id;
-        RefreshAllProjections();
-        ClearInspectorSelection();
-        StatusMessage = "已新建空白工程，可通过顶部按钮新建 PDM / CDM / LDM / BPM / OOM 图纸。";
+        // 与新建向导一样保留原页签，防止空白模型沿用原模型的 XML 保存路径。
+        OpenDocument(SampleModelFactory.CreateBlankDocument(SelectedDialect), null, null, [], isNew: true);
     }
 
     /// <summary>加载内置 7 图纸全模型企业综合演示工程。</summary>
@@ -1052,45 +1049,51 @@ public sealed partial class WorkbenchViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveJsonModelAsync() => await TrySaveModelAsync(false);
 
-    /// <summary>保存所选模型，返回值供关闭确认判断是否可以继续。</summary>
+    /// <summary>从捕获待保存版本到写入、取消或报错结束期间为真，禁止并行保存和提前关闭页签。</summary>
+    internal bool IsSaveInProgress { get; private set; }
+
+    /// <summary>保存所选模型，供单页签保存、全部保存和关闭确认共用。</summary>
     /// <param name="saveAs">为真时强制重新选择文件位置。</param>
-    /// <returns>仅当目标文件写入或浏览器下载请求成功时为真。</returns>
-    private async Task<bool> TrySaveModelAsync(bool saveAs)
+    /// <returns>仅当写入或下载请求成功且当前版本与该次保存一致时为真。</returns>
+    internal async Task<bool> TrySaveModelAsync(bool saveAs)
     {
-        if (!Workspace.Documents.Contains(this)) return false;
-        if (!saveAs && _saveInNativeFormat) return await TrySaveNativeModelAsync();
+        // 多个入口共用一把会话级锁，避免两个选择器或先后完成的写入相互覆盖保存位置。
+        if (IsSaveInProgress || !Workspace.Documents.Contains(this)) return false;
+        IsSaveInProgress = true;
         try
         {
+            if (!saveAs && _saveInNativeFormat) return await TrySaveNativeModelAsync();
             ModelDocument snapshot = _session.Document;
+            var markSaved = _session.CaptureSavePoint();
             string? destination = saveAs ? null : _session.FilePath;
             string? name = destination;
             if (destination != null && !OperatingSystem.IsBrowser())
             {
-                await _fileStorage.SaveToFileAtomicallyAsync(destination, snapshot);
+                _jsonContent = await _fileStorage.SaveCheckedAsync(destination, snapshot, _jsonContent);
             }
             else
             {
                 string suggested = SanitizeFileName(snapshot.DisplayName) + ".mdl.json";
-                var saved = await _platformService.SaveTextFileAsync("保存模型为 Modelyx JSON", suggested,
-                    "json", _serializer.SerializeToJson(snapshot));
+                var content = _serializer.SerializeToJson(snapshot);
+                var saved = await _platformService.SaveTextFileAsync("保存模型为 Modelyx JSON", suggested, "json", content);
                 if (saved is not { } result) return false;
                 destination = result.LocalPath;
+                _jsonContent = destination == null ? null : content;
                 name = destination ?? result.FileName;
             }
-            // 文件选择期间若模型又被编辑，磁盘上的旧快照不能用于清除新的脏标记。
-            if (!ReferenceEquals(snapshot, _session.Document)) return false;
             _sourceFile = name;
             if (saveAs) _saveInNativeFormat = false;
-            _session.MarkSaved(destination);
-            SetStatus("ModelSaved", name);
+            markSaved(destination);
+            SetStatus(HasUnsavedChanges ? "SavedEarlierVersion" : "ModelSaved", name);
             RememberPdmFiles();
-            return true;
+            return !HasUnsavedChanges;
         }
         catch (Exception ex)
         {
             ShowFileError("保存模型", ex.Message);
             return false;
         }
+        finally { IsSaveInProgress = false; }
     }
 
     /// <summary>撤销上一步操作。</summary>
@@ -1157,8 +1160,6 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         }
 
         _session.DeleteDiagram(ActiveDiagramId);
-        ActiveDiagramId = _session.Document.Diagrams.FirstOrDefault()?.Id;
-        RefreshAllProjections();
         StatusMessage = "已删除当前图纸视图（底层领域对象已保留）。";
     }
 
@@ -2038,7 +2039,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         }
 
         _session.ApplyImportedDocument(restored, $"回滚至仓库版本 {rev.VersionLabel}");
-        ActiveDiagramId = _session.Document.Diagrams.FirstOrDefault()?.Id;
+        ActiveDiagramId = CurrentDocument.ResolveDefaultDiagram()?.Id;
         RefreshAllProjections();
         StatusMessage = $"已回滚至历史版本 {rev.VersionLabel}（支持按 Ctrl+Z 撤销本次回滚）。";
     }
@@ -3610,7 +3611,7 @@ public sealed partial class WorkbenchViewModel : ObservableObject
         if (applyDirectly)
         {
             _session.ApplyImportedDocument(importResult.Document, $"导入模型文件 ({sourceName})");
-            ActiveDiagramId = _session.Document.Diagrams.FirstOrDefault()?.Id;
+            ActiveDiagramId = CurrentDocument.ResolveDefaultDiagram()?.Id;
             RefreshAllProjections();
             SelectFirstAvailableTable();
             StatusMessage = $"已导入“{sourceName}”（类型：{importResult.Document.Kind}，{importResult.ImportedDiagramCount} 张图纸，{importResult.ImportedSymbolCount} 个符号，{importResult.Diagnostics.Count} 条诊断）。";
@@ -3659,7 +3660,8 @@ public sealed partial class WorkbenchViewModel : ObservableObject
             OnPropertyChanged(nameof(UndoTooltip));
             OnPropertyChanged(nameof(RedoTooltip));
 
-            Diagram? activeDiagram = string.IsNullOrWhiteSpace(ActiveDiagramId) ? doc.Diagrams.FirstOrDefault() : doc.FindDiagram(ActiveDiagramId) ?? doc.Diagrams.FirstOrDefault();
+            // 仅首次打开或当前图纸已不存在时回到默认图纸，普通编辑和撤销不切换画布。
+            Diagram? activeDiagram = (ActiveDiagramId is { } id ? doc.FindDiagram(id) : null) ?? doc.ResolveDefaultDiagram();
             ActiveDiagramId = activeDiagram?.Id;
             ActiveDiagramKind = activeDiagram?.Kind ?? DiagramKind.PhysicalEr;
 
@@ -3709,6 +3711,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
         SelectedDiagramTab = Diagrams.FirstOrDefault(tab => string.Equals(tab.Id, ActiveDiagramId, StringComparison.Ordinal))
             ?? Diagrams.FirstOrDefault();
+        OnPropertyChanged(nameof(SupportsDefaultDiagram));
+        OnPropertyChanged(nameof(IsActiveDiagramDefault));
+        SetDefaultDiagramCommand.NotifyCanExecuteChanged();
     }
 
     private void RefreshExplorer()
@@ -3876,8 +3881,10 @@ public sealed partial class WorkbenchViewModel : ObservableObject
 
         // 3. 通用多模型节点与连线投影（CDM / LDM / View / BPM / OOM / PRJ）
         List<CanvasShapeNode> shapeNodes = [];
+        Dictionary<string, DiagramSymbolKind> nodeKinds = new(StringComparer.Ordinal);
         foreach (DiagramNodeSymbol sym in diagram.NodeSymbols)
         {
+            nodeKinds[sym.Id] = sym.Kind;
             CanvasShapeNode? projected = ProjectGenericNode(doc, sym);
             if (projected is not null)
             {
@@ -3899,6 +3906,9 @@ public sealed partial class WorkbenchViewModel : ObservableObject
                 SequenceMessageDashed = e.SequenceMessageDashed,
                 Label = e.Label,
                 ErEndpoints = endpoints,
+                UsesErRouting = endpoints.HasValue || ErRelationshipPath.IsErInheritance(diagram, e),
+                SourceIsInheritanceHub = nodeKinds.GetValueOrDefault(e.SourceNodeSymbolId) == DiagramSymbolKind.InheritanceHub,
+                TargetIsInheritanceHub = nodeKinds.GetValueOrDefault(e.TargetNodeSymbolId) == DiagramSymbolKind.InheritanceHub,
                 ParallelLane = parallelLanes.GetValueOrDefault(e.Id),
                 SourceCardinality = endpoints.HasValue ? ModelRelationEditor.Cardinality(endpoints.Value.Source) : e.SourceCardinality,
                 TargetCardinality = endpoints.HasValue ? ModelRelationEditor.Cardinality(endpoints.Value.Target) : e.TargetCardinality,
