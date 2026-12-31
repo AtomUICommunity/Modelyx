@@ -89,7 +89,7 @@
                                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                                 Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
                             <ScrollViewer>
-                                <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                                <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                                     <TextBlock Text="{DynamicResource Ui.Name2}" VerticalAlignment="Center" /><TextBox Grid.Column="1" Text="{Binding SelectedAttribute.Name, Mode=TwoWay}" />
                                     <TextBlock Grid.Row="1" Text="{DynamicResource Ui.Code3}" VerticalAlignment="Center" /><TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SelectedAttribute.Code, Mode=TwoWay}" />
                                     <TextBlock Grid.Row="2" Text="{DynamicResource Ui.Type}" VerticalAlignment="Center" /><ComboBox Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:LogicalEntityPropertiesViewModel.Types}" SelectedItem="{Binding SelectedAttribute.Type, Mode=TwoWay}" />
@@ -100,7 +100,8 @@
                                         <CheckBox Content="{DynamicResource Ui.Required}" IsChecked="{Binding SelectedAttribute.Mandatory, Mode=TwoWay}" Margin="0,0,12,0" />
                                         <CheckBox Content="{DynamicResource Ui.PrimaryIdentifierPK}" IsChecked="{Binding SelectedAttribute.IsPrimary, Mode=TwoWay}" />
                                     </WrapPanel>
-                                    <TextBlock Grid.Row="7" Text="{DynamicResource Ui.Comment}" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBox Grid.Row="7" Grid.Column="1" MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding SelectedAttribute.Comment, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="7" Text="{DynamicResource Ui.DefaultValue}" VerticalAlignment="Center" /><TextBox Grid.Row="7" Grid.Column="1" Text="{Binding SelectedAttribute.DefaultValue, Mode=TwoWay}" />
+                                    <TextBlock Grid.Row="8" Text="{DynamicResource Ui.Comment}" VerticalAlignment="Top" Margin="0,6,0,0" /><TextBox Grid.Row="8" Grid.Column="1" MinHeight="64" AcceptsReturn="True" TextWrapping="Wrap" Text="{Binding SelectedAttribute.Comment, Mode=TwoWay}" />
                                 </Grid>
                             </ScrollViewer>
                         </Border>

@@ -52,6 +52,13 @@ public sealed class DataItem
     /// </summary>
     public int? Scale { get; set; }
 
+    /// <summary>概念数据项的共享默认值，按原生表达式保存。空白表示未设置，数字零以文本“0”保留。</summary>
+    public string? DefaultValue
+    {
+        get;
+        set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
     /// <summary>
     /// 获取或设置数据项的业务定义说明。
     /// </summary>
@@ -78,6 +85,7 @@ public sealed class DataItem
             Length = Length,
             Precision = Precision,
             Scale = Scale,
+            DefaultValue = DefaultValue,
             Comment = Comment,
             SourceObjectId = SourceObjectId
         };

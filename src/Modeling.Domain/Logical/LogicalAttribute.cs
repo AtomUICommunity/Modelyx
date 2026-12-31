@@ -58,6 +58,13 @@ public sealed class LogicalAttribute
     /// </summary>
     public int? Scale { get; set; }
 
+    /// <summary>逻辑属性的默认值，按原生表达式保存。空白表示未设置，数字零以文本“0”保留。</summary>
+    public string? DefaultValue
+    {
+        get;
+        set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    }
+
     /// <summary>
     /// 获取或设置该属性是否为必填项（<c>true</c> 对应物理列 NOT NULL）。
     /// </summary>
@@ -86,6 +93,7 @@ public sealed class LogicalAttribute
             Length = Length,
             Precision = Precision,
             Scale = Scale,
+            DefaultValue = DefaultValue,
             IsMandatory = IsMandatory,
             Comment = Comment
         };

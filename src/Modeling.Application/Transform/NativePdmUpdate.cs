@@ -56,6 +56,9 @@ public static class NativePdmUpdate
                     column.ConceptualType = item.ConceptualType;
                 }
                 column.IsIdentity |= item.IsIdentity;
+                // 同名原生列只接收上游明确指定的默认值，不清除目标独有配置。
+                if (!column.IsIdentity && !string.IsNullOrWhiteSpace(item.DefaultValue))
+                    column.DefaultValue = item.DefaultValue;
                 column.IsNullable = item.IsNullable && !column.IsIdentity && table.GetPrimaryKey()?.ColumnIds.Contains(column.Id) != true;
             }
             foreach (var item in source.Keys)

@@ -380,6 +380,7 @@ public sealed partial class ConceptualEntityPropertiesViewModel : ObservableObje
             Length = source.IsMax ? null : int.TryParse(source.Length, out int len) ? len : null,
             Precision = int.TryParse(source.Precision, out int prec) ? prec : null,
             Scale = int.TryParse(source.Scale, out int scale) ? scale : null,
+            DefaultValue = source.DefaultValue,
             Comment = source.Comment
         };
         var row = new ConceptualAttributeDraftViewModel(

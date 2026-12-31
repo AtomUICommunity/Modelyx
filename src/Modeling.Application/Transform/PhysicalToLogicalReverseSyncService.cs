@@ -93,6 +93,7 @@ public sealed class PhysicalToLogicalReverseSyncService : IPhysicalToLogicalReve
                         Length = col.Length,
                         Precision = col.Precision,
                         Scale = col.Scale,
+                        DefaultValue = col.DefaultValue,
                         IsMandatory = !col.IsNullable
                     });
                 }
@@ -103,6 +104,7 @@ public sealed class PhysicalToLogicalReverseSyncService : IPhysicalToLogicalReve
                     attr.Length = col.Length;
                     attr.Precision = col.Precision;
                     attr.Scale = col.Scale;
+                    attr.DefaultValue = col.DefaultValue;
                     attr.IsMandatory = !col.IsNullable;
                 }
             }
@@ -133,7 +135,8 @@ public sealed class PhysicalToLogicalReverseSyncService : IPhysicalToLogicalReve
                             LogicalType = col.LogicalType,
                             Length = col.Length,
                             Precision = col.Precision,
-                            Scale = col.Scale
+                            Scale = col.Scale,
+                            DefaultValue = col.DefaultValue
                         };
                         document.DataItems.Add(di);
                     }

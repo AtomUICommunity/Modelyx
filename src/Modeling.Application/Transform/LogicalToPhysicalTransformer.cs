@@ -104,6 +104,9 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                 physicalColumn.Code = columnCode;
                 physicalColumn.ApplyStandardType(attribute.LogicalType, attribute.RawDataType, attribute.Length, attribute.Precision, attribute.Scale, target.TargetDialect);
                 physicalColumn.IsNullable = !attribute.IsMandatory && !physicalColumn.IsIdentity;
+                // 上游未定义时保留物理模型单独配置的默认值，避免旧模型重新生成时清空已有列。
+                if (attribute.DefaultValue is not null && !physicalColumn.IsIdentity && physicalColumn.ComputedExpression is null)
+                    physicalColumn.DefaultValue = attribute.DefaultValue;
                 physicalColumn.Comment = attribute.Comment;
 
                 syncedColumns.Add(physicalColumn);
@@ -502,6 +505,7 @@ public sealed class LogicalToPhysicalTransformer : ILogicalToPhysicalTransformer
                                 Length = cCol.Length,
                                 Precision = cCol.Precision,
                                 Scale = cCol.Scale,
+                                DefaultValue = cCol.DefaultValue,
                                 PreferNumeric = cCol.PreferNumeric,
                                 ConceptualType = cCol.ConceptualType,
                                 IsNullable = true,

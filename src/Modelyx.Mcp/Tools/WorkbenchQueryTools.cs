@@ -27,7 +27,7 @@ internal sealed class WorkbenchQueryTools(WorkbenchRuntime runtime)
             Math.Max(offset, 0), Math.Clamp(limit, 1, 120))), cancellationToken);
 
     [McpServerTool(Name = "workbench_model", ReadOnly = true, OpenWorld = false)]
-    [Description("读取模型 JSON 或子树。tab 可指定 workbench_status 返回的页签 index，默认当前页。pointer 是 JSON Pointer，例如 /tables/0/columns。省略返回整个模型。")]
+    [Description("读取模型 JSON 或子树。tab 可指定 workbench_status 返回的页签 index，默认当前页。pointer 是 JSON Pointer，例如 /tables/0/columns。省略返回整个模型。CDM 实体属性通过 dataItemId 引用 /dataItems 中的共享数据项，defaultValue 是可选字符串，未设置时省略。")]
     public Task<string> Read(CancellationToken cancellationToken, string pointer = "", int? tab = null) =>
         runtime.RunAsync(() =>
         {

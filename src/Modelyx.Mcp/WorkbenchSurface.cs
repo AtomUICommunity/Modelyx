@@ -142,7 +142,8 @@ internal sealed class WorkbenchSurface(WorkbenchRuntime runtime)
     }
 
     private bool Writable(object owner, PropertyInfo p) => runtime.Edit && IsVm(owner.GetType())
-        && p.SetMethod?.IsPublic == true && Inputs.Contains(p.Name) && Visible(p);
+        && p.SetMethod?.IsPublic == true && Visible(p)
+        && (Inputs.Contains(p.Name) || p.Name == "DefaultValue" && owner is ConceptualAttributeDraftViewModel or LogicalAttributeDraftViewModel);
 
     /// <summary>逐层查看命令参数、选项、下标和属性，不递归序列化窗口或服务实例。</summary>
     public JsonNode? Inspect(string path, string filter, int offset, int limit)

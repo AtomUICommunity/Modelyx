@@ -47,7 +47,8 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
                 new XElement(A + "Name", di.DisplayName),
                 new XElement(A + "Code", di.Code),
                 new XElement(A + "Comment", di.Comment),
-                ModelXmlDataType.Write(di.LogicalType, di.Length, di.Precision, di.Scale, di.RawDataType)));
+                ModelXmlDataType.Write(di.LogicalType, di.Length, di.Precision, di.Scale, di.RawDataType),
+                di.DefaultValue is null ? null : new XElement(A + "DefaultValue", di.DefaultValue)));
         }
 
         XElement entitiesCol = new(C + "Entities");
@@ -137,7 +138,8 @@ public sealed class MultiFormatXmlExporter : IMultiFormatXmlExporter
                     new XElement(A + "Code", attr.Code),
                     new XElement(A + "Comment", attr.Comment),
                     new XElement(A + "LogicalAttribute.Mandatory", attr.IsMandatory ? "1" : "0"),
-                    ModelXmlDataType.Write(attr.LogicalType, attr.Length, attr.Precision, attr.Scale, attr.RawDataType)));
+                    ModelXmlDataType.Write(attr.LogicalType, attr.Length, attr.Precision, attr.Scale, attr.RawDataType),
+                    attr.DefaultValue is null ? null : new XElement(A + "DefaultValue", attr.DefaultValue)));
             }
 
             entitiesCol.Add(new XElement(

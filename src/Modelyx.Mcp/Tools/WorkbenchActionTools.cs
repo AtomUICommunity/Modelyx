@@ -57,7 +57,7 @@ internal sealed class WorkbenchActionTools(WorkbenchRuntime runtime, ModelFiles 
     /// <returns>包含提交模式、操作数、实际内容差异和最新页签状态的 JSON。</returns>
     /// <exception cref="McpException">票据、操作或模型无效，或者并发修改发生冲突。</exception>
     [McpServerTool(Name = "workbench_patch", ReadOnly = false, Destructive = true, OpenWorld = false)]
-    [Description("编辑模型的表、列、键、关系或图形。传入 workbench_model 的 revision 和相同的 tab（默认当前页）。changes 为 JSON Patch 数组，支持 test、add、replace、remove。可用 add 补充省略的可选属性。默认预览，apply=true 整批提交。changed 表示补丁是否产生内容差异，无差异时保留版本和撤销记录。自动合并不冲突的并发修改，冲突时请重新读取。")]
+    [Description("编辑模型的表、列、键、关系或图形。传入 workbench_model 的 revision 和相同的 tab（默认当前页）。changes 为 JSON Patch 数组，支持 test、add、replace、remove。可用 add 补充省略的可选属性。例如在 /dataItems/0/defaultValue 写入字符串 \"0\" 设置 CDM 共享默认值，remove 清空。默认预览，apply=true 整批提交。changed 表示补丁是否产生内容差异，无差异时保留版本和撤销记录。自动合并不冲突的并发修改，冲突时请重新读取。")]
     public Task<string> Patch(string revision, JsonArray changes, CancellationToken cancellationToken, bool apply = false, int? tab = null) =>
         runtime.RunAsync(() =>
         {

@@ -126,6 +126,7 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
                     Code = PdmXmlNamespaces.GetAttributeText(diElem, "Code") ?? xmlId,
                     LogicalType = dataType.Type, RawDataType = dataType.Raw, Length = dataType.Length,
                     Precision = dataType.Precision, Scale = dataType.Scale,
+                    DefaultValue = PdmXmlNamespaces.GetAttributeText(diElem, "DefaultValue"),
                     Comment = PdmXmlNamespaces.GetAttributeText(diElem, "Comment") ?? string.Empty,
                     SourceObjectId = PdmXmlNamespaces.GetAttributeText(diElem, "ObjectID") ?? xmlId
                 };
@@ -389,6 +390,7 @@ public sealed partial class MultiModelXmlImporter : IModelXmlImporter
                             Code = PdmXmlNamespaces.GetAttributeText(attrElem, "Code") ?? "Attr",
                             LogicalType = dataType.Type, RawDataType = dataType.Raw, Length = dataType.Length,
                             Precision = dataType.Precision, Scale = dataType.Scale,
+                            DefaultValue = PdmXmlNamespaces.GetAttributeText(attrElem, "DefaultValue"),
                             Comment = PdmXmlNamespaces.GetAttributeText(attrElem, "Comment") ?? string.Empty,
                             IsMandatory = string.Equals(PdmXmlNamespaces.GetAttributeText(attrElem, "LogicalAttribute.Mandatory"), "1", StringComparison.Ordinal)
                         };
