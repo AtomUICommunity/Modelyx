@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <strong>An open-source, cross-platform data modeling tool</strong>
+  <strong>A cross-platform data modeling tool with publicly available source code</strong>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
   <a href="#ai-assisted-modeling">AI-assisted modeling</a> ·
   <a href="#team-collaboration">Team collaboration</a> ·
   <a href="#acknowledgments">Acknowledgments</a> ·
-  <a href="LICENSE">MIT</a>
+  <a href="LICENSE">MITNC-1.0</a>
 </p>
 
 Modelyx is a visual tool for conceptual, logical, and physical data modeling. Design a schema with entity-relationship diagrams or reverse engineer a model from an existing database or SQL script. You can also draw UML class diagrams, map business processes, and document enterprise architecture.
@@ -117,4 +117,4 @@ Thank you to everyone who shared anonymized examples, reported compatibility iss
 
 ## License
 
-Modelyx’s own code is available under the [MIT License](LICENSE). Third-party libraries and fonts retain their respective licenses, including [AtomUI’s LGPL v3 license](https://github.com/AtomUI/AtomUI#license).
+The original code of Modelyx is source-available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and other specified parties. See the license for the full terms of use, modification and redistribution. Third-party libraries and fonts retain their respective licenses, including [AtomUI’s LGPL v3 license](https://github.com/AtomUI/AtomUI#license).
