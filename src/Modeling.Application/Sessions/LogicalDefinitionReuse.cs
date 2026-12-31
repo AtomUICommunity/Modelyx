@@ -26,6 +26,7 @@ public static class LogicalDefinitionReuse
             else if (allow && before.Attributes.All(a => a.Id != field.Id))
             {
                 var matches = available.Where(a => string.Equals(a.DisplayName, field.DisplayName, StringComparison.OrdinalIgnoreCase)
+                    && a.DefaultValue == field.DefaultValue
                     && (a.LogicalType, a.Length, a.Precision, a.Scale) == (field.LogicalType, field.Length, field.Precision, field.Scale))
                     .GroupBy(a => a.SharedDefinitionId ?? a.Id).Take(2).ToList();
                 if (matches.Count != 1) continue;
@@ -62,6 +63,7 @@ public static class LogicalDefinitionReuse
         to.Length = from.Length;
         to.Precision = from.Precision;
         to.Scale = from.Scale;
+        to.DefaultValue = from.DefaultValue;
         to.Comment = from.Comment;
     }
 }

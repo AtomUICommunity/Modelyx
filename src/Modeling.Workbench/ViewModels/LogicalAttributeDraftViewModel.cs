@@ -22,6 +22,7 @@ public sealed partial class LogicalAttributeDraftViewModel : ObservableObject
         _scale = Format(source.Scale);
         _mandatory = source.IsMandatory;
         _comment = source.Comment;
+        _defaultValue = source.DefaultValue ?? "";
     }
 
     /// <summary>标识符引用的逻辑属性稳定标识。</summary>
@@ -44,8 +45,12 @@ public sealed partial class LogicalAttributeDraftViewModel : ObservableObject
     [ObservableProperty] private bool _isPrimary;
     /// <summary>业务说明。</summary>
     [ObservableProperty] private string _comment;
+
+    /// <summary>逻辑属性的默认值表达式，清空后在应用草稿时移除原生默认值。</summary>
+    [ObservableProperty] private string _defaultValue;
     /// <summary>判断属性字段是否发生变化，标识符的成员关系另行比较。</summary>
-    public bool HasChanges => (Name, Code, Type, Mandatory, Comment, Length, Precision, Scale) !=
+    public bool HasChanges => DefaultValue != (_source.DefaultValue ?? "")
+        || (Name, Code, Type, Mandatory, Comment, Length, Precision, Scale) !=
         (_source.DisplayName, _source.Code, _source.LogicalType, _source.IsMandatory, _source.Comment,
         Format(_source.Length), Format(_source.Precision), Format(_source.Scale));
 
@@ -72,6 +77,7 @@ public sealed partial class LogicalAttributeDraftViewModel : ObservableObject
         result.Precision = Parse(Precision);
         result.Scale = Parse(Scale);
         result.Comment = Comment ?? "";
+        result.DefaultValue = DefaultValue;
         result.IsMandatory = Mandatory;
         return result;
     }

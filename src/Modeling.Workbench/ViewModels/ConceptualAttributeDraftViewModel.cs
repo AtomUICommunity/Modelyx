@@ -36,6 +36,7 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         _originalType = _selectedType = ConceptualDataType.Resolve(item?.LogicalType ?? LogicalDataType.NVarChar, item?.RawDataType);
         _customType = _originalType.IsCustom ? item?.RawDataType ?? "" : "";
         _comment = item?.Comment ?? "";
+        _defaultValue = item?.DefaultValue ?? "";
         _length = OriginalLength;
         _precision = Number(item?.Precision);
         _scale = Number(item?.Scale);
@@ -168,6 +169,9 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
     /// <summary>数据项业务注释。</summary>
     [ObservableProperty] private string _comment;
 
+    /// <summary>共享数据项的默认值表达式，清空后在应用草稿时移除原生默认值。</summary>
+    [ObservableProperty] private string _defaultValue;
+
     /// <summary>Other 仅接受自定义类型标识符，原文件中的未知声明仍按原样保留。</summary>
     [ObservableProperty] private string _customType;
 
@@ -231,7 +235,8 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
 
     /// <summary>判断是否需要持久化独立数据项的更改。</summary>
     public bool HasItemChanges => IsNewItem || (_item != null && (Name != _item.DisplayName || Code != _item.Code
-        || (SelectedType.IsCustom && CustomType != _item.RawDataType) || Comment != _item.Comment || SelectedType != _originalType || Length != OriginalLength
+        || (SelectedType.IsCustom && CustomType != _item.RawDataType) || Comment != _item.Comment
+        || DefaultValue != (_item.DefaultValue ?? "") || SelectedType != _originalType || Length != OriginalLength
         || Precision != Number(_item.Precision) || Scale != Number(_item.Scale)));
 
     /// <summary>检测实体本地属性和共享数据项内容是否改变。</summary>
@@ -283,6 +288,7 @@ public sealed partial class ConceptualAttributeDraftViewModel : ObservableObject
         item.Precision = ToNumber(Precision);
         item.Scale = ToNumber(Scale);
         item.Comment = Comment ?? "";
+        item.DefaultValue = DefaultValue;
         return item;
     }
 

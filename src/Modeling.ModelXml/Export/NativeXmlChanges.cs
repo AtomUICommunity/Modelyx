@@ -266,6 +266,9 @@ public sealed class NativeXmlChanges
                 {
                     if (existing != null && next.Name.Namespace == PdmXmlNamespaces.CollectionNs)
                         Merge(existing, new XElement(next.Name), next);
+                    // 旧文件可能显式写了空默认值，投影会省略它。复用原节点，避免重开时读到第一个空值。
+                    else if (existing != null && next.Name == A + "DefaultValue" && string.IsNullOrWhiteSpace(existing.Value))
+                        existing.Value = next.Value;
                     else target.Add(Materialize(next));
                 }
                 else if (next == null && existing != null)

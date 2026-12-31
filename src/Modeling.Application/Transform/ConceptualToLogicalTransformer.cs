@@ -81,6 +81,7 @@ public sealed class ConceptualToLogicalTransformer : IConceptualToLogicalTransfo
                     Length = dataItem.Length,
                     Precision = dataItem.Precision,
                     Scale = dataItem.Scale,
+                    DefaultValue = dataItem.DefaultValue,
                     IsMandatory = cdmAttr.IsMandatory || cdmAttr.IsPrimaryIdentifier,
                     Comment = dataItem.Comment
                 };
