@@ -6,9 +6,12 @@
     <Product>Modelyx</Product>
     <Version>1.0.11</Version>
     <Authors>Modelyx Contributors</Authors>
-    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <AtomUIVersion>6.4.0</AtomUIVersion>
     <AtomUIFontsVersion>6.3.2</AtomUIFontsVersion>
     <AvaloniaVersion>12.2.2</AvaloniaVersion>
   </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 </Project>

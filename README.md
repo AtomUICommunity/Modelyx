@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <strong>开源、跨平台的数据建模工具</strong><br />
-  An open-source, cross-platform data modeling tool.
+  <strong>源码公开的跨平台数据建模工具</strong><br />
+  A cross-platform data modeling tool with publicly available source code.
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
   <a href="#ai-辅助建模">AI 辅助建模</a> ·
   <a href="#团队协作">团队协作</a> ·
   <a href="#致谢">致谢</a> ·
-  <a href="LICENSE">MIT</a>
+  <a href="LICENSE">MITNC-1.0</a>
 </p>
 
 Modelyx 是一款可视化数据建模工具，支持概念、逻辑和物理数据建模。你可以用实体关系图设计数据结构，也可以从已有数据库或 SQL 脚本生成模型。除了数据模型，Modelyx 还支持 UML 类图、业务流程图、企业架构图等多种图表。
@@ -126,6 +126,6 @@ Windows 用户请先保存所有模型，再点击“更新并重启”。默认
 
 也感谢提供脱敏示例、报告兼容性问题和参与验证的每一位使用者。
 
-## 开源协议
+## 许可协议
 
-Modelyx 自有代码采用 [MIT License](LICENSE)。第三方库和字体沿用各自的许可，包括 [AtomUI 的 LGPL v3 许可](https://github.com/AtomUI/AtomUI#license)。
+Modelyx 的原创代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) 许可公开源码。第 2 条明确排除 Anthropic 等特定主体。使用、修改和再分发须遵守完整许可条款。第三方库和字体沿用各自的许可，包括 [AtomUI 的 LGPL v3 许可](https://github.com/AtomUI/AtomUI#license)。
